@@ -21,7 +21,6 @@ const agentsContainer = document.querySelector("#agents");
 const emptyState = document.querySelector("#empty-state");
 const search = document.querySelector("#search");
 const filters = document.querySelectorAll("[data-filter]");
-const classSelect = document.querySelector("#class-select");
 const viewButtons = document.querySelectorAll("[data-view]");
 const modal = document.querySelector("#agent-modal");
 const form = document.querySelector("#agent-form");
@@ -326,10 +325,30 @@ document.addEventListener("focusin", dismissOutsideMenu);
 window.addEventListener("resize", () => closeCardMenu());
 window.addEventListener("scroll", () => closeCardMenu(), { passive: true });
 
+// Mede a opção no próprio seletor. Só a troca de seleção deve deslizar.
+function positionPill(group, animate = false) {
+  const active = group.querySelector('[aria-pressed="true"]');
+  if (!active) return;
+  const rect = active.getBoundingClientRect();
+  const x = rect.left - group.getBoundingClientRect().left + group.scrollLeft;
+  group.classList.toggle("glide", animate);
+  group.style.setProperty("--pill-x", `${x}px`);
+  group.style.setProperty("--pill-width", `${rect.width}px`);
+  if (x < group.scrollLeft || x + rect.width > group.scrollLeft + group.clientWidth) {
+    group.scrollLeft = x - (group.clientWidth - rect.width) / 2;
+  }
+}
+
+function selectSegment(buttons, key, value) {
+  const group = buttons[0].parentElement;
+  const animate = group.querySelector('[aria-pressed="true"]') !== null;
+  buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset[key] === value)));
+  positionPill(group, animate);
+}
+
 function setFilter(value) {
   state.filter = value;
-  filters.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.filter === value)));
-  classSelect.value = value;
+  selectSegment(filters, "filter", value);
   renderAgents();
 }
 
@@ -337,7 +356,7 @@ function setView(value) {
   closeCardMenu();
   state.view = value;
   agentsContainer.classList.toggle("is-list", value === "list");
-  viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === value)));
+  selectSegment(viewButtons, "view", value);
 }
 
 function resetFilters(query = "") {
@@ -357,7 +376,6 @@ search.addEventListener("input", () => {
   renderAgents();
 });
 filters.forEach((button) => button.addEventListener("click", () => setFilter(button.dataset.filter)));
-classSelect.addEventListener("change", () => setFilter(classSelect.value));
 viewButtons.forEach((button) => button.addEventListener("click", () => {
   setView(button.dataset.view);
   localStorage.setItem("cinco:view", state.view);
@@ -448,5 +466,25 @@ document.addEventListener("keydown", (event) => {
 
 setSidebarCollapsed(localStorage.getItem("cinco:sidebar-collapsed") === "true");
 setView(state.view);
+document.querySelectorAll(".segments").forEach((group) => {
+  const buttons = [...group.querySelectorAll("button")];
+  const observer = new ResizeObserver(() => positionPill(group));
+  buttons.forEach((button) => observer.observe(button));
+  positionPill(group);
+  group.addEventListener("keydown", (event) => {
+    const index = buttons.indexOf(event.target);
+    if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = {
+      ArrowLeft: (index + buttons.length - 1) % buttons.length,
+      ArrowRight: (index + 1) % buttons.length,
+      Home: 0,
+      End: buttons.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons[next].focus({ preventScroll: true });
+    buttons[next].click();
+  });
+});
 renderPinned();
 renderAgents();

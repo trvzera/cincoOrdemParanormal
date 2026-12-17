@@ -151,7 +151,7 @@ h1, .modal-heading h2, .empty-state h2, .agent-name {
 }
 
 /* Cabeçalho e controles da biblioteca */
-.mobile-brandbar, .mobile-filter, .bottom-nav { display: none; }
+.mobile-brandbar, .bottom-nav { display: none; }
 .content {
   grid-column: 2;
   container-type: inline-size;
@@ -160,10 +160,23 @@ h1, .modal-heading h2, .empty-state h2, .agent-name {
   margin-inline: auto;
   padding: calc(var(--safe-top) + clamp(36px, 4vw, 64px)) calc(var(--safe-right) + var(--gutter)) 64px var(--gutter);
 }
-.page-heading { display: grid; grid-template-columns: 1fr minmax(180px, 28%) auto; align-items: center; gap: 12px; }
+.library-tools {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 28%) auto;
+  grid-template-areas: "title search new" "classes classes view";
+  align-items: center;
+  gap: 32px 12px;
+  margin-bottom: 24px;
+}
+.library-tools h1 { grid-area: title; }
+#new-agent { grid-area: new; justify-self: end; }
+.classes { grid-area: classes; justify-self: start; }
+.view-switch { grid-area: view; justify-self: end; }
 h1 { font-size: clamp(2.125rem, 4cqw, 2.75rem); letter-spacing: -.038em; }
-.search-field, .mobile-filter, .segments { background: var(--control); border-radius: var(--radius); }
+.search-field, .segments { background: var(--control); border-radius: var(--radius); }
 .search-field {
+  grid-area: search;
+  min-width: 0;
   display: flex;
   align-items: center;
   padding-inline: 14px 12px;
@@ -177,8 +190,29 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .search-field:focus-within, .photo-field:focus-within .picker { outline: 2px solid var(--secondary); outline-offset: 2px; }
 kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75rem/1.25 var(--sans); background: var(--line); color: var(--secondary); }
 .search-field:has(input:not(:placeholder-shown)) kbd { display: none; }
-.filter-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 32px 0 24px; }
-.segments { display: flex; padding: 4px; }
+
+/* O realce é compartilhado pelos botões de cada seletor. */
+.segments {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  min-width: 0;
+}
+.segments::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: var(--pill-width, 0px);
+  transform: translateX(var(--pill-x, 0px));
+  border-radius: inherit;
+  background: var(--selected);
+  box-shadow: 0 1px 4px #0003, inset 0 0 0 1px #ffffff0d;
+  pointer-events: none;
+}
+.segments.glide::before {
+  transition: transform .32s var(--ease), width .32s var(--ease);
+}
 .segments button {
   position: relative;
   min-width: var(--hit);
@@ -186,19 +220,18 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
   display: grid;
   place-items: center;
   padding: 6px 16px;
-  border-radius: 9px;
+  border-radius: inherit;
   font-size: .875rem;
   font-weight: 500;
   color: var(--secondary);
 }
 .segments button::before { content: ""; position: absolute; inset: -4px 0; }
-.segments [aria-pressed="true"] { background: var(--selected); box-shadow: 0 1px 4px #0003, inset 0 0 0 1px #ffffff08; color: var(--primary); }
+.segments button:active { transform: none; }
+.segments button:focus-visible { outline-offset: -1px; }
+.segments [aria-pressed="true"] { color: var(--primary); }
+.segments:not([style]) [aria-pressed="true"] { background: var(--selected); }
 .view-switch button { padding-inline: 0; }
 .view-switch svg { width: 18px; height: 18px; stroke-width: 1.9; }
-.mobile-filter { position: relative; min-width: 0; }
-.mobile-filter select { appearance: none; min-height: var(--hit); width: 100%; padding-inline: 14px 36px; font-size: .9375rem; }
-.mobile-filter svg { pointer-events: none; position: absolute; right: 12px; top: calc(50% - 8px); width: 16px; height: 16px; }
-
 /* Fichas e retratos. Cada amostra ocupa um quadrado na imagem 3 × 3. */
 .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .agent-card {
@@ -399,7 +432,8 @@ dialog[open] { animation: appear .22s var(--ease); }
 
 @media (hover: hover) {
   #card-menu button:hover, #share-dialog > button:hover { background: var(--selected); }
-  .nav-item:not([aria-current], .profile):hover, .icon-button:hover, .segments button[aria-pressed=false]:hover {
+  .segments button:hover { color: var(--primary); }
+  .nav-item:not([aria-current], .profile):hover, .icon-button:hover {
     background: #ffffff0d;
     color: var(--primary);
   }
@@ -458,11 +492,21 @@ dialog[open] { animation: appear .22s var(--ease); }
   .agents-grid:not(.is-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
 @container (width < 40rem) {
-  .page-heading { grid-template-columns: 1fr auto; row-gap: 20px; }
-  .search-field { grid-column: 1 / -1; grid-row: 2; }
-  .classes { display: none; }
-  .mobile-filter { display: block; }
-  .filter-row { margin: 12px 0 20px; }
+  .library-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title new" "search view" "classes classes";
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .library-tools h1, #new-agent { margin-bottom: 8px; }
+  .classes { justify-self: stretch; overflow-x: auto; scrollbar-width: none; }
+  .classes button {
+    flex: 1 0 auto;
+    font-size: .8125rem;
+    padding-inline: 6px;
+  }
+  .view-switch { justify-self: stretch; }
+  .view-switch button { flex: 1; }
   .is-list .agent-card { padding: 10px 48px 10px 12px; gap: 12px; min-height: 68px; }
   .is-list .card-options { right: 2px; }
   .is-list .agent-photo { width: 48px; height: 48px; }
@@ -485,7 +529,8 @@ dialog[open] { animation: appear .22s var(--ease); }
   #new-agent span { display: none; }
 }
 @container (width < 21rem) {
-  h1 { font-size: 1.9375rem; }
+  .library-tools h1 { grid-column: 1 / -1; padding-right: 52px; font-size: 1.9375rem; }
+  .classes button { padding-inline: 3px; font-size: .75rem; }
   .agent-name { font-size: 1.25rem; }
   .agent-info { padding-right: 12px; }
 }
@@ -515,7 +560,7 @@ dialog[open] { animation: appear .22s var(--ease); }
 }
 @media (prefers-contrast: more) {
   :root { --secondary: white; --primary: white; --muted: #dfdfe2; --line: #77777d; --selected: #59595e; }
-  .segments, .search-field, .agent-card::after, .mobile-filter, .nav-item[aria-current] { outline: 1px solid var(--muted); outline-offset: -1px; }
+  .segments, .search-field, .agent-card::after, .nav-item[aria-current] { outline: 1px solid var(--muted); outline-offset: -1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
