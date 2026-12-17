@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101011">
+    <meta name="description" content="Biblioteca de fichas de RPG da CINCO.">
+    <title>CINCO — Minhas fichas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/icons.js" defer></script>
+    <script src="js/script.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Navegação principal">
+        <header class="sidebar-topbar">
+          <a class="brand" href="#fichas"><span class="brand-mark"></span>CINCO</a>
+          <button class="icon-button" id="sidebar-toggle" aria-label="Recolher menu" aria-expanded="true">
+            <i data-icon="panel-left-close"></i>
+          </button>
+        </header>
+        <nav class="desktop-nav" aria-label="Biblioteca">
+          <a class="nav-item" href="#fichas" title="Fichas" aria-current="page"><i data-icon="layers-3"></i><span>Fichas</span></a>
+          <button class="nav-item" title="Campanhas" data-preview><i data-icon="flag"></i><span>Campanhas</span></button>
+          <button class="nav-item" title="Homebrews" data-preview><i data-icon="book-open"></i><span>Homebrews</span></button>
+          <button class="nav-item" title="Favoritos" data-preview><i data-icon="star"></i><span>Favoritos</span></button>
+          <button class="nav-item" title="Arquivo" data-preview><i data-icon="archive"></i><span>Arquivo</span></button>
+        </nav>
+        <section class="pinned" aria-labelledby="pinned-title">
+          <h2 id="pinned-title"><i data-icon="pin"></i><span>Fixados</span></h2>
+          <button class="nav-item" data-search-agent="Lia Costa" title="Lia Costa"><span class="mini-avatar portrait-lia"></span><span>Lia Costa</span></button>
+          <button class="nav-item" data-search-agent="Dante Reis" title="Dante Reis"><span class="mini-avatar portrait-dante"></span><span>Dante Reis</span></button>
+        </section>
+        <footer class="sidebar-footer">
+          <button class="nav-item" title="Importar" data-preview><i data-icon="upload"></i><span>Importar</span></button>
+          <button class="nav-item" title="Ajustes" data-preview><i data-icon="settings"></i><span>Ajustes</span></button>
+          <button class="nav-item profile" title="Giovanni" data-preview><span class="profile-avatar">GT</span><span>Giovanni</span><i data-icon="chevrons-up-down"></i></button>
+        </footer>
+      </aside>
+
+      <main class="content" id="fichas">
+        <header class="mobile-brandbar">
+          <a class="brand" href="#fichas"><span class="brand-mark"></span>CINCO</a>
+          <button class="icon-button" aria-label="Perfil de Giovanni" title="Giovanni" data-preview><span class="profile-avatar">GT</span></button>
+        </header>
+        <div class="page-heading">
+          <h1>Minhas fichas</h1>
+          <label class="search-field">
+            <i data-icon="search"></i>
+            <input id="search" type="search" placeholder="Buscar ficha" aria-label="Buscar ficha" autocomplete="off" aria-keyshortcuts="Meta+k Control+k">
+            <kbd aria-hidden="true">⌘ K</kbd>
+          </label>
+          <button class="primary-button" id="new-agent" aria-haspopup="dialog" aria-label="Nova ficha">
+            <i data-icon="plus"></i><span>Nova ficha</span>
+          </button>
+        </div>
+        <div class="filter-row">
+          <div class="segments classes" role="group" aria-label="Filtrar por classe">
+            <button data-filter="Todas" aria-pressed="true">Todas</button>
+            <button data-filter="Combatente" aria-pressed="false">Combatentes</button>
+            <button data-filter="Especialista" aria-pressed="false">Especialistas</button>
+            <button data-filter="Ocultista" aria-pressed="false">Ocultistas</button>
+          </div>
+          <label class="mobile-filter">
+            <select id="class-select" aria-label="Filtrar por classe">
+              <option value="Todas">Todas as classes</option>
+              <option value="Combatente">Combatentes</option>
+              <option value="Especialista">Especialistas</option>
+              <option value="Ocultista">Ocultistas</option>
+            </select>
+            <i data-icon="chevron-down"></i>
+          </label>
+          <div class="segments view-switch" role="group" aria-label="Visualização">
+            <button data-view="grid" title="Grade" aria-label="Visualização em grade"><i data-icon="grid-2x2"></i></button>
+            <button data-view="list" title="Lista" aria-label="Visualização em lista"><i data-icon="list"></i></button>
+          </div>
+        </div>
+
+        <section id="agents" class="agents-grid" aria-label="Fichas"></section>
+        <div id="empty-state" class="empty-state" hidden>
+          <i data-icon="search-x"></i>
+          <h2>Nenhuma ficha encontrada</h2>
+          <p>Tente outro nome ou altere o filtro de classe.</p>
+          <button class="secondary-button" id="clear-filters">Limpar filtros</button>
+        </div>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <a aria-current="page" href="#fichas"><i data-icon="layers-3"></i>Fichas</a>
+      <button data-preview><i data-icon="flag"></i>Campanhas</button>
+      <button data-preview><i data-icon="book-open"></i>Homebrews</button>
+      <button id="open-menu" aria-haspopup="dialog"><i data-icon="menu"></i>Menu</button>
+    </nav>
+
+    <dialog id="agent-modal" aria-labelledby="modal-title">
+      <header class="modal-heading">
+        <h2 id="modal-title">Nova ficha</h2>
+        <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+      </header>
+      <form id="agent-form">
+        <label>Nome do personagem<input name="name" required maxlength="40" placeholder="Nome do agente" autofocus></label>
+        <div class="form-row">
+          <label>Classe<select name="class"><option>Combatente</option><option>Especialista</option><option>Ocultista</option></select></label>
+          <label>NEX (%)<input name="nex" type="number" min="0" max="99" step="5" value="5" inputmode="numeric" required></label>
+        </div>
+        <label>Origem (opcional)<input name="origin" maxlength="60" placeholder="Ex.: Investigador"></label>
+        <label class="photo-field">Retrato (opcional)
+          <input type="file" name="photo" accept="image/*" class="sr-only">
+          <span class="picker"><i data-icon="image-plus"></i><span id="file-label">Escolher imagem</span></span>
+        </label>
+        <p id="form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-close>Cancelar</button>
+          <button type="submit" class="primary-button">Criar ficha</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="mobile-menu" aria-labelledby="menu-title">
+      <header class="modal-heading">
+        <h2 id="menu-title">Menu</h2>
+        <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+      </header>
+      <button data-preview><i data-icon="star"></i>Favoritos</button>
+      <button data-preview><i data-icon="archive"></i>Arquivo</button>
+      <button data-preview><i data-icon="upload"></i>Importar</button>
+      <button data-preview><i data-icon="settings"></i>Ajustes</button>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>
