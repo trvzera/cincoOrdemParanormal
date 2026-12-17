@@ -30,6 +30,12 @@ const formError = document.querySelector("#form-error");
 const mobileMenu = document.querySelector("#mobile-menu");
 const toast = document.querySelector("#toast");
 const sidebarToggle = document.querySelector("#sidebar-toggle");
+const cardMenu = document.querySelector("#card-menu");
+const deleteDialog = document.querySelector("#delete-dialog");
+const shareDialog = document.querySelector("#share-dialog");
+const shareSummary = document.querySelector("#share-summary");
+const shareNote = document.querySelector("#share-note");
+let menuTrigger = null;
 
 function icon(name) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
@@ -51,7 +57,7 @@ function setSidebarCollapsed(collapsed) {
 function loadAgents() {
   try {
     const saved = JSON.parse(localStorage.getItem("cinco:agents"));
-    return Array.isArray(saved) && saved.length ? saved : defaultAgents;
+    return Array.isArray(saved) ? saved : defaultAgents;
   } catch {
     return defaultAgents;
   }
@@ -79,10 +85,9 @@ function getVisibleAgents() {
 }
 
 function createCard(agent) {
-  const card = document.createElement("button");
+  const card = document.createElement("article");
   card.className = "agent-card";
   card.dataset.agentId = agent.id;
-  card.title = agent.name;
   // As fichas de exemplo antigas podem não ter o campo portrait.
   const portrait = agent.portrait || sampleFor(agent)?.portrait;
   if (agent.photo || portrait) {
@@ -101,8 +106,9 @@ function createCard(agent) {
     card.classList.add("no-photo");
   }
 
-  const info = document.createElement("span");
+  const info = document.createElement("button");
   info.className = "agent-info";
+  info.title = agent.name;
   info.innerHTML = `
     <span class="agent-name"></span>
     <span class="agent-class"></span>
@@ -112,18 +118,213 @@ function createCard(agent) {
   info.querySelector(".nex-value").textContent = `${agent.nex}%`;
   card.append(info);
   if (agent.pinned) {
-    card.insertAdjacentHTML("beforeend", `<span class="pin" aria-label="Fixada" role="img">${icon("pin")}</span>`);
+    info.querySelector(".nex").insertAdjacentHTML("beforeend", `<span class="pin" aria-label="Fixada" role="img">${icon("pin")}</span>`);
   }
-  card.addEventListener("click", () => showToast(`Ficha de ${agent.name} selecionada`));
+  info.addEventListener("click", () => showToast(`Ficha de ${agent.name} selecionada`));
+  const trigger = document.createElement("button");
+  trigger.className = "icon-button card-options";
+  trigger.setAttribute("aria-label", `Opções de ${agent.name}`);
+  trigger.setAttribute("aria-haspopup", "menu");
+  trigger.setAttribute("aria-controls", "card-menu");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.innerHTML = icon("ellipsis");
+  trigger.addEventListener("click", () => toggleCardMenu(trigger, agent));
+  card.append(trigger);
   return card;
 }
 
 function renderAgents() {
+  closeCardMenu();
   const visible = getVisibleAgents();
   agentsContainer.replaceChildren(...visible.map(createCard));
   emptyState.hidden = visible.length !== 0;
   agentsContainer.hidden = visible.length === 0;
+  const empty = state.agents.length === 0;
+  emptyState.querySelector("h2").textContent = empty ? "Nenhuma ficha ainda" : "Nenhuma ficha encontrada";
+  emptyState.querySelector("p").textContent = empty ? "Use “Nova ficha” para criar seu primeiro agente." : "Tente outro nome ou altere o filtro de classe.";
+  document.querySelector("#clear-filters").hidden = empty;
 }
+
+function renderPinned() {
+  const pinned = state.agents.filter((agent) => agent.pinned);
+  document.querySelectorAll(".pinned-list").forEach((list) => {
+    list.parentElement.hidden = !pinned.length;
+    list.replaceChildren(...pinned.map((agent) => {
+      const button = document.createElement("button");
+      button.className = "nav-item";
+      button.title = button.dataset.searchAgent = agent.name;
+      const avatar = document.createElement("span");
+      avatar.className = "mini-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      const portrait = agent.portrait || sampleFor(agent)?.portrait;
+      if (agent.photo) {
+        const image = new Image();
+        image.alt = "";
+        image.src = agent.photo;
+        avatar.append(image);
+      } else if (portrait) {
+        avatar.classList.add(portrait);
+      } else {
+        avatar.textContent = agent.name.slice(0, 1).toUpperCase();
+      }
+      const name = document.createElement("span");
+      name.textContent = agent.name;
+      button.append(avatar, name);
+      button.addEventListener("click", () => {
+        if (mobileMenu.open) mobileMenu.close();
+        resetFilters(agent.name);
+        focusCard(agent.id, ".agent-info");
+      });
+      return button;
+    }));
+  });
+}
+
+function focusCard(id, selector = ".card-options") {
+  const card = [...agentsContainer.children].find((item) => item.dataset.agentId === String(id));
+  const target = card?.querySelector(selector) || (state.agents.length ? search : document.querySelector("#new-agent"));
+  target.focus();
+}
+
+function saveAgents(agents) {
+  localStorage.setItem("cinco:agents", JSON.stringify(agents));
+  state.agents = agents;
+  renderPinned();
+}
+
+function updateLibrary(agents, focusId, message) {
+  try {
+    saveAgents(agents);
+  } catch {
+    showToast("Não foi possível salvar a alteração. Verifique o espaço disponível no navegador.");
+    return;
+  }
+  renderAgents();
+  focusCard(focusId);
+  showToast(message);
+}
+
+function duplicateAgent(agent) {
+  const names = new Set(state.agents.map((item) => item.name));
+  let name = `${agent.name} (cópia)`;
+  for (let i = 2; names.has(name); i++) name = `${agent.name} (cópia ${i})`;
+  const copy = {
+    ...agent, id: crypto.randomUUID?.() ?? Date.now(), name, pinned: false,
+    origin: originFor(agent), portrait: agent.portrait || sampleFor(agent)?.portrait,
+  };
+  const agents = [...state.agents];
+  agents.splice(agents.indexOf(agent) + 1, 0, copy);
+  updateLibrary(agents, copy.id, "Ficha duplicada");
+}
+
+function confirmDelete(agent) {
+  document.querySelector("#delete-message").textContent =
+    `A ficha de ${agent.name} será removida deste navegador. Essa ação não pode ser desfeita.`;
+  document.querySelector("#confirm-delete").onclick = () => {
+    deleteDialog.close();
+    const visible = getVisibleAgents();
+    const index = visible.indexOf(agent);
+    const next = visible[index + 1] ?? visible[index - 1];
+    updateLibrary(state.agents.filter((item) => item !== agent), next?.id, "Ficha excluída");
+  };
+  deleteDialog.showModal();
+}
+
+function openShare(agent) {
+  const details = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
+  shareSummary.textContent = `${agent.name}\n${details}\nNEX ${agent.nex}%`;
+  shareNote.textContent = agent.photo ? "O arquivo JSON inclui o retrato. O resumo contém apenas texto." : "";
+  const nativeShare = document.querySelector("#native-share");
+  nativeShare.hidden = typeof navigator.share !== "function";
+  nativeShare.onclick = async () => {
+    try {
+      await navigator.share({ title: `Ficha de ${agent.name}`, text: shareSummary.textContent });
+      shareDialog.close();
+    } catch (error) {
+      if (error.name !== "AbortError") shareNote.textContent = "Não foi possível compartilhar. Tente copiar o resumo.";
+    }
+  };
+  document.querySelector("#download-agent").onclick = () => {
+    const data = { ...agent, origin: originFor(agent), portrait: agent.portrait || sampleFor(agent)?.portrait };
+    const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = `cinco-${normalized(agent.name).replace(/[^a-z0-9]+/g, "-")}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  };
+  shareDialog.showModal();
+}
+
+document.querySelector("#copy-summary").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareSummary.textContent);
+    shareDialog.close();
+    showToast("Resumo copiado");
+  } catch {
+    window.getSelection().selectAllChildren(shareSummary);
+    shareNote.textContent = "O navegador bloqueou a cópia automática. Copie o texto selecionado.";
+  }
+});
+
+function closeCardMenu(restoreFocus = false) {
+  if (!menuTrigger) return;
+  const trigger = menuTrigger;
+  menuTrigger = null;
+  cardMenu.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function toggleCardMenu(trigger, agent) {
+  if (menuTrigger === trigger) return closeCardMenu(true);
+  closeCardMenu();
+  menuTrigger = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  cardMenu.setAttribute("aria-label", `Opções de ${agent.name}`);
+  cardMenu.querySelector('[data-action="pin"]').innerHTML = agent.pinned
+    ? `${icon("pin-off")}Desafixar` : `${icon("pin")}Fixar`;
+  cardMenu.hidden = false;
+  const rect = trigger.getBoundingClientRect();
+  const bottom = innerHeight - document.querySelector(".bottom-nav").offsetHeight - 8;
+  const height = cardMenu.offsetHeight;
+  const top = rect.bottom + height <= bottom ? rect.bottom : rect.top - height;
+  cardMenu.style.top = `${Math.max(8, Math.min(top, bottom - height))}px`;
+  cardMenu.style.left = `${Math.max(8, Math.min(rect.right, innerWidth - 8) - cardMenu.offsetWidth)}px`;
+  cardMenu.querySelector("button").focus({ preventScroll: true });
+  cardMenu.onclick = (event) => {
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    if (!action) return;
+    closeCardMenu(true);
+    if (action === "share") openShare(agent);
+    if (action === "duplicate") duplicateAgent(agent);
+    if (action === "delete") confirmDelete(agent);
+    if (action === "pin") {
+      const agents = state.agents.map((item) => item === agent ? { ...item, pinned: !agent.pinned } : item);
+      updateLibrary(agents, agent.id, agent.pinned ? "Ficha desafixada" : "Ficha fixada");
+    }
+  };
+}
+
+cardMenu.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" || event.key === "Tab") return closeCardMenu(true);
+  const items = [...cardMenu.querySelectorAll("button")];
+  const index = items.indexOf(document.activeElement);
+  const next = { ArrowDown: (index + 1) % items.length, ArrowUp: (index + items.length - 1) % items.length,
+    Home: 0, End: items.length - 1 }[event.key];
+  if (next !== undefined) {
+    event.preventDefault();
+    items[next].focus();
+  }
+});
+
+function dismissOutsideMenu(event) {
+  if (menuTrigger && !cardMenu.contains(event.target) && !menuTrigger.contains(event.target)) closeCardMenu();
+}
+document.addEventListener("pointerdown", dismissOutsideMenu);
+document.addEventListener("focusin", dismissOutsideMenu);
+window.addEventListener("resize", () => closeCardMenu());
+window.addEventListener("scroll", () => closeCardMenu(), { passive: true });
 
 function setFilter(value) {
   state.filter = value;
@@ -133,6 +334,7 @@ function setFilter(value) {
 }
 
 function setView(value) {
+  closeCardMenu();
   state.view = value;
   agentsContainer.classList.toggle("is-list", value === "list");
   viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === value)));
@@ -164,9 +366,6 @@ sidebarToggle.addEventListener("click", () => {
   const collapsed = !document.body.classList.contains("sidebar-collapsed");
   setSidebarCollapsed(collapsed);
   localStorage.setItem("cinco:sidebar-collapsed", String(collapsed));
-});
-document.querySelectorAll("[data-search-agent]").forEach((button) => {
-  button.addEventListener("click", () => resetFilters(button.dataset.searchAgent));
 });
 document.querySelector("#clear-filters").addEventListener("click", () => {
   resetFilters();
@@ -227,9 +426,7 @@ form.addEventListener("submit", async (event) => {
       photo: await fileToDataUrl(data.get("photo")),
     };
     if (!modal.open) return;
-    const agents = [agent, ...state.agents];
-    localStorage.setItem("cinco:agents", JSON.stringify(agents));
-    state.agents = agents;
+    saveAgents([agent, ...state.agents]);
     resetFilters();
     modal.close();
     showToast(`Ficha de ${agent.name} criada`);
@@ -251,4 +448,5 @@ document.addEventListener("keydown", (event) => {
 
 setSidebarCollapsed(localStorage.getItem("cinco:sidebar-collapsed") === "true");
 setView(state.view);
+renderPinned();
 renderAgents();

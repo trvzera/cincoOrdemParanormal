@@ -28,8 +28,7 @@
         </nav>
         <section class="pinned" aria-labelledby="pinned-title">
           <h2 id="pinned-title"><i data-icon="pin"></i><span>Fixados</span></h2>
-          <button class="nav-item" data-search-agent="Lia Costa" title="Lia Costa"><span class="mini-avatar portrait-lia"></span><span>Lia Costa</span></button>
-          <button class="nav-item" data-search-agent="Dante Reis" title="Dante Reis"><span class="mini-avatar portrait-dante"></span><span>Dante Reis</span></button>
+          <div class="pinned-list"></div>
         </section>
         <footer class="sidebar-footer">
           <button class="nav-item" title="Importar" data-preview><i data-icon="upload"></i><span>Importar</span></button>
@@ -93,6 +92,31 @@
       <button id="open-menu" aria-haspopup="dialog"><i data-icon="menu"></i>Menu</button>
     </nav>
 
+    <div id="card-menu" role="menu" hidden>
+      <button role="menuitem" tabindex="-1" data-action="pin"></button>
+      <button role="menuitem" tabindex="-1" data-action="share"><i data-icon="share"></i>Compartilhar</button>
+      <button role="menuitem" tabindex="-1" data-action="duplicate"><i data-icon="copy"></i>Duplicar</button>
+      <button role="menuitem" tabindex="-1" data-action="delete"><i data-icon="trash-2"></i>Excluir</button>
+    </div>
+    <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-message">
+      <header class="modal-heading"><h2 id="delete-title">Excluir ficha?</h2></header>
+      <p id="delete-message"></p>
+      <div class="modal-actions">
+        <button class="secondary-button" data-close autofocus>Cancelar</button>
+        <button class="primary-button" id="confirm-delete">Excluir ficha</button>
+      </div>
+    </dialog>
+    <dialog id="share-dialog" aria-labelledby="share-title">
+      <header class="modal-heading">
+        <h2 id="share-title">Compartilhar ficha</h2>
+        <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+      </header>
+      <p id="share-summary"></p>
+      <button id="native-share" hidden><i data-icon="share"></i>Compartilhar resumo</button>
+      <button id="copy-summary"><i data-icon="copy"></i>Copiar resumo</button>
+      <button id="download-agent"><i data-icon="download"></i>Baixar ficha em JSON</button>
+      <p id="share-note" role="status"></p>
+    </dialog>
     <dialog id="agent-modal" aria-labelledby="modal-title">
       <header class="modal-heading">
         <h2 id="modal-title">Nova ficha</h2>
@@ -121,6 +145,10 @@
         <h2 id="menu-title">Menu</h2>
         <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
       </header>
+      <section class="pinned" aria-labelledby="mobile-pinned-title">
+        <h2 id="mobile-pinned-title"><i data-icon="pin"></i><span>Fixados</span></h2>
+        <div class="pinned-list"></div>
+      </section>
       <button data-preview><i data-icon="star"></i>Favoritos</button>
       <button data-preview><i data-icon="archive"></i>Arquivo</button>
       <button data-preview><i data-icon="upload"></i>Importar</button>
