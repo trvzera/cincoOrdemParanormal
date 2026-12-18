@@ -147,3 +147,12 @@
 }
 .entry-intro { font-style: italic; line-height: 1.5; color: var(--secondary); }
 :is(.owned-entry, .catalog-entry)[data-element="Varia"] { --accent: #e7e7ec; --tag-ink: #19191c; }
+.guide-settings { font-weight: 550; color: var(--primary); text-decoration: underline; }
+#catalog-choice { display: flex; flex-wrap: wrap; flex: none; gap: 6px 12px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+#catalog-choice strong { flex: 1 1 140px; font-size: .9rem; }
+#choice-chips { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; max-height: 80px; overflow: auto; }
+#choice-chips:empty { display: none; }
+#choice-chips button { background: var(--control); font-size: .8rem; border-radius: 18px; padding: 8px 12px; }
+#choice-save:disabled { opacity: .45; cursor: default; }
+.catalog-entry > button[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
+#guidance-hint { padding-bottom: 12px; border-bottom: 1px solid var(--line); }

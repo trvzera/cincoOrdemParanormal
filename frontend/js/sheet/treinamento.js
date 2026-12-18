@@ -87,21 +87,27 @@ function setupInitialChoices() {
     });
   }
   const expertise = makeSelections("#initial-expertise", type.name === "Especialista" ? 2 : 0, "Especialidade");
-  const openingRituals = makeSelections("#initial-rituals", type.name === "Ocultista" ? 3 : 0, "Ritual");
-  const firstCircleChoices = ritualCatalog.filter((entry) => entry.circle === 1)
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-    .map((entry) => [entry.id, entry.name]);
-  const elementFields = openingRituals.map((select, index) => {
-    const label = document.createElement("label");
-    label.className = "field";
-    label.textContent = "Elemento do ritual " + (index + 1);
-    const element = document.createElement("select");
-    element.add(new Option("Selecione", ""));
-    for (const name of variableElements) element.add(new Option(name, name));
-    label.append(element);
-    select.parentElement.after(label);
-    return element;
-  });
+  const occultist = type.name === "Ocultista";
+  if (occultist) submit.textContent = "Escolher rituais";
+
+  function openRituals() {
+    const known = (agent.rituals || []).map(savedRitual).filter((item) => item?.circle === 1);
+    const count = Math.max(0, 3 - known.length);
+    if (!count) {
+      if (saveChanges({ initialSetupPending: false })) button.hidden = true;
+      return;
+    }
+    openCatalog("ritual", {
+      title: "Rituais iniciais", prompt: "Escolha 3 rituais de 1º círculo", count, offset: known.length,
+      filter: (entry) => entry.circle === 1, initial: true,
+      commit(entries) {
+        if (!saveChanges({ rituals: [...(agent.rituals || []), ...entries], initialSetupPending: false })) return false;
+        button.hidden = true;
+        renderLearnedRituals();
+        return true;
+      },
+    });
+  }
 
   function syncOptions(selects, choices) {
     const values = selects.map((select) => select.value);
@@ -133,17 +139,7 @@ function setupInitialChoices() {
     const trained = new Set(trainedSkills.map(baseSkill));
     const eligible = [...trained].filter((name) => !["Luta", "Pontaria"].includes(name));
     const expertChoices = syncOptions(expertise, eligible.map((name) => [name, name]));
-    const ritualChoices = syncOptions(openingRituals, firstCircleChoices);
-    const selectedRituals = ritualChoices.map((id, i) => {
-      const entry = ritualCatalog.find((ritual) => ritual.id === id);
-      const element = elementFields[i];
-      element.parentElement.hidden = !entry?.variable;
-      element.disabled = !entry?.variable;
-      if (!entry?.variable) element.value = "";
-      return entry && resolveRitual(entry, element.value);
-    });
-    const missingElement = selectedRituals.includes(null);
-    submit.disabled = missingElement || !freeMode() && (remaining !== 0 || [...chosen, ...expertChoices, ...ritualChoices].some((value) => !value));
+    submit.disabled = !freeMode() && (remaining !== 0 || [...chosen, ...expertChoices].some((value) => !value));
     const ranks = { ...agent.ranks };
     for (const name of new Set([...Object.keys(ranks), ...(agent.trainedSkills || []).map(baseSkill)])) {
       if (!trained.has(name)) delete ranks[name];
@@ -151,30 +147,18 @@ function setupInitialChoices() {
     for (const name of trained) ranks[name] = Math.max(5, ranks[name] || 0);
     const changes = { initialSetupPending: false, trainedSkills, training: { chosen, optional }, ranks };
     if (expertise.length) changes.expertise = expertChoices.filter(Boolean);
-    if (openingRituals.length) {
-      const known = [...(agent.rituals || [])];
-      for (const entry of selectedRituals.filter(Boolean)) {
-        if (!known.some((saved) => knownRitualId(saved) === entry.id)) known.push(entry);
-      }
-      changes.rituals = known;
-    }
+    if (occultist) changes.initialSetupPending = "rituals";
     return changes;
   }
 
   function open() {
+    if (agent.initialSetupPending === "rituals") return openRituals();
     message.hidden = true;
     const current = trainingState(agent);
     groups.forEach((select, index) => { select.value = current.chosen[index]; });
     boxes.forEach((box) => { box.checked = current.optional.includes(box.value); });
     expertise.forEach((select, index) => {
       select.replaceChildren(new Option("", agent.expertise?.[index] || ""));
-    });
-    const known = (agent.rituals || []).map(savedRitual).filter((item) => item?.circle === 1 && !item.homebrew);
-    openingRituals.forEach((select, index) => {
-      const entry = known[index];
-      const id = entry?.variable ? "Varia/" + entry.name : entry?.id;
-      select.replaceChildren(new Option("", id || ""));
-      elementFields[index].value = entry?.variable ? entry.element : "";
     });
     refresh();
     dialog.showModal();
@@ -192,10 +176,10 @@ function setupInitialChoices() {
       message.hidden = false;
       return;
     }
-    button.hidden = true;
+    button.hidden = !occultist;
     dialog.close();
     updateTraining();
-    renderLearnedRituals();
+    if (occultist) openRituals();
   };
   return open;
 }

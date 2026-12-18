@@ -215,6 +215,7 @@
           <h2 id="training-title">Escolhas iniciais</h2>
           <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
         </div>
+        <p class="hint">Você pode desativar estas orientações nas <button type="button" class="guide-settings">configurações da ficha</button>.</p>
         <h3>Perícias de classe</h3>
         <p id="initial-granted" class="hint"></p>
         <div id="class-options"></div>
@@ -223,11 +224,6 @@
         <fieldset id="initial-expertise" hidden>
           <legend>Especialidades de Perito</legend>
           <p class="hint">Escolha duas perícias treinadas, exceto Luta e Pontaria.</p>
-          <div class="select-fields"></div>
-        </fieldset>
-        <fieldset id="initial-rituals" hidden>
-          <legend>Rituais iniciais</legend>
-          <p class="hint">Escolha três rituais de 1º círculo.</p>
           <div class="select-fields"></div>
         </fieldset>
         <p class="save-error" role="alert" hidden></p>
@@ -241,6 +237,11 @@
       <div class="modal-heading">
         <h2 id="catalog-title"></h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar catálogo"><i data-icon="x"></i></button>
+      </div>
+      <div id="catalog-choice" hidden>
+        <strong id="choice-count" role="status"></strong>
+        <button class="primary-button" id="choice-save">Confirmar</button>
+        <div id="choice-chips"></div>
       </div>
       <div class="segments" id="catalog-source" role="group" aria-label="Fonte do catálogo">
         <button type="button" aria-pressed="true">Livro básico</button>
@@ -315,6 +316,8 @@
         <h2 id="settings-title">Configurações da ficha</h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar configurações"><i data-icon="x"></i></button>
       </div>
+      <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
+      <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX neste navegador. Você ainda pode fazer as escolhas manualmente.</p>
       <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
       <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites. A preferência vale para todas as fichas atuais e futuras neste navegador.</p>
       <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>

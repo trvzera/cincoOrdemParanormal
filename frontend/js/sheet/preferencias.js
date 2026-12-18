@@ -65,7 +65,23 @@ removePortrait.onclick = () => {
   settingsDialog.close();
 };
 
+const guideToggle = document.querySelector("#disable-guidance");
+const guideKey = "cinco:manual-progress";
+function manualProgress() {
+  return localStorage.getItem(guideKey) === "true";
+}
+document.querySelectorAll(".guide-settings").forEach((button) => button.onclick = openSettings);
+guideToggle.onchange = () => {
+  try {
+    localStorage.setItem(guideKey, String(guideToggle.checked));
+    refreshPreferences();
+  } catch {
+    guideToggle.checked = manualProgress();
+    settingsDialog.querySelector(".save-error").hidden = false;
+  }
+};
 function openSettings() {
+  guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
   settingsDialog.querySelector(".save-error").hidden = true;
   settingsDialog.showModal();
@@ -74,6 +90,7 @@ settingsButton.onclick = openSettings;
 document.querySelector("#catalog-settings").onclick = openSettings;
 
 function refreshPreferences() {
+  guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
   updateTraining();
   if (calculated) showInventory();
@@ -90,7 +107,7 @@ settingsToggle.onchange = () => {
   refreshPreferences();
 };
 window.addEventListener("storage", (event) => {
-  if (agent && (event.key === freeModeKey || event.key === null)) refreshPreferences();
+  if (agent && (event.key === guideKey || event.key === freeModeKey || event.key === null)) refreshPreferences();
 });
 
 // O navegador pode restaurar uma ficha antiga ao voltar pelo histórico.

@@ -161,7 +161,7 @@ async function displayAgent() {
   } catch {
     notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");
   }
-  if (agent.initialSetupPending) openInitialSetup?.();
+  if (agent.initialSetupPending && !manualProgress()) openInitialSetup?.();
 }
 
 const mobileColumns = document.querySelector("#mobile-columns");

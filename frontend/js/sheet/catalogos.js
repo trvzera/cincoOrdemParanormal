@@ -14,6 +14,47 @@ const catalogModes = {
 };
 let catalogType = "ability";
 let usingHomebrews = false;
+let catalogChoice = null;
+const choiceBar = document.querySelector("#catalog-choice");
+const choiceSave = document.querySelector("#choice-save");
+
+function updateChoice() {
+  const { selected, prompt, count, offset = 0 } = catalogChoice;
+  document.querySelector("#choice-count").textContent = prompt + " · " + (offset + selected.size) + "/" + (offset + count);
+  choiceSave.disabled = selected.size !== count;
+  const chips = document.querySelector("#choice-chips");
+  chips.replaceChildren();
+  for (const [id, entry] of selected) {
+    const chip = textNode(chips, "button", entry.name + (entry.variable ? " · " + entry.element : "") + " ×");
+    chip.setAttribute("aria-label", "Desmarcar " + entry.name);
+    chip.onclick = () => toggleChoice(entry);
+  }
+  refreshCatalogActions();
+}
+
+function toggleChoice(entry) {
+  const { selected, count } = catalogChoice;
+  if (selected.has(entry.id)) selected.delete(entry.id);
+  else if (selected.size < count) selected.set(entry.id, entry);
+  updateChoice();
+}
+
+choiceSave.onclick = async () => {
+  const task = catalogChoice;
+  if (!task || task.selected.size !== task.count) return;
+  choiceSave.disabled = true;
+  try {
+    if (!await task.commit([...task.selected.values()])) {
+      catalogStatus.textContent = "Não foi possível salvar a escolha. Confira a ficha e tente novamente.";
+      return;
+    }
+    catalogDialog.close();
+    catalogChoice = null;
+    task.next?.();
+  } finally {
+    if (catalogChoice === task) choiceSave.disabled = false;
+  }
+};
 
 function knownRitualId(saved) {
   if (typeof saved !== "string") return saved.id;
@@ -102,7 +143,7 @@ for (const nav of [catalogGroup, catalogSubgroup]) {
 
 function updateSubgroup() {
   if (!isAbility()) {
-    setCatalogNav(catalogSubgroup, "Círculo", [["", "Todos"], ...circleChoices]);
+    setCatalogNav(catalogSubgroup, "Círculo", catalogChoice?.initial ? [circleChoices[0]] : [["", "Todos"], ...circleChoices]);
     return;
   }
   const group = catalogGroup.dataset.value;
@@ -134,12 +175,13 @@ function isKnown(entry) {
 
 function catalogIssues(entry, active) {
   if (freeMode()) return [];
-  return isAbility() ? abilityIssues(agent, entry, active) : ritualIssues(agent, entry);
+  const character = catalogChoice?.character || agent;
+  return isAbility() ? abilityIssues(character, entry, active) : ritualIssues(character, entry);
 }
 
 function refreshCatalogActions() {
-  const active = trainingState(agent).active;
-  document.querySelector("#catalog-policy-text").textContent = freeMode()
+  const active = trainingState(catalogChoice?.character || agent).active;
+  document.querySelector("#catalog-policy-text").textContent = catalogChoice ? "Desative as orientações nas" : freeMode()
     ? "Restrições desativadas." : "Você pode desabilitar as restrições em";
   for (const card of catalogResults.querySelectorAll(".catalog-entry")) card.refresh(active);
 }
@@ -156,6 +198,7 @@ function addCatalogEntry(entry, repeat = false) {
     refreshCatalogActions();
     return;
   }
+  if (catalogChoice) return toggleChoice(entry);
   const field = catalogModes[catalogType].owned;
   if (!isAbility() && !freeMode() && ritualIssues(agent, entry, false).length) {
     entry = { ...entry, learnedByPower: true };
@@ -228,13 +271,16 @@ function appendCatalogEntry(section, entry, index) {
   };
   card.refresh = (active) => {
     const known = isKnown(selection);
-    repeat.hidden = !known || !freeMode();
+    repeat.hidden = Boolean(catalogChoice) || !known || !freeMode();
     const issues = known ? [] : catalogIssues(selection, active);
     const label = known ? "Adicionado" : issues.length ? "Bloqueado" : variable && selection.element === "Varia" ? "Escolher" : "Adicionar";
-    button.textContent = label;
-    button.disabled = Boolean(known || issues.length);
+    const picked = catalogChoice?.selected.has(selection.id);
+    const full = catalogChoice && catalogChoice.selected.size >= catalogChoice.count;
+    button.textContent = picked ? "Remover" : label;
+    button.disabled = Boolean(!picked && (known || issues.length || full));
+    if (catalogChoice) button.setAttribute("aria-pressed", String(picked));
     button.setAttribute("aria-disabled", String(button.disabled));
-    button.setAttribute("aria-label", label + " " + title);
+    button.setAttribute("aria-label", button.textContent + " " + title);
     reason.hidden = !issues.length;
     reason.textContent = issues.join(" · ");
     if (issues.length) summary.setAttribute("aria-describedby", reason.id);
@@ -259,6 +305,7 @@ function renderCatalog() {
   const group = catalogGroup.dataset.value;
   const category = catalogSubgroup.dataset.value;
   const matches = entries.filter((entry) => {
+    if (catalogChoice?.filter && !catalogChoice.filter(entry)) return false;
     const title = entry.name;
     if (!normalized(title).includes(term)) return false;
     if (isAbility()) return usingHomebrews || ((!group || entry.group === group) && (!category || entry.category === category));
@@ -302,10 +349,14 @@ function changeCatalogSource(homebrews) {
   if (changed) revealSection(catalogResults);
 }
 
-function openCatalog(type) {
+function openCatalog(type, task = null) {
+  catalogChoice = task && { ...task, selected: new Map() };
+  choiceBar.hidden = !task;
+  catalogSource.hidden = Boolean(task?.bookOnly);
+  if (task) updateChoice();
   catalogType = type;
   catalogSearch.value = "";
-  document.querySelector("#catalog-title").textContent = "Adicionar " + catalogModes[type].singular;
+  document.querySelector("#catalog-title").textContent = task?.title || "Adicionar " + catalogModes[type].singular;
   catalogDialog.showModal();
   changeCatalogSource(false);
   catalogSearch.focus({ preventScroll: true });
