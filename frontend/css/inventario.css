@@ -119,10 +119,17 @@
 .attack-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-block: 10px; }
 .attack-setup strong { font-size: .9375rem; }
 .attack-setup button { padding-inline: 10px; font-size: .8125rem; }
+#damage-dialog { container-type: inline-size; }
 #damage-rows { display: grid; gap: 10px; }
 .damage-row { margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .damage-row legend, .typed-resistances summary { font-size: .875rem; font-weight: 600; }
-.damage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(106px, 100%), 1fr)); gap: 8px; align-items: end; }
+.damage-fields {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px; gap: 8px; align-items: end;
+}
+.damage-fields:has(button[hidden]) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@container (width < 15rem) {
+  .damage-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .damage-fields .icon-button { justify-self: end; background: var(--surface); }
 .damage-row p, #damage-summary { margin-top: 8px; font-size: .875rem; color: var(--secondary); }
 .damage-row p:empty { display: none; }
