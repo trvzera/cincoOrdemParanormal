@@ -135,12 +135,12 @@
                 <div class="section-title"><h2 tabindex="-1">Inventário</h2><button type="button" id="add-item" class="secondary-button"><i data-icon="plus"></i>Adicionar</button></div>
                 <div id="inventory-metrics">
                   <div class="prestige">
-                    <label>Prestígio (PP)<input type="number" min="0" step="1" id="prestige" aria-label="Pontos de prestígio"></label>
+                    <label>Prestígio (PP)<input type="number" min="0" step="1" id="prestige"></label>
                     <div><span>Patente</span><strong id="patent"></strong></div>
                     <div><span>Limite de crédito</span><strong id="credit"></strong></div>
                   </div>
                   <h3>Itens por categoria</h3>
-                  <div id="item-limits" aria-label="Itens no inventário por limite" aria-live="polite"></div>
+                  <div id="item-limits" role="group" aria-label="Itens no inventário por limite" aria-live="polite"></div>
                   <p id="quota-note"></p>
                   <div class="load-heading"><h3>Carga</h3><strong id="load"></strong></div>
                   <progress id="load-bar" aria-label="Carga em espaços"></progress>

@@ -156,3 +156,15 @@
 #choice-save:disabled { opacity: .45; cursor: default; }
 .catalog-entry > button[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
 #guidance-hint { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+
+#catalog-dialog { container-type: inline-size; }
+#catalog-dialog > :not(#catalog-results) { flex-shrink: 0; }
+@container (width < 17rem) {
+  .catalog-entry { display: block; }
+  .catalog-entry summary { margin-right: 0; }
+  .catalog-entry > button { width: 100%; margin-top: 8px; }
+}
+@media (max-height: 680px) {
+  #catalog-dialog #catalog-results { flex: none; overflow: visible; }
+  #entry-editor .modal-actions { position: static; box-shadow: none; }
+}

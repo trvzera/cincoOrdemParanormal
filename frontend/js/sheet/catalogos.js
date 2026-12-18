@@ -25,9 +25,15 @@ function updateChoice() {
   const chips = document.querySelector("#choice-chips");
   chips.replaceChildren();
   for (const [id, entry] of selected) {
-    const chip = textNode(chips, "button", entry.name + (entry.variable ? " · " + entry.element : "") + " ×");
-    chip.setAttribute("aria-label", "Desmarcar " + entry.name);
-    chip.onclick = () => toggleChoice(entry);
+    const name = entry.name + (entry.variable ? " · " + entry.element : "");
+    const chip = textNode(chips, "button", name);
+    textNode(chip, "span", " ×").setAttribute("aria-hidden", "true");
+    chip.setAttribute("aria-label", "Desmarcar " + name);
+    chip.onclick = () => {
+      const index = Array.from(chips.children).indexOf(chip);
+      toggleChoice(entry);
+      (chips.children[index] || chips.lastElementChild || catalogSearch).focus();
+    };
   }
   refreshCatalogActions();
 }
@@ -265,7 +271,7 @@ function appendCatalogEntry(section, entry, index) {
       option.setAttribute("aria-pressed", String(name === selected));
       option.onclick = () => {
         selection = variable ? resolveRitual(entry, name) : { ...entry, element: name };
-        for (const sibling of group.children) sibling.setAttribute("aria-pressed", String(sibling === option));
+        for (const sibling of group.querySelectorAll("button")) sibling.setAttribute("aria-pressed", String(sibling === option));
         showElement(card, flag, selection);
         card.refresh();
       };
