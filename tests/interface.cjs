@@ -24,7 +24,7 @@ async function local(route) {
 }
 
 function measure() {
-  const scope = document.querySelector("dialog[open]") || document.body;
+  const scope = [...document.querySelectorAll("dialog[open]")].at(-1) || document.body;
   const issues = new Set();
   const id = el => el.id || el.classList[0] || el.tagName;
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) issues.add("página");
@@ -41,11 +41,11 @@ function measure() {
     if (result.top < 0 || result.bottom > mobileNav.getBoundingClientRect().top) issues.add("resultado sobreposto à navegação");
     if (result.left < 0 || result.right > innerWidth) issues.add("resultado cortado nas laterais");
   }
-  for (const el of [scope, ...scope.querySelectorAll("main,section,form,.segments,.column,.choice,.class-content,.diagram,.step-actions,.sheet-grid,.skill-grid,.resource,.modal-actions,.modal-heading,.metrics,.field,.bottom-nav,#condition-options,#catalog-results,#skill-scroll,.agent-card,.sheet-bar,.record-title,.profile-fields,.class-info,.section-title,button")]) {
+  for (const el of [scope, ...scope.querySelectorAll("main,section,form,.segments,.column,.choice,.class-content,.diagram,.step-actions,.sheet-grid,.skill-grid,.resource,.modal-actions,.modal-heading,.metrics,.field,.bottom-nav,#condition-options,#catalog-results,#inventory-results,#skill-scroll,.agent-card,.sheet-bar,.record-title,.profile-fields,.class-info,.section-title,button")]) {
     if (!el.clientWidth || !el.getClientRects().length || el.closest("details:not([open]) > :not(summary)")) continue;
     if (el.matches(".segments") && el.clientHeight < 32) issues.add("navegação " + id(el));
     if (el.scrollWidth > el.clientWidth + 2 && !el.matches(".segments")) issues.add("largura " + id(el));
-    if (el.matches(".diagram,.class-content,#skill-scroll,#condition-options,#catalog-results,.column,#creator > section") && el.clientHeight < 72) issues.add("altura " + id(el));
+    if (el.matches(".diagram,.class-content,#skill-scroll,#condition-options,#catalog-results,#inventory-results,.column,#creator > section") && el.clientHeight < 72) issues.add("altura " + id(el));
     if (el.scrollHeight > el.clientHeight + 2 && ["hidden","clip"].includes(getComputedStyle(el).overflowY)) issues.add("corte " + id(el));
   }
   return [...issues];
@@ -235,12 +235,39 @@ async function run(engine) {
     await click("#mobile-columns button:nth-child(3)");
     assert(await page.locator("#combat").isVisible());
     await click("#combat-inventory");
-    await click("#add-item");
     const model = "#item-editor [name=kind]";
-    await page.selectOption(model, "Fuzil de assalto");
+    const catalogItem = name => page.getByRole("button", {name:"Adicionar " + name, exact:true});
+    const filterInventory = category => page.locator(`#inventory-categories button[value="${category}"]`).press("Enter");
+    const pickInventoryItem = async name => {
+      await page.fill("#inventory-search", name);
+      await catalogItem(name).click();
+    };
+    await click("#add-item");
+    await filterInventory("ranged");
+    await page.selectOption("#inventory-proficiency","known");
+    assert(await catalogItem("Pistola").isVisible());
+    assert.equal(await catalogItem("Fuzil de assalto").count(),0);
+    await page.selectOption("#inventory-proficiency","unknown");
+    assert(await catalogItem("Fuzil de assalto").isVisible());
+    assert.equal(await catalogItem("Pistola").count(),0);
+    await inspect("catalogo-inventario",3);
+    await pickInventoryItem("Fuzil de assalto");
     await click("#item-editor .primary-button");
     assert.match(await page.locator("#item-editor .save-error").innerText(),/Categoria II/);
-    await page.selectOption(model, "Faca");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#item-dialog",{state:"hidden"});
+    assert.equal(await page.locator("#inventory-search").inputValue(),"Fuzil de assalto");
+    await filterInventory("ammo");
+    assert(await page.locator("#inventory-proficiency").isHidden());
+    await page.fill("#inventory-search","balas");
+    assert(await catalogItem("Balas curtas").isVisible());
+    await filterInventory("armor");
+    await page.fill("#inventory-search","protecao");
+    await page.selectOption("#inventory-proficiency","unknown");
+    assert(await catalogItem("Proteção leve").isVisible());
+    await filterInventory("melee");
+    await page.selectOption("#inventory-proficiency","known");
+    await pickInventoryItem("Faca");
     await page.check("#item-editor [name=equipped]");
     await inspect("adicionar-item",3);
     await click("#item-editor .primary-button");
@@ -311,7 +338,7 @@ async function run(engine) {
     assert.equal(await page.locator(".weapon-card").count(),0);
     await click("#combat-inventory");
     await click("#add-item");
-    await page.selectOption(model, "Espada");
+    await pickInventoryItem("Espada");
     await page.check("#item-editor [name=equipped]");
     await click("#item-editor .primary-button");
     await seeSection(0);
@@ -332,6 +359,7 @@ async function run(engine) {
     assert(await page.locator(".weapon-card .warning").isHidden());
     await click("#combat-inventory");
     await click("#add-item");
+    await click("#new-custom-item");
     await page.fill('#item-editor [name=item]',"Carga de teste");
     await page.fill('#item-editor [name=size]',"19");
     await click("#item-editor .primary-button");
@@ -346,7 +374,7 @@ async function run(engine) {
     assert.match(await page.locator("#speed").textContent(),/9 m/);
     await click('[aria-label="Guardar Espada"]');
     await click("#add-item");
-    await page.selectOption(model, "Pistola");
+    await pickInventoryItem("Pistola");
     await page.check("#item-editor [name=equipped]");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});

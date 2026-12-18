@@ -22,12 +22,12 @@
 #training-editor .select-fields .field:last-child { margin-bottom: 0; }
 #initial-granted:empty { display: none; }
 
-#catalog-dialog { width: min(840px, 100% - 28px); height: min(760px, 100dvh - 28px); }
-#catalog-dialog[open] { display: flex; flex-direction: column; overflow-y: auto; }
+:is(#catalog-dialog, #inventory-catalog) { width: min(840px, 100% - 28px); height: min(760px, 100dvh - 28px); }
+:is(#catalog-dialog, #inventory-catalog)[open] { display: flex; flex-direction: column; overflow-y: auto; }
 #catalog-source { flex: none; margin-bottom: 14px; }
 #catalog-source button { flex: 1; }
-#catalog-dialog .modal-heading h2 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
-#catalog-dialog .modal-heading button { flex: none; }
+:is(#catalog-dialog, #inventory-catalog) .modal-heading h2 { font-size: clamp(1.35rem, 4vw, 1.75rem); }
+:is(#catalog-dialog, #inventory-catalog) .modal-heading button { flex: none; }
 .catalog-filters, .catalog-homebrew-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .catalog-filters { flex: none; }
 .catalog-filters .search-field { grid-area: auto; grid-column: 1 / -1; min-width: 0; }
@@ -35,15 +35,15 @@
 .catalog-filters .field, .catalog-homebrew-filters .field { font-size: .8125rem; gap: 4px; }
 #new-homebrew { grid-column: 1 / -1; justify-self: start; }
 #catalog-homebrew { display: grid; flex: none; gap: 12px; margin-top: 14px; }
-#catalog-status { font-size: .875rem; margin-top: 10px; color: var(--secondary); overflow-wrap: anywhere; }
-#catalog-status:empty { margin-top: 0; }
-#catalog-results { flex: 1 0 118px; min-height: 0; overflow: auto; margin-top: 14px; padding: 2px 4px 4px 2px; scrollbar-width: thin; }
-#catalog-results:focus-visible { outline-offset: -2px; }
-#catalog-results section + section { margin-top: 18px; }
-#catalog-results h3 { margin: 4px 0 8px; font-size: .9375rem; }
+:is(#catalog-status, #inventory-catalog-status) { font-size: .875rem; margin-top: 10px; color: var(--secondary); overflow-wrap: anywhere; }
+:is(#catalog-status, #inventory-catalog-status):empty { margin-top: 0; }
+:is(#catalog-results, #inventory-results) { flex: 1 0 118px; min-height: 0; overflow: auto; margin-top: 14px; padding: 2px 4px 4px 2px; scrollbar-width: thin; }
+:is(#catalog-results, #inventory-results):focus-visible { outline-offset: -2px; }
+:is(#catalog-results, #inventory-results) section + section { margin-top: 18px; }
+:is(#catalog-results, #inventory-results) h3 { margin: 4px 0 8px; font-size: .9375rem; }
 .catalog-empty { color: var(--secondary); padding: 12px 0; }
 @media (max-width: 760px) {
-  #catalog-dialog { width: 100%; height: min(760px, 94dvh); }
+  :is(#catalog-dialog, #inventory-catalog) { width: 100%; height: min(760px, 94dvh); }
 }
 
 .filter-strip { grid-column: 1 / -1; min-width: 0; position: relative; }
@@ -92,7 +92,7 @@
   .catalog-entry details > div { margin-left: 0; padding-left: 0; }
   #catalog-source { margin-bottom: 10px; }
   .catalog-filters { gap: 6px; }
-  #catalog-results { margin-top: 8px; }
+  :is(#catalog-results, #inventory-results) { margin-top: 8px; }
 }
 
 /* O texto do selo mantém o elemento identificável mesmo sem distinguir cores. */
@@ -157,14 +157,29 @@
 .catalog-entry > button[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
 #guidance-hint { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 
-#catalog-dialog { container-type: inline-size; }
-#catalog-dialog > :not(#catalog-results) { flex-shrink: 0; }
+:is(#catalog-dialog, #inventory-catalog) { container-type: inline-size; }
+:is(#catalog-dialog, #inventory-catalog) > :not(:is(#catalog-results, #inventory-results)) { flex-shrink: 0; }
 @container (width < 17rem) {
   .catalog-entry { display: block; }
   .catalog-entry summary { margin-right: 0; }
   .catalog-entry > button { width: 100%; margin-top: 8px; }
 }
 @media (max-height: 680px) {
-  #catalog-dialog #catalog-results { flex: none; overflow: visible; }
+  :is(#catalog-dialog, #inventory-catalog) :is(#catalog-results, #inventory-results) { flex: none; overflow: visible; }
   #entry-editor .modal-actions { position: static; box-shadow: none; }
 }
+
+.inventory-catalog-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.inventory-catalog-tools .field { flex: 1 1 160px; }
+.inventory-catalog-tools .field select { min-height: 44px; }
+#new-custom-item { padding-inline: 12px; }
+#new-custom-item svg { width: 16px; height: 16px; }
+#inventory-results .inventory-trained { color: #a5edb8; }
+#inventory-results .inventory-untrained { color: #ffbd75; }

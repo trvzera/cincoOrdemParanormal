@@ -85,7 +85,11 @@ function catalogHomebrews() {
   return saved;
 }
 
-function setCatalogNav(nav, label, choices) {
+function setCatalogNav(nav, label, choices, onChange = () => {
+  if (nav === catalogGroup && isAbility()) updateSubgroup();
+  renderCatalog();
+  revealSection(catalogResults);
+}) {
   nav.setAttribute("aria-label", label);
   nav.replaceChildren();
   nav.parentElement.hidden = !choices.length;
@@ -104,9 +108,7 @@ function setCatalogNav(nav, label, choices) {
           button.offsetLeft + button.offsetWidth > nav.scrollLeft + nav.clientWidth - 32) {
         nav.scrollLeft = button.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
       }
-      if (nav === catalogGroup && isAbility()) updateSubgroup();
-      renderCatalog();
-      revealSection(catalogResults);
+      onChange();
     };
   }
   nav.scrollLeft = 0;
@@ -114,7 +116,7 @@ function setCatalogNav(nav, label, choices) {
   positionPill(nav);
 }
 
-for (const nav of [catalogGroup, catalogSubgroup]) {
+function setupCatalogStrip(nav) {
   enableSegmentKeys(nav);
   const strip = document.createElement("div");
   strip.className = "filter-strip";
@@ -146,6 +148,7 @@ for (const nav of [catalogGroup, catalogSubgroup]) {
     nav.updateEdges();
   }).observe(nav);
 }
+for (const nav of [catalogGroup, catalogSubgroup]) setupCatalogStrip(nav);
 
 function updateSubgroup() {
   if (!isAbility()) {

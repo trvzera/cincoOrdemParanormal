@@ -40,6 +40,7 @@
     <script src="../frontend/js/sheet/cartoes.js" defer></script>
     <script src="../frontend/js/sheet/editor-entradas.js" defer></script>
     <script src="../frontend/js/sheet/catalogos.js" defer></script>
+    <script src="../frontend/js/sheet/catalogo-inventario.js" defer></script>
     <script src="../frontend/js/sheet/preferencias.js" defer></script>
     <script src="../frontend/js/sheet/progressao.js" defer></script>
     <script src="../frontend/js/sheet/ficha.js" defer></script>
@@ -155,7 +156,7 @@
                 <div id="learned-rituals"></div>
               </section>
               <section id="inventory" aria-label="Inventário" hidden>
-                <div class="section-title"><h2 tabindex="-1">Inventário</h2><button type="button" id="add-item" class="secondary-button"><i data-icon="plus"></i>Adicionar</button></div>
+                <div class="section-title"><h2 tabindex="-1">Inventário</h2><button type="button" id="add-item" class="secondary-button" aria-haspopup="dialog"><i data-icon="plus"></i>Adicionar</button></div>
                 <div id="inventory-metrics">
                   <div class="prestige">
                     <label>Prestígio (PP)<input type="number" min="0" step="1" id="prestige"></label>
@@ -189,19 +190,37 @@
       </div>
     </main>
     <div id="effect-tip" role="tooltip" hidden></div>
+    <dialog id="inventory-catalog" aria-labelledby="inventory-catalog-title">
+      <header class="modal-heading">
+        <h2 id="inventory-catalog-title">Adicionar ao inventário</h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar catálogo" autofocus><i data-icon="x"></i></button>
+      </header>
+      <div class="catalog-filters">
+        <label class="search-field"><i data-icon="search"></i><input id="inventory-search" type="search" placeholder="Buscar item" aria-label="Buscar item no catálogo"></label>
+        <nav id="inventory-categories" class="segments catalog-nav"></nav>
+        <div class="inventory-catalog-tools">
+          <label class="field">Proficiência
+            <select id="inventory-proficiency">
+              <option value="">Todas</option>
+              <option value="known">Com proficiência</option>
+              <option value="unknown">Sem proficiência</option>
+              <option value="simples">Armas simples</option>
+              <option value="táticas">Armas táticas</option>
+              <option value="pesadas">Armas pesadas</option>
+            </select>
+          </label>
+          <button type="button" class="secondary-button" id="new-custom-item" aria-haspopup="dialog"><i data-icon="plus"></i>Item personalizado</button>
+        </div>
+      </div>
+      <p id="inventory-catalog-status" role="status"></p>
+      <div id="inventory-results" tabindex="0" role="region" aria-label="Itens do catálogo"></div>
+    </dialog>
     <dialog id="item-dialog" aria-labelledby="item-heading">
       <form id="item-editor">
         <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>
           <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
         </header>
-        <label class="field">Equipamento<select name="kind">
-          <option value="item">Item personalizado</option>
-          <optgroup label="Proteções">
-            <option value="light">Proteção leve · +5 Defesa</option>
-            <option value="heavy">Proteção pesada · +10 Defesa</option>
-            <option value="shield">Escudo · +2 Defesa</option>
-          </optgroup>
-        </select></label>
+        <input type="hidden" name="kind" value="item">
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
         <div class="item-fields">
           <label class="field">Categoria<select name="category">

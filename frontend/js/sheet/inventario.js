@@ -59,15 +59,14 @@ function showInventory() {
   const list = document.querySelector("#items");
   list.replaceChildren();
   if (!items.length) textNode(list, "li", "Nenhum item no inventário.").className = "hint";
-  const groups = { light: "Proteções", heavy: "Proteções", shield: "Escudos" };
-  const sorted = items.map((item, index) => ({ item, index, group: item.group || groups[item.kind] || "Itens comuns" }));
-  sorted.sort((a, b) => compareNames(a.group, b.group) || compareNames(a.item.name, b.item.name));
+  const sorted = items.map((item, index) => ({ item, index, group: inventoryGroup(item) }));
+  sorted.sort((a, b) => compareInventoryGroups(a.group, b.group) || compareNames(a.item.name, b.item.name));
   let previous;
   for (const { item, index, group } of sorted) {
     if (previous !== group) {
       const heading = textNode(list, "li", "");
       heading.className = "item-heading";
-      textNode(heading, "h3", group).className = "entry-section";
+      textNode(heading, "h3", inventoryGroups[group]).className = "entry-section";
       previous = group;
     }
     const row = textNode(list, "li", "");
@@ -102,6 +101,7 @@ function showInventory() {
 }
 
 const itemDialog = document.querySelector("#item-dialog");
+const inventoryCatalog = document.querySelector("#inventory-catalog");
 const itemFields = itemForm.elements;
 const itemOptions = document.querySelector("#item-options");
 const itemBudget = document.querySelector("#item-budget");
@@ -120,25 +120,13 @@ function itemSummary(item) {
   return stats.join(" · ");
 }
 
-const equipmentGroups = new Map();
-for (const model of [...equipmentModels.values()].sort((a,b) => compareNames(a.group,b.group) || compareNames(a.name,b.name))) {
-  if (!equipmentGroups.has(model.group)) {
-    const group = document.createElement("optgroup");
-    group.label = model.group;
-    equipmentGroups.set(model.group, group);
-    itemFields.kind.append(group);
-  }
-  equipmentGroups.get(model.group).append(new Option(model.name + " · " + categories[model.category], model.name));
-}
-
 function itemDraft() {
   const value = itemFields.kind.value;
   const model = equipmentModels.get(value);
   const original = agent.inventory[editingItem];
-  const kind = model?.kind || value;
-  const same = original && (original.model || original.kind) === value;
+  const kind = original?.kind || model?.kind || value;
   const item = {
-    ...(same ? original : {}), ...(model || {}), kind,
+    ...model, ...original, kind,
     name: itemFields.namedItem("item").value.trim(), notes: itemFields.notes.value.trim(),
     size: itemFields.size.valueAsNumber, category: Number(itemFields.category.value),
   };
@@ -209,14 +197,14 @@ function editItem(index, modelChoice, returnFocus) {
   editingItem = index;
   const item = agent.inventory[index];
   const model = modelChoice ?? item?.model ?? item?.kind;
-  itemFields.kind.value = [...itemFields.kind.options].some(option => option.value === model) ? model : "item";
+  itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
   itemFields.notes.value = item?.notes || "";
   loadItemFields(item);
   document.querySelector("#item-heading").textContent = item ? "Editar item" : "Adicionar item";
   itemForm.querySelector(".primary-button").textContent = item ? "Salvar item" : "Adicionar item";
   itemDialog.showModal();
   itemDialog.scrollTop = 0;
-  itemFields.kind.focus();
+  if (!item && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
 }
 
 async function updateItems(items, index, selector = ".item-info") {
@@ -238,6 +226,7 @@ async function updateItems(items, index, selector = ".item-info") {
   if (itemDialog.open) {
     const returnFocus = supplyFocus;
     itemDialog.close();
+    if (inventoryCatalog.open) inventoryCatalog.close();
     if (returnFocus) {
       returnFocus()?.focus({ preventScroll: true });
       return;
@@ -248,10 +237,8 @@ async function updateItems(items, index, selector = ".item-info") {
   (row?.querySelector(selector) || document.querySelector("#add-item")).focus();
 }
 
-document.querySelector("#add-item").onclick = () => editItem(-1);
 document.querySelector("#cancel-item").onclick = () => itemDialog.close();
-itemFields.kind.onchange = () => loadItemFields();
-itemForm.oninput = event => { if (event.target !== itemFields.kind) previewItem(); };
+itemForm.oninput = previewItem;
 itemForm.onsubmit = event => {
   event.preventDefault();
   const item = itemDraft();

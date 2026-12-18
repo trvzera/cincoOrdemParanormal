@@ -104,7 +104,7 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 ### Inventário
 
-Os itens aparecem em ordem alfabética por grupo. Em **Adicionar**, escolha uma das 34 armas, uma proteção, um pacote de munição, um equipamento geral ou um item personalizado. O editor mostra a carga e a cota que resultarão da alteração antes de salvar.
+Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálogo com busca e abas de armas de disparo (armas de fogo e de projéteis), armas brancas, munições, proteções e equipamentos. O filtro de proficiência encontra itens que o agente sabe usar, itens que aplicam penalidade ou armas de um grupo específico. Abra o item para ver os detalhes ou use **Adicionar** para conferir carga e categoria no editor antes de salvar. **Item personalizado** cadastra um equipamento fora do catálogo.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau.
 - Selecione o nome de um item para editá-lo. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
