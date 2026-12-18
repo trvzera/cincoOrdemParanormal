@@ -5,7 +5,7 @@ let supplyFocus;
 
 function showInventoryLimits() {
   const profession = skillModifiers(agent, "Profissão").rank;
-  const { patent, credit, limits, counts } = inventoryLimits(agent, profession);
+  const { patent, credit, limits, extra, counts } = inventoryLimits(agent, profession);
   prestige.value = agent.prestige || 0;
   document.querySelector("#patent").textContent = patent;
   document.querySelector("#credit").textContent = credit;
@@ -17,6 +17,7 @@ function showInventoryLimits() {
     const name = categories[i + 1];
     textNode(cell, "span", name);
     textNode(cell, "strong", counts[i] + " / " + max);
+    if (extra[i]) textNode(cell, "small", "+" + extra[i] + " extra");
     if (counts[i] > max) {
       exceeded.push(name);
       cell.className = "exceeded";
@@ -30,6 +31,40 @@ function showInventoryLimits() {
   note.textContent = notes.join(" ");
   note.classList.toggle("exceeded", exceeded.length > 0);
 }
+
+const limitsDialog = document.querySelector("#item-limits-dialog");
+const limitsForm = document.querySelector("#item-limits-editor");
+const extraSlots = [...limitsForm.querySelectorAll('[name="extra"]')];
+const limitPreview = document.querySelector("#item-limits-preview");
+
+function renderLimitsPreview() {
+  const values = extraSlots.map(input => input.valueAsNumber);
+  const valid = values.every(value => Number.isSafeInteger(value) && value >= 0);
+  limitsForm.querySelector('button[type="submit"]').disabled = !valid;
+  if (!valid) {
+    limitPreview.textContent = "Informe valores inteiros a partir de zero.";
+    return null;
+  }
+  const { limits } = inventoryLimits({ ...agent, extraCategorySlots: values }, skillModifiers(agent, "Profissão").rank);
+  limitPreview.textContent = limits.map((limit, i) => categories[i + 1] + " · " + limit).join("  /  ");
+  return values;
+}
+
+document.querySelector("#edit-item-limits").onclick = () => {
+  const { extra } = inventoryLimits(agent, skillModifiers(agent, "Profissão").rank);
+  extraSlots.forEach((input, i) => { input.value = extra[i]; });
+  renderLimitsPreview();
+  limitsDialog.showModal();
+};
+limitsForm.oninput = renderLimitsPreview;
+limitsForm.onsubmit = event => {
+  event.preventDefault();
+  const values = renderLimitsPreview();
+  if (values && saveChanges({ extraCategorySlots: values })) {
+    showInventoryLimits();
+    limitsDialog.close();
+  }
+};
 
 prestige.onchange = () => {
   const value = prestige.valueAsNumber;

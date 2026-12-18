@@ -108,3 +108,9 @@ test("equipamento antigo permanece no inventário e equipar uma segunda proteç�
   assert.equal(rules.gearChanges(unequipped).armor, "none");
   assert.equal(rules.loadOf(unequipped) + rules.equippedLoad(rules.gearChanges(unequipped)), 10);
 });
+
+test("vagas extras por categoria somam com patente e Profissão", () => {
+  const calculated = rules.inventoryLimits(fighter({ extraCategorySlots:[1,2,0,3], prestige:20 }),5);
+  assert.deepEqual([...calculated.limits],[5,3,0,3]);
+  assert.deepEqual([...calculated.extra],[1,2,0,3]);
+});

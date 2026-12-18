@@ -109,3 +109,8 @@
 .supply-line button { padding-inline: 10px; font-size: .8125rem; }
 #ritual-supply-list { padding-inline: 16px; }
 #ritual-supply-list .supply-note { padding: 8px 0 12px; }
+
+#inventory-metrics .section-title:has(#edit-item-limits) { flex-wrap: wrap; gap: 6px 10px; }
+#edit-item-limits { font-size: .8125rem; padding-inline: 10px; }
+#item-limits small { color: var(--secondary); font-size: .75rem; }
+#item-limits-preview { margin-block: 12px; }

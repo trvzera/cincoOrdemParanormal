@@ -50,12 +50,16 @@ function inventoryLimits(character, professionRank) {
   const credit = patent.credit + Number(!character.homebrew && character.origin === "Magnata");
   const limits = [...patent.limits];
   if (professionRank) limits[professionRank / 5 - 1]++;
+  const extra = limits.map((_, i) => {
+    const count = character.extraCategorySlots?.[i];
+    return Number.isSafeInteger(count) && count >= 0 ? count : 0;
+  });
   const counts = [0, 0, 0, 0];
   for (const item of character.inventory || []) {
     const category = effectiveCategory(character, item);
     if (category) counts[category - 1]++;
   }
-  return { patent: patent.name, credit: ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits, counts };
+  return { patent: patent.name, credit: ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits: limits.map((limit, i) => Math.min(Number.MAX_SAFE_INTEGER, limit + extra[i])), extra, counts };
 }
 
 // Em fichas antigas a proteção era salva à parte. Materialize cada peça só uma vez.

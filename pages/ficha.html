@@ -163,7 +163,10 @@
                     <div><span>Patente</span><strong id="patent"></strong></div>
                     <div><span>Limite de crédito</span><strong id="credit"></strong></div>
                   </div>
-                  <h3>Itens por categoria</h3>
+                  <div class="section-title">
+                    <h3>Itens por categoria</h3>
+                    <button type="button" id="edit-item-limits" class="secondary-button" aria-haspopup="dialog">Ajustar limites</button>
+                  </div>
                   <div id="item-limits" role="group" aria-label="Itens no inventário por limite" aria-live="polite"></div>
                   <p id="quota-note"></p>
                   <div class="load-heading"><h3>Carga</h3><strong id="load"></strong></div>
@@ -235,6 +238,23 @@
         <p id="item-budget" role="status"></p>
         <p class="save-error" role="alert" hidden></p>
         <div class="modal-actions"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
+      </form>
+    </dialog>
+    <dialog id="item-limits-dialog" aria-labelledby="item-limits-title">
+      <form id="item-limits-editor">
+        <header class="modal-heading">
+          <h2 id="item-limits-title">Ajustar limites de itens</h2>
+          <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+        </header>
+        <p class="hint">As vagas extras se somam à patente e ao benefício de Profissão.</p>
+        <div class="item-fields" id="extra-category-fields">
+          <label class="field">Extras da categoria I<input name="extra" type="number" min="0" step="1" required></label>
+          <label class="field">Extras da categoria II<input name="extra" type="number" min="0" step="1" required></label>
+          <label class="field">Extras da categoria III<input name="extra" type="number" min="0" step="1" required></label>
+          <label class="field">Extras da categoria IV<input name="extra" type="number" min="0" step="1" required></label>
+        </div>
+        <p id="item-limits-preview" class="hint" role="status"></p>
+        <div class="modal-actions"><button type="submit" class="primary-button">Salvar limites</button></div>
       </form>
     </dialog>
     <dialog id="condition-dialog" aria-labelledby="effect-title">
