@@ -153,7 +153,7 @@ function duplicateAgent(agent) {
   let name = `${agent.name} (cópia)`;
   for (let i = 2; names.has(name); i++) name = `${agent.name} (cópia ${i})`;
   const copy = {
-    ...agent, id: newAgentId(), name, pinned: false,
+    ...agent, id: newAgentId(), createdAt: new Date().toISOString(), name, pinned: false,
     origin: originFor(agent),
   };
   const agents = [...state.agents];

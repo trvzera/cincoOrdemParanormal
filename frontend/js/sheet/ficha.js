@@ -164,6 +164,13 @@ async function displayAgent() {
   const openInitialSetup = setupInitialChoices();
   updateTraining();
   renderLearnedRituals();
+  const createdAt = document.querySelector("#created-at");
+  const date = new Date(agent.createdAt ?? NaN);
+  if (Number.isFinite(date.getTime())) {
+    createdAt.dateTime = date.toISOString();
+    createdAt.textContent = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+    createdAt.parentElement.hidden = false;
+  }
   const profile = document.querySelector("#profile-editor");
   for (const field of profile.querySelectorAll("textarea")) field.value = agent[field.name] || "";
   profile.onsubmit = (event) => {

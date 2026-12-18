@@ -283,6 +283,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     // Lê de novo ao salvar para manter fichas criadas em outras abas.
+    agent.createdAt = new Date().toISOString();
     writeAgents([agent, ...readAgents()]);
     location.replace(agentUrl(agent.id));
   } catch (err) {
