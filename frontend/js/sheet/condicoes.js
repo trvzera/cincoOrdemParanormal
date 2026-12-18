@@ -58,15 +58,17 @@ document.querySelector("#save-effects").onclick = () => {
 };
 
 function showRounds() {
-  const panel = document.querySelector("#rounds");
-  panel.replaceChildren();
   for (const [key, label, result] of [["PV", "Morrendo", "Morto"], ["SAN", "Enlouquecendo", "Insano"]]) {
+    const panel = document.querySelector('[data-resource="' + key + '"]');
+    if (!panel) continue;
+    panel.querySelector("[data-counter]")?.remove();
     const marks = agent.rounds?.[key] || [];
     const zero = (agent.current?.[key] ?? calculated.resources[key]) === 0;
     if (!zero && !marks.length) continue;
     const group = textNode(panel, "div", "");
     group.dataset.counter = key;
-    const title = zero ? (marks.length === 3 ? result : label) : "Rodadas em " + label;
+    group.setAttribute("aria-live", "polite");
+    const title = zero ? (marks.length === 3 ? result : label) : "Rodadas anteriores";
     textNode(group, "strong", title + " · " + marks.length + "/3");
     const controls = textNode(group, "div", "");
     for (const number of [1, 2, 3]) {

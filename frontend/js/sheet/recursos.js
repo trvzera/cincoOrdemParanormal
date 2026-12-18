@@ -26,7 +26,7 @@ function showResources() {
       field.style.width = Math.min(5, String(value).length) + ".35ch";
       card.classList.toggle("low", value * 2 <= max);
       field.setAttribute("aria-valuetext", `${value} de ${max}`);
-      for (const button of card.querySelectorAll("button")) {
+      for (const button of card.querySelectorAll("button[data-add]")) {
         button.disabled = Number(button.dataset.add) < 0 ? value === 0 : value === Number.MAX_SAFE_INTEGER;
       }
     }
@@ -40,7 +40,7 @@ function showResources() {
       }
       refresh();
     }
-    for (const button of card.querySelectorAll("button")) {
+    for (const button of card.querySelectorAll("button[data-add]")) {
       const delta = Number(button.dataset.add);
       button.setAttribute("aria-label", (delta > 0 ? "Aumentar " : "Diminuir ") + label + " em " + Math.abs(delta));
       button.title = button.getAttribute("aria-label");

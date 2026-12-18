@@ -286,8 +286,8 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 
 .effects { margin-block: 16px; }
 .effects h3 { margin: 0; }
-.effects .secondary-button, #rounds button { min-height: 38px; font-size: .84rem; padding: 0 12px; }
-#effect-list, #rounds > div, #rounds > div > div { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.effects .secondary-button { min-height: 38px; font-size: .84rem; padding: 0 12px; }
+#effect-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #effect-list:not(:empty) { margin-block: 10px; }
 #effect-list > * { background: var(--control); border-radius: 20px; font-size: .8rem; padding: 8px 10px; }
 #effect-list > span, #effect-note, .roll.penalized { color: #ffc088; }
@@ -295,7 +295,12 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 #condition-options input { appearance: auto; width: 18px; height: 18px; flex: none; margin-top: 2px; }
 #condition-options small { margin-top: 3px; display: block; line-height: 1.45; color: var(--secondary); }
 #condition-dialog .modal-actions { background: var(--elevated); position: sticky; bottom: 0; box-shadow: 0 30px var(--elevated); padding: 8px 0; }
-#rounds > div { margin-block: 10px; justify-content: space-between; padding: 12px; background: var(--surface); border-radius: 12px; font-size: .9rem; }
-#rounds button { background: var(--control); border-radius: 10px; min-width: 38px; }
-#rounds [aria-pressed=true] { color: white; background: #a82837; }
-#rounds [data-counter=SAN] [aria-pressed=true] { background: #2458ad; }
+.resource { grid-template-rows: minmax(46px, auto); }
+.resource [data-counter] {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 4px 8px; padding: 6px 10px; border-top: 1px solid #ffffff38; background: #0002;
+}
+.resource [data-counter] > div { display: flex; gap: 5px; flex-wrap: wrap; }
+.resource [data-counter] button { min-width: 36px; min-height: 36px; border-radius: 9px; padding: 0 9px; font-size: .82rem; background: #0002; border: 1px solid #ffffff45; }
+.resource [data-counter] button[aria-pressed=true] { color: var(--low); background: white; font-weight: 700; }
+.resource [data-counter] button:not([aria-pressed]) { font-weight: 600; background: #ffffff1f; }
