@@ -114,7 +114,20 @@
 #edit-item-limits { font-size: .8125rem; padding-inline: 10px; }
 #item-limits small { color: var(--secondary); font-size: .75rem; }
 #item-limits-preview { margin-block: 12px; }
-
+#combat > .receive-damage { margin-bottom: 12px; }
+#resources + .receive-damage { margin-bottom: 12px; width: 100%; }
 .attack-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-block: 10px; }
 .attack-setup strong { font-size: .9375rem; }
 .attack-setup button { padding-inline: 10px; font-size: .8125rem; }
+#damage-rows { display: grid; gap: 10px; }
+.damage-row { margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.damage-row legend, .typed-resistances summary { font-size: .875rem; font-weight: 600; }
+.damage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(106px, 100%), 1fr)); gap: 8px; align-items: end; }
+.damage-fields .icon-button { justify-self: end; background: var(--surface); }
+.damage-row p, #damage-summary { margin-top: 8px; font-size: .875rem; color: var(--secondary); }
+.damage-row p:empty { display: none; }
+#add-damage { margin-top: 10px; }
+#damage-summary { margin-block: 14px; font-weight: 550; }
+.typed-resistances { margin-bottom: 14px; }
+.typed-resistances summary { cursor: pointer; padding-block: 10px; }
+#typed-resistances { margin-top: 8px; }

@@ -90,15 +90,16 @@ function showDefense() {
   if (tool) proficiencies.push(tool.name + " (Ferramenta de Trabalho).");
   if (agent.proficiencies) proficiencies.push(agent.proficiencies);
   const equipped = agent.inventory.filter((item) => gear[item.kind] && item.equipped).map((item) => item.name);
-  const resistance = agent.armor === "heavy" ? "Balístico, corte, impacto e perfuração 2." : "";
+  const resistances = [...damageResistances(agent, calculated.resources)].map(([type, value]) => type + " " + value);
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
-    ["Resistências", [resistance, active.has("Petrificado") && "Resistência a dano 10.", agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
+    ["Resistências", resistances.join(" · ") || "Nenhuma"],
     ["Proficiências", [...new Set(proficiencies)].join(" ")],
   ]) {
     textNode(summary, "h3", name);
     textNode(summary, "p", value);
   }
+  if (agent.resistances) textNode(summary, "p", agent.resistances).className = "hint";
   if (protectionPenalty(agent, "Força")) {
     textNode(summary, "p", "Proteção sem proficiência · −2d20 nos testes de Força e Agilidade.").className = "warning";
   }
@@ -183,15 +184,35 @@ document.querySelector("#equip").onclick = () => {
 };
 document.querySelector("#combat-inventory").onclick = () => document.querySelector("#equip").click();
 const proficiencyBoxes = armorForm.querySelectorAll("input[type=checkbox]");
+const typedResistanceFields = new Map();
+const typedResistancePanel = document.querySelector("#typed-resistances");
+for (const type of resistanceTypes) {
+  const label = document.createElement("label");
+  label.textContent = type;
+  label.className = "field";
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.max = String(Number.MAX_SAFE_INTEGER);
+  input.step = "1";
+  label.append(input);
+  typedResistancePanel.append(label);
+  typedResistanceFields.set(type, input);
+}
 document.querySelector("#edit-equipment-notes").onclick = () => {
   for (const box of proficiencyBoxes) box.checked = agent.extraProficiencies?.includes(box.value) || false;
   armorForm.elements.resistances.value = agent.resistances || "";
+  for (const [type, input] of typedResistanceFields) input.value = agent.damageResistance?.[type] || "";
   armorForm.elements.proficiencies.value = agent.proficiencies || "";
   armorForm.closest("dialog").showModal();
 };
 armorForm.onsubmit = (event) => {
   event.preventDefault();
+  const damageResistance = Object.fromEntries([...typedResistanceFields]
+    .map(([type, input]) => [type, input.valueAsNumber])
+    .filter(([, value]) => Number.isSafeInteger(value) && value > 0));
   const changes = {
+    damageResistance,
     extraProficiencies: [...proficiencyBoxes].filter(box => box.checked).map(box => box.value),
     resistances: armorForm.elements.resistances.value.trim(),
     proficiencies: armorForm.elements.proficiencies.value.trim(),

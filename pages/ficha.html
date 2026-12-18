@@ -29,6 +29,7 @@
     <script src="../frontend/js/rules/inventario.js" defer></script>
     <script src="../frontend/js/rules/equipamentos.js" defer></script>
     <script src="../frontend/js/rules/combate.js" defer></script>
+    <script src="../frontend/js/rules/dano.js" defer></script>
     <script src="../frontend/js/rules/condicoes.js" defer></script>
     <script src="../frontend/js/sheet/condicoes.js" defer></script>
     <script src="../frontend/js/sheet/inventario.js" defer></script>
@@ -36,6 +37,7 @@
     <script src="../frontend/js/sheet/sons.js" defer></script>
     <script src="../frontend/js/sheet/rolagens.js" defer></script>
     <script src="../frontend/js/sheet/recursos.js" defer></script>
+    <script src="../frontend/js/sheet/dano.js" defer></script>
     <script src="../frontend/js/sheet/treinamento.js" defer></script>
     <script src="../frontend/js/sheet/cartoes.js" defer></script>
     <script src="../frontend/js/sheet/editor-entradas.js" defer></script>
@@ -89,6 +91,7 @@
             <button id="resume-progress" class="secondary-button" hidden>Revisar avanços de NEX</button>
             <div id="nex-message"></div>
             <section id="resources" aria-label="Recursos atuais"></section>
+            <button type="button" class="secondary-button receive-damage" aria-haspopup="dialog" aria-controls="damage-dialog">Receber dano</button>
             <div class="metrics defense">
               <div><span>Defesa</span><b id="defense"></b></div>
               <div title="Defesa mais o bônus total de Reflexos, incluindo o valor em Extra."><span>Esquiva</span><b id="dodge"></b></div>
@@ -125,6 +128,7 @@
             <div id="record-panels">
               <section id="combat" aria-label="Combate" hidden>
                 <div class="section-title catalog-heading"><h2>Combate</h2><button class="secondary-button" id="combat-inventory">Equipar armas</button></div>
+                <button type="button" class="secondary-button receive-damage" aria-haspopup="dialog" aria-controls="damage-dialog">Receber dano</button>
                 <div id="combat-weapons"></div>
                 <div id="combat-items"></div>
               </section>
@@ -257,6 +261,20 @@
         <div class="modal-actions"><button type="submit" class="primary-button">Salvar limites</button></div>
       </form>
     </dialog>
+    <div id="damage-announcement" class="sr-only" role="status"></div>
+    <dialog id="damage-dialog" aria-labelledby="damage-title">
+      <form id="damage-editor">
+        <header class="modal-heading">
+          <h2 id="damage-title">Receber dano</h2>
+          <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+        </header>
+        <div id="damage-rows"></div>
+        <button type="button" id="add-damage" class="secondary-button" disabled><i data-icon="plus"></i>Adicionar outro dano</button>
+        <p id="damage-summary" role="status"></p>
+        <p class="save-error" role="alert" hidden></p>
+        <div class="modal-actions"><button type="submit" class="primary-button" disabled>Aplicar dano</button></div>
+      </form>
+    </dialog>
     <dialog id="condition-dialog" aria-labelledby="effect-title">
       <div class="modal-heading"><h2 id="effect-title">Efeitos ativos</h2><button class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
       <p class="hint">Marque as condições recebidas. As condições derivadas entram e saem automaticamente. Dano por rodada e ações da cena ficam a cargo da mesa.</p>
@@ -275,7 +293,11 @@
     <dialog id="equipment-dialog" aria-labelledby="armor-heading">
       <form id="equipment-editor">
         <div class="modal-heading"><h2 id="armor-heading">Resistências e proficiências</h2><button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
-        <label class="field">Outras resistências<textarea name="resistances" rows="2" placeholder="Tipo de dano e resistência"></textarea></label>
+        <details class="typed-resistances">
+          <summary>Resistências manuais por tipo</summary>
+          <div id="typed-resistances" class="item-fields"></div>
+        </details>
+        <label class="field">Anotações de resistência<textarea name="resistances" rows="2" placeholder="Ex.: Fogo 5"></textarea></label>
         <fieldset id="weapon-training">
           <legend>Proficiências adicionais</legend>
           <label><input type="checkbox" value="táticas">Armas táticas</label>
