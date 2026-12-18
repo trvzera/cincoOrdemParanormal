@@ -28,3 +28,12 @@ function progression(className) {
     return { nex, limit, feature };
   });
 }
+
+function acquisitionLevel(entry, character) {
+  if (entry.homebrew || !entry.category?.startsWith("Poderes de ")) return character.nex;
+  const used = new Set((character.addedAbilities || [])
+    .filter((item) => item.category?.startsWith("Poderes de ") && !item.homebrew)
+    .map((item) => item.learnedNex));
+  return [...powerLevels].reverse().find((nex) => nex <= character.nex && nex >= (abilityRequirements[entry.name]?.nex || 0) &&
+    !used.has(nex) && !character.trainingPowers?.includes(nex)) || character.nex;
+}

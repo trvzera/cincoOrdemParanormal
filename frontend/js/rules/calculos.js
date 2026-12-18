@@ -52,7 +52,7 @@ function localSheetStats(data) {
   };
 }
 
-async function calculateSheet(agent, load = 0, mode = "creation") {
+async function baseSheetStats(agent, load = 0, mode = "creation") {
   const data = {
     className: agent.className, attributes: agent.attributes, nex: agent.nex,
     origin: agent.homebrew ? "" : agent.origin, load, mode, armor: agent.armor, shield: agent.shield,
@@ -71,4 +71,21 @@ async function calculateSheet(agent, load = 0, mode = "creation") {
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Não foi possível calcular a ficha.");
   return result;
+}
+
+// A API e a versão estática calculam a base. Só o navegador conhece as escolhas da ficha.
+function transcendenceCost(character) {
+  const powers = (character.addedAbilities || []).filter((power) =>
+    !power.homebrew && power.name === "Transcender" && (power.learnedNex || 5) <= character.nex);
+  if (!powers.length) return 0;
+  const type = agentClasses.find((entry) => entry.name === character.className);
+  const gain = type.sanityGain + Number(!character.homebrew && character.origin === "Vítima");
+  const increases = (character.nex === 99 ? 20 : character.nex / 5) - 1;
+  return Math.min(increases, powers.length) * gain;
+}
+
+async function calculateSheet(character, load = 0, mode = "creation") {
+  const stats = await baseSheetStats(character, load, mode);
+  stats.resources.SAN -= transcendenceCost(character);
+  return stats;
 }

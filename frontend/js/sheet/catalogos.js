@@ -146,18 +146,23 @@ function updateSubgroup() {
     setCatalogNav(catalogSubgroup, "Círculo", catalogChoice?.initial ? [circleChoices[0]] : [["", "Todos"], ...circleChoices]);
     return;
   }
-  const group = catalogGroup.dataset.value;
+  const group = catalogChoice?.group || catalogGroup.dataset.value;
   const categories = new Set(abilityCatalog.filter((entry) => entry.group === group).map((entry) => entry.category));
   categories.delete("Habilidades de classe");
+  if (catalogChoice?.group) {
+    for (const category of categories) {
+      if (!abilityCatalog.some((item) => item.category === category && catalogChoice.filter(item))) categories.delete(category);
+    }
+  }
   const choices = Array.from(categories, (name) => [name, name.startsWith("Poderes de ") ? "Poderes" : name]);
-  if (group === "Paranormal") choices.unshift(["", "Todas"]);
+  if (group === "Paranormal" || catalogChoice?.group) choices.unshift(["", "Todas"]);
   setCatalogNav(catalogSubgroup, "Categoria ou trilha", choices);
 }
 
 function updateCatalogFilters() {
   const groups = isAbility() ? Object.entries(abilityCatalogGroups) : ritualElements.map((name) => [name, name]);
   setCatalogNav(catalogGroup, isAbility() ? "Seção" : "Elemento",
-    isAbility() && usingHomebrews ? [] : [["", isAbility() ? "Todas" : "Todos"], ...groups]);
+    isAbility() && (usingHomebrews || catalogChoice?.group) ? [] : [["", isAbility() ? "Todas" : "Todos"], ...groups]);
   newHomebrew.hidden = !usingHomebrews;
   newHomebrew.querySelector("span").textContent = isAbility() ? "Nova habilidade" : "Novo ritual";
   updateSubgroup();
@@ -203,6 +208,7 @@ function addCatalogEntry(entry, repeat = false) {
   if (!isAbility() && !freeMode() && ritualIssues(agent, entry, false).length) {
     entry = { ...entry, learnedByPower: true };
   }
+  if (isAbility()) entry = { ...entry, learnedNex: acquisitionLevel(entry, agent) };
   if (!saveChanges({ [field]: [...(agent[field] || []), entry] })) {
     catalogStatus.textContent = "Não foi possível adicionar à ficha. Tente novamente.";
     return;
@@ -210,6 +216,11 @@ function addCatalogEntry(entry, repeat = false) {
   if (isAbility()) {
     renderLearnedAbilities();
     if (entry.name === "Treinamento em Perícia") document.querySelector("#training-power").open = true;
+    if (!entry.homebrew && ["Transcender", "Aprender Ritual"].includes(entry.name)) {
+      catalogDialog.close();
+      afterPower(entry, entry.learnedNex);
+      return;
+    }
   } else renderLearnedRituals();
   catalogStatus.textContent = entry.name + " entrou na ficha.";
   refreshCatalogActions();
@@ -415,3 +426,36 @@ homebrewForm.onsubmit = (event) => {
     catalogStatus.textContent = "Não foi possível salvar o homebrew. Verifique o espaço disponível no navegador.";
   }
 };
+
+// As escolhas encadeadas também funcionam quando o jogador adiciona um poder manualmente.
+function afterPower(entry, nex, done = () => {}) {
+  if (entry.homebrew) return done();
+  const character = { ...agent, nex };
+  if (entry.name === "Transcender") {
+    let learned;
+    openCatalog("ability", {
+      title: "Poder paranormal", prompt: "Transcender · NEX " + nex + "%", count: 1,
+      bookOnly: true, group: "Paranormal", character, filter: (item) => item.group === "Paranormal",
+      commit([choice]) {
+        learned = { ...choice, learnedNex: nex };
+        if (!saveChanges({ addedAbilities: [...agent.addedAbilities, learned] })) return false;
+        renderLearnedAbilities();
+        return true;
+      },
+      next: () => afterPower(learned, nex, done),
+    });
+  } else if (entry.name === "Aprender Ritual") {
+    const maximum = nex >= 75 ? 3 : nex >= 45 ? 2 : 1;
+    openCatalog("ritual", {
+      title: "Aprender Ritual", prompt: "Escolha até o " + maximum + "º círculo", count: 1,
+      character, filter: (item) => freeMode() || item.circle <= maximum,
+      commit([ritual]) {
+        const learned = { ...ritual, learnedByPower: true, learnedNex: nex };
+        if (!saveChanges({ rituals: [...(agent.rituals || []), learned] })) return false;
+        renderLearnedRituals();
+        return true;
+      },
+      next: done,
+    });
+  } else done();
+}

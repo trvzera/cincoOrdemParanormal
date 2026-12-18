@@ -72,3 +72,15 @@ test("proteções acumulam com escudo, afetam carga e respeitam a capacidade má
   assert.equal(rules.localSheetStats({ ...agent, load: 2 }).defense, 16);
   assert.throws(() => rules.localSheetStats({ ...agent, load: 7 }), /carga/);
 });
+
+test("Transcender só troca o ganho de SAN do avanço correspondente e respeita a redução de NEX", () => {
+  const cost = runInNewContext(source + "\ntranscendenceCost");
+  const agent = { className: "Ocultista", nex: 30, addedAbilities: [
+    { name: "Transcender", learnedNex: 15 }, { name: "Transcender", learnedNex: 30 },
+    { name: "Transcender", homebrew: true },
+  ] };
+  assert.equal(cost(agent), 10);
+  assert.equal(cost({ ...agent, nex: 20 }), 5);
+  assert.equal(cost({ ...agent, nex: 10 }), 0);
+  assert.equal(cost({ ...agent, className: "Combatente", origin: "Vítima" }), 8);
+});

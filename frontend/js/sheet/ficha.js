@@ -23,9 +23,22 @@ function saveChanges(changes, message = "") {
     const agents = readAgents();
     const current = agents.find((item) => item.id === agent.id);
     if (!current) throw new Error("Ficha removida");
+    // Adicionar ou excluir Transcender precisa alterar o máximo e o saldo na mesma gravação.
+    if (calculated && changes.addedAbilities && !changes.resources) {
+      const delta = transcendenceCost(agent) - transcendenceCost({ ...agent, ...changes });
+      if (delta) {
+        changes.resources = { ...calculated.resources, SAN: calculated.resources.SAN + delta };
+        changes.current = adjustResources(calculated.resources, agent.current, changes.resources);
+      }
+    }
     Object.assign(current, changes);
     writeAgents(agents);
     Object.assign(agent, changes);
+    if (calculated && changes.addedAbilities && changes.resources) {
+      calculated.resources = changes.resources;
+      showResources();
+      showDefense();
+    }
     sheetError.hidden = true;
     statusLine.textContent = message;
     return true;
