@@ -65,6 +65,8 @@ function renderOwned(ritual) {
     }
     const card = textNode(list, "details", "");
     card.className = "owned-entry";
+    card.dataset.field = row.field;
+    card.dataset.index = row.index;
     const summary = textNode(card, "summary", "");
     cardHeading(summary, card, row.data);
     const body = textNode(card, "div", "");
@@ -73,17 +75,7 @@ function renderOwned(ritual) {
     if (!ritual && row.entry.name === "Perito" && !row.entry.homebrew && agent.expertise?.length) {
       textNode(body, "p", "Especialidades escolhidas · " + agent.expertise.join(" e ") + ".");
     }
-    if (row.field !== "abilities") {
-      const remove = textNode(body, "button", "Remover da ficha");
-      remove.type = "button";
-      remove.className = "secondary-button catalog-remove";
-      remove.onclick = () => {
-        if (saveChanges({ [row.field]: agent[row.field].filter((_, i) => i !== row.index) })) {
-          if (ritual) renderLearnedRituals();
-          else renderLearnedAbilities();
-        }
-      };
-    }
+    appendEntryActions(body, row);
   }
   if (!list.children.length) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");
 }

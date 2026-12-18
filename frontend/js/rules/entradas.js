@@ -77,3 +77,36 @@ function ownedEntries(character, ritual) {
   }));
   return rows.sort((a, b) => compareNames(a.group, b.group) || compareNames(a.data.name, b.data.name));
 }
+
+// Só a ficha recebe as diferenças. O nome e o ID de regra continuam disponíveis
+// para reconhecimento de poderes, mesmo quando o jogador troca o título.
+function ownedChanges(character, row, values) {
+  const { field, index, entry, ritual } = row;
+  const items = [...character[field]];
+  const changes = { [field]: items };
+  if (field === "abilities") {
+    changes.initialEdits = items.map((_, i) => character.initialEdits?.[i] ?? null);
+  }
+  if (!values) {
+    items.splice(index, 1);
+    changes.initialEdits?.splice(index, 1);
+    if (field === "addedAbilities" && entry.name === "Treinamento em Perícia" && !entry.homebrew &&
+        !items.some((item) => !item.homebrew && item.name === entry.name)) changes.trainingPowers = [];
+    return changes;
+  }
+
+  const updated = { ...entry };
+  delete updated.custom;
+  if (field === "addedAbilities" && values.element !== row.data.element) updated.element = values.element;
+  if (ritual) {
+    updated.circle = Number(values.circle);
+    updated.element = values.element;
+    if (entry.variable && !entry.homebrew) updated.id = values.element + "/" + entry.name;
+  }
+  const base = cardData(updated, ritual);
+  const custom = Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+    String(base[key] ?? "") !== String(value)));
+  if (field === "abilities") changes.initialEdits[index] = custom;
+  else items[index] = { ...updated, custom };
+  return changes;
+}

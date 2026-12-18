@@ -1,0 +1,85 @@
+const entryDialog = document.querySelector("#entry-dialog");
+const entryEditor = document.querySelector("#entry-editor");
+const deleteDialog = document.querySelector("#entry-delete");
+
+function appendEntryActions(body, row) {
+  const actions = textNode(body, "div", "");
+  actions.className = "entry-actions";
+  for (const [label, action] of [["Editar", editOwned], ["Excluir", deleteOwned]]) {
+    const button = textNode(actions, "button", label);
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-label", label + " " + row.data.name);
+    button.onclick = () => action(row);
+  }
+}
+
+function entryError(dialog, message) {
+  const error = dialog.querySelector(".save-error");
+  error.textContent = message;
+  error.hidden = false;
+  error.scrollIntoView({ block: "nearest" });
+}
+
+function applyEntry(dialog, row, values) {
+  const changes = ownedChanges(agent, row, values);
+  if (values && row.ritual && !freeMode()) {
+    const updated = changes.rituals[row.index];
+    const others = changes.rituals.filter((_, i) => i !== row.index);
+    if (updated.id !== row.entry.id && others.some((item) => knownRitualId(item) === updated.id)) {
+      return entryError(dialog, "A ficha já tem esse ritual com o elemento escolhido.");
+    }
+    if (updated.circle !== row.entry.circle) {
+      const problems = ritualIssues({ ...agent, rituals: others }, updated);
+      if (problems.length) return entryError(dialog, problems.join(". ") + ". Confira as restrições nas configurações da ficha.");
+    }
+  }
+  if (!saveChanges(changes, values ? "Alterações salvas." : "Exclusão concluída.")) {
+    return entryError(dialog, "Não foi possível salvar. Confira o espaço disponível no navegador.");
+  }
+  dialog.close();
+  if (row.ritual) renderLearnedRituals();
+  else if (changes.trainingPowers) updateTraining();
+  else renderLearnedAbilities();
+  const card = document.querySelector(`.owned-entry[data-field="${row.field}"][data-index="${row.index}"]`);
+  if (values && card) {
+    card.open = true;
+    card.querySelector("summary").focus();
+  } else document.querySelector(row.ritual ? "#add-ritual" : "#add-ability").focus();
+}
+
+function editOwned(row) {
+  const fields = entryEditor.elements;
+  document.querySelector("#edit-entry-title").textContent = row.ritual ? "Editar ritual" : "Editar habilidade";
+  entryEditor.querySelectorAll(".ritual-only").forEach((label) => {
+    label.hidden = !row.ritual;
+    label.querySelector("textarea,select").disabled = !row.ritual;
+  });
+  const elements = row.ritual && row.entry.variable ? variableElements : [...variableElements, "Medo"];
+  fields.element.replaceChildren(...elements.map((element) => new Option(element, element)));
+  if (!row.ritual) fields.element.prepend(new Option("Sem elemento", ""));
+  fields.element.required = row.ritual;
+  for (const field of entryEditor.querySelectorAll("[name]")) {
+    field.value = row.data[field.name] ?? "";
+  }
+  let previousCircle = row.data.circle;
+  fields.circle.onchange = () => {
+    if (fields.cost.value === String(circleCost[previousCircle])) fields.cost.value = circleCost[fields.circle.value];
+    previousCircle = fields.circle.value;
+  };
+  entryEditor.onsubmit = (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(Array.from(new FormData(entryEditor), ([key, value]) => [key, value.trim()]));
+    applyEntry(entryDialog, row, values);
+  };
+  entryDialog.showModal();
+  entryDialog.scrollTop = 0;
+}
+
+function deleteOwned(row) {
+  document.querySelector("#delete-entry-title").textContent = row.ritual ? "Excluir ritual?" : "Excluir habilidade?";
+  document.querySelector("#delete-entry-message").textContent =
+    "“" + row.data.name + "” sairá desta ficha. As edições desse card serão perdidas.";
+  document.querySelector("#confirm-entry-delete").onclick = () => applyEntry(deleteDialog, row, null);
+  deleteDialog.showModal();
+}

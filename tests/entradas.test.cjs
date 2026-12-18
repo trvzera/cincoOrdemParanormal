@@ -6,8 +6,8 @@ const { runInNewContext } = require("node:vm");
 const source = ["regras-criacao", "habilidades", "rituais", "descricoes", "entradas"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
-const { cardData, ownedEntries, ritualCatalog, abilityCatalog } = runInNewContext(source +
-  "\n({cardData, ownedEntries, ritualCatalog, abilityCatalog})");
+const { cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges } = runInNewContext(source +
+  "\n({cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges})");
 
 test("ficha ordena pelo nome visível sem alterar o índice de remoção ou a referência de regra", () => {
   const items = ["Morte/Decadência", "Sangue/Amaldiçoar Arma", "Morte/Cicatrização"];
@@ -37,4 +37,27 @@ test("separa habilidades iniciais, de origem, de trilha e poderes sem alterar o 
   assert.deepEqual(Array.from(rows, (row) => row.group), ["Classe", "Origem", "Poderes de classe", "Trilha · Aniquilador"]);
   assert.equal(rows[0].data.name, "À espreita");
   assert.equal(agent.abilities[0], "Perito");
+});
+
+test("edições e exclusões mantêm os índices das habilidades iniciais e não alteram outra ficha", () => {
+  const agent = { abilities: ["Perito", "Eclético"], initialEdits: [null, { name: "Edição anterior" }] };
+  const perito = ownedEntries(agent, false).find((row) => row.entry.name === "Perito");
+  const edited = { ...agent, ...ownedChanges(agent, perito, { name: "Meu perito", cost: "4" }) };
+  assert.equal(edited.abilities[0], "Perito");
+  assert.equal(edited.initialEdits[0].cost, "4");
+  assert.equal(agent.initialEdits[0], null);
+  const deleted = ownedChanges(edited, perito, null);
+  assert.equal(deleted.abilities[0], "Eclético");
+  assert.equal(deleted.initialEdits[0].name, "Edição anterior");
+});
+
+test("personalizar uma versão de Varia preserva o catálogo e atualiza o ID da ficha antiga", () => {
+  const agent = { rituals: ["Sangue/Amaldiçoar Arma"] };
+  const [row] = ownedEntries(agent, true);
+  const result = ownedChanges(agent, row, { ...row.data, circle: "2", element: "Energia", name: "Criação da mesa", cost: "3" });
+  assert.equal(result.rituals[0].id, "Energia/Amaldiçoar Arma");
+  assert.equal(result.rituals[0].circle, 2);
+  assert.equal(result.rituals[0].custom.name, "Criação da mesa");
+  assert.equal(result.rituals[0].custom.description, undefined);
+  assert.equal(ritualCatalog.find((item) => item.variable).element, "Varia");
 });

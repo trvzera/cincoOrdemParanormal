@@ -32,6 +32,7 @@
     <script src="../frontend/js/sheet/recursos.js" defer></script>
     <script src="../frontend/js/sheet/treinamento.js" defer></script>
     <script src="../frontend/js/sheet/cartoes.js" defer></script>
+    <script src="../frontend/js/sheet/editor-entradas.js" defer></script>
     <script src="../frontend/js/sheet/catalogos.js" defer></script>
     <script src="../frontend/js/sheet/preferencias.js" defer></script>
     <script src="../frontend/js/sheet/ficha.js" defer></script>
@@ -252,6 +253,47 @@
       <div class="catalog-policy"><span id="catalog-policy-text"></span> <button type="button" id="catalog-settings" aria-haspopup="dialog">Configurações da ficha</button></div>
       <p id="catalog-status" role="status"></p>
       <div id="catalog-results" tabindex="0" role="region" aria-label="Resultados do catálogo"></div>
+    </dialog>
+    <dialog id="entry-dialog" aria-labelledby="edit-entry-title">
+      <div class="modal-heading">
+        <h2 id="edit-entry-title"></h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar edição"><i data-icon="x"></i></button>
+      </div>
+      <form id="entry-editor">
+        <label class="field wide">Nome<input name="name" required maxlength="100" pattern=".*\S.*" autofocus></label>
+        <label class="field">Custo em PE<input name="cost" maxlength="80" placeholder="Ex. 2 ou 2 PE por turno"></label>
+        <label class="field">Elemento<select name="element"></select></label>
+        <label class="field ritual-only">Círculo<select name="circle">
+          <option value="1">1º círculo</option><option value="2">2º círculo</option>
+          <option value="3">3º círculo</option><option value="4">4º círculo</option>
+        </select></label>
+        <label class="field">Execução<input name="execution" maxlength="150"></label>
+        <label class="field">Alcance<input name="range" maxlength="150"></label>
+        <label class="field">Duração<input name="duration" maxlength="150"></label>
+        <label class="field">Tipo de alvo<select name="targetLabel">
+          <option>Alvo</option><option>Área</option><option>Efeito</option><option>Alvo ou área</option>
+        </select></label>
+        <label class="field">Alvo, área ou efeito<input name="target" maxlength="300"></label>
+        <label class="field wide">Resistência<input name="resistance" maxlength="300"></label>
+        <label class="field wide">Descrição<textarea name="description" rows="5"></textarea></label>
+        <label class="field wide ritual-only">Discente<textarea name="discente" rows="3"></textarea></label>
+        <label class="field wide ritual-only">Verdadeiro<textarea name="verdadeiro" rows="3"></textarea></label>
+        <p class="hint wide">As alterações valem apenas para esta ficha.</p>
+        <p class="save-error wide" role="alert" hidden></p>
+        <div class="modal-actions wide">
+          <button type="button" class="secondary-button" data-dismiss>Cancelar</button>
+          <button class="primary-button">Salvar alterações</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="entry-delete" aria-labelledby="delete-entry-title" aria-describedby="delete-entry-message">
+      <h2 id="delete-entry-title"></h2>
+      <p id="delete-entry-message"></p>
+      <p class="save-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-dismiss autofocus>Cancelar</button>
+        <button type="button" class="primary-button" id="confirm-entry-delete">Excluir</button>
+      </div>
     </dialog>
     <dialog id="sheet-settings" aria-labelledby="settings-title">
       <div class="modal-heading">
