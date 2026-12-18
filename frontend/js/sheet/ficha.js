@@ -68,7 +68,10 @@ function selectSection(index) {
   if (changed) revealSection(recordPanels.children[index]);
 }
 Array.from(recordTabs.children).forEach((button, i) => {
-  button.addEventListener("click", () => selectSection(i));
+  button.addEventListener("click", () => {
+    if (phoneLayout.matches) openSheetArea(2, i);
+    else selectSection(i);
+  });
 });
 enableSegmentKeys(recordTabs);
 new ResizeObserver(() => positionPill(recordTabs)).observe(recordTabs);
@@ -199,22 +202,19 @@ async function displayAgent() {
 const mobileColumns = document.querySelector("#mobile-columns");
 const columnButtons = [...mobileColumns.children].slice(0, 3);
 const phoneLayout = matchMedia("(max-width: 760px)");
-const moreSections = document.querySelector("#mobile-sections");
-const moreButton = document.querySelector("#mobile-more");
 const inventoryButton = document.querySelector("#mobile-inventory");
-const moreLinks = [...moreSections.querySelectorAll("[data-section]")];
+const profileButton = document.querySelector("#mobile-profile");
 let activeColumn = 0;
 
 function syncMobileNav() {
   const section = [...recordPanels.children].findIndex(panel => !panel.hidden);
   columnButtons.forEach((button, index) => {
     button.setAttribute("aria-pressed", String(index === activeColumn && (
-      index !== 2 || !phoneLayout.matches || section === 0
+      index !== 2 || !phoneLayout.matches || (section >= 0 && section <= 2)
     )));
   });
   inventoryButton.setAttribute("aria-pressed", String(activeColumn === 2 && section === 3));
-  moreButton.classList.toggle("mobile-current", activeColumn === 2 && moreLinks.some(button => Number(button.dataset.section) === section));
-  moreLinks.forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.section) === section)));
+  profileButton.setAttribute("aria-pressed", String(activeColumn === 2 && section === 4));
   if (!phoneLayout.matches) positionPill(mobileColumns, true);
 }
 
@@ -240,21 +240,14 @@ columnButtons.forEach((button, i) => {
   button.onclick = () => openSheetArea(i, i === 2 && phoneLayout.matches ? 0 : undefined);
 });
 inventoryButton.onclick = () => openSheetArea(2, 3);
-moreButton.onclick = () => moreSections.showModal();
-for (const button of moreLinks) {
-  button.onclick = () => {
-    moreSections.close();
-    const section = Number(button.dataset.section);
-    openSheetArea(2, section);
-    const heading = recordPanels.children[section].querySelector("h2");
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-  };
-}
-phoneLayout.addEventListener("change", () => {
-  if (!phoneLayout.matches && moreSections.open) moreSections.close();
+profileButton.onclick = () => openSheetArea(2, 4);
+
+function setSheetNavigationLabel() {
+  recordTabs.setAttribute("aria-label", phoneLayout.matches ? "Seções de combate" : "Seções da ficha");
   syncMobileNav();
-});
+}
+phoneLayout.addEventListener("change", setSheetNavigationLabel);
+setSheetNavigationLabel();
 enableSegmentKeys(mobileColumns);
 new ResizeObserver(() => {
   syncMobileNav();

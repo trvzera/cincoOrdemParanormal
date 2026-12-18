@@ -49,14 +49,15 @@ async function run(engine) {
     page.on("pageerror", error => report(engine + " JS " + error.message, page.url()));
     const click = selector => page.locator(selector).first().click();
     const seeSection = async index => {
-      if (await page.locator("#record-tabs").isVisible()) {
-        await click(`#record-tabs button:nth-child(${index + 1})`);
-      } else if (index === 0 || index === 3) {
-        await click(index === 0 ? "#mobile-columns button:nth-child(3)" : "#mobile-inventory");
-      } else {
-        await click("#mobile-more");
-        await click(`#mobile-sections [data-section="${index}"]`);
+      const mobile = await page.locator("#mobile-profile").isVisible();
+      if (mobile && (index === 3 || index === 4)) {
+        await click(index === 3 ? "#mobile-inventory" : "#mobile-profile");
+        return;
       }
+      if (mobile && !await page.locator("#record-tabs").isVisible()) {
+        await click("#mobile-columns button:nth-child(3)");
+      }
+      await click(`#record-tabs button:nth-child(${index + 1})`);
     };
     const go = async path => {
       await page.goto(origin + "/" + path);
@@ -247,9 +248,8 @@ async function run(engine) {
     assert.match(await page.locator("#roll-toast").innerText(),/2d4/);
     await click("#roll-toast .icon-button");
     await seeSection(1);
-    await click("#mobile-more");
-    await inspect("menu-da-ficha",3);
-    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#mobile-columns button:nth-child(3)").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("navigation", {name:"Seções de combate"}).locator("button:visible").count(),3);
     await inspect("habilidades",3);
     await click("#add-ability");
     await inspect("catalogo",3);
@@ -337,6 +337,9 @@ async function run(engine) {
     await page.locator('.weapon-card select[name="mode"]').selectOption("Coronhada");
     assert(await attackButton.isEnabled());
     await seeSection(4);
+    assert(await page.locator("#record-tabs").isHidden());
+    assert.equal(await page.locator("#mobile-profile").getAttribute("aria-pressed"),"true");
+    await inspect("perfil-na-ficha",3);
     assert.match(await page.locator("#created-at").getAttribute("datetime"), /^\d{4}-\d\d-\d\dT/);
     await click("#open-settings");
     await inspect("configuracoes");

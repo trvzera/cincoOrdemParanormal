@@ -67,7 +67,7 @@ As etapas disponíveis ficam em azul e a atual fica destacada em branco. As etap
 
 ## Ficha do agente
 
-Em telas largas há três colunas com rolagem independente. Em tablets, alterne entre **Agente**, **Perícias** e **Detalhes**. No celular, a barra inferior dá acesso a **Agente**, **Perícias**, **Combate** e **Itens**. Abra **Mais** para acessar habilidades, rituais e perfil. O perfil mostra a data e a hora local de criação quando registradas.
+Em telas largas há três colunas com rolagem independente. Em tablets, alterne entre **Agente**, **Perícias** e **Detalhes**. No celular, a barra inferior dá acesso a **Agente**, **Perícias**, **Combate**, **Itens** e **Perfil**. Em Combate, as abas superiores alternam entre **Ataques**, **Habilidades** e **Rituais**. O perfil mostra a data e a hora local de criação quando registradas.
 
 ### Agente
 

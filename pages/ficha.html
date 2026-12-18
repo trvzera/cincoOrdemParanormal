@@ -64,7 +64,7 @@
           <button type="button" aria-controls="training" aria-pressed="false"><i data-icon="list"></i>Perícias</button>
           <button type="button" aria-controls="detail-column" aria-pressed="false"><i data-icon="d20"></i><span class="tablet-label">Detalhes</span><span class="phone-label">Combate</span></button>
           <button type="button" class="phone-only" id="mobile-inventory" aria-controls="inventory" aria-pressed="false"><i data-icon="box"></i>Itens</button>
-          <button type="button" class="phone-only" id="mobile-more" aria-controls="mobile-sections" aria-haspopup="dialog"><i data-icon="ellipsis"></i>Mais</button>
+          <button type="button" class="phone-only" id="mobile-profile" aria-controls="profile" aria-pressed="false"><i data-icon="user"></i>Perfil</button>
         </nav>
         <div class="sheet-grid">
           <section id="overview-column" class="column overview-column" aria-labelledby="attributes-heading">
@@ -108,11 +108,11 @@
           </section>
           <section id="detail-column" class="column detail-column" aria-label="Detalhes do agente">
             <nav id="record-tabs" class="segments" aria-label="Seções da ficha">
-              <button aria-pressed="true">Combate</button>
-              <button aria-pressed="false">Habilidades</button>
-              <button aria-pressed="false">Rituais</button>
-              <button aria-pressed="false">Inventário</button>
-              <button aria-pressed="false">Perfil</button>
+              <button type="button" aria-controls="combat" aria-pressed="true"><span class="tablet-label">Combate</span><span class="phone-label">Ataques</span></button>
+              <button type="button" aria-controls="abilities" aria-pressed="false">Habilidades</button>
+              <button type="button" aria-controls="rituals" aria-pressed="false">Rituais</button>
+              <button type="button" class="wide-only" aria-controls="inventory" aria-pressed="false">Inventário</button>
+              <button type="button" class="wide-only" aria-controls="profile" aria-pressed="false">Perfil</button>
             </nav>
             <div id="record-panels">
               <section id="combat" aria-label="Combate" hidden>
@@ -182,17 +182,6 @@
       </div>
     </main>
     <div id="effect-tip" role="tooltip" hidden></div>
-    <dialog id="mobile-sections" aria-labelledby="mobile-sections-title">
-      <header class="modal-heading">
-        <h2 id="mobile-sections-title">Mais na ficha</h2>
-        <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
-      </header>
-      <div class="mobile-section-links">
-        <button type="button" data-section="1" aria-pressed="false"><i data-icon="sparkles"></i>Habilidades<i data-icon="chevron-right"></i></button>
-        <button type="button" data-section="2" aria-pressed="false"><i data-icon="book-open"></i>Rituais<i data-icon="chevron-right"></i></button>
-        <button type="button" data-section="4" aria-pressed="false"><i data-icon="user"></i>Perfil<i data-icon="chevron-right"></i></button>
-      </div>
-    </dialog>
     <dialog id="item-dialog" aria-labelledby="item-heading">
       <form id="item-editor">
         <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>
