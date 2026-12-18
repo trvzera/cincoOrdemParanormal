@@ -199,6 +199,7 @@ async function displayAgent() {
   if (agent.initialSetupPending && !manualProgress()) openInitialSetup?.();
 }
 
+const sheetNav = document.querySelector("#sheet-nav");
 const mobileColumns = document.querySelector("#mobile-columns");
 const columnButtons = [...mobileColumns.children].slice(0, 3);
 const phoneLayout = matchMedia("(max-width: 760px)");
@@ -208,9 +209,11 @@ let activeColumn = 0;
 
 function syncMobileNav() {
   const section = [...recordPanels.children].findIndex(panel => !panel.hidden);
+  const inCombat = section >= 0 && section <= 2;
+  sheetNav.toggleAttribute("data-combat", activeColumn === 2 && inCombat);
   columnButtons.forEach((button, index) => {
     button.setAttribute("aria-pressed", String(index === activeColumn && (
-      index !== 2 || !phoneLayout.matches || (section >= 0 && section <= 2)
+      index !== 2 || !phoneLayout.matches || inCombat
     )));
   });
   inventoryButton.setAttribute("aria-pressed", String(activeColumn === 2 && section === 3));
@@ -242,17 +245,19 @@ columnButtons.forEach((button, i) => {
 inventoryButton.onclick = () => openSheetArea(2, 3);
 profileButton.onclick = () => openSheetArea(2, 4);
 
-function setSheetNavigationLabel() {
+function setSheetNavigationLayout() {
+  if (phoneLayout.matches) sheetNav.append(recordTabs);
+  else recordPanels.before(recordTabs);
   recordTabs.setAttribute("aria-label", phoneLayout.matches ? "Seções de combate" : "Seções da ficha");
   syncMobileNav();
 }
-phoneLayout.addEventListener("change", setSheetNavigationLabel);
-setSheetNavigationLabel();
+phoneLayout.addEventListener("change", setSheetNavigationLayout);
+setSheetNavigationLayout();
 enableSegmentKeys(mobileColumns);
+new ResizeObserver(() => syncMobileNav()).observe(mobileColumns);
 new ResizeObserver(() => {
-  syncMobileNav();
-  document.documentElement.style.setProperty("--sheet-nav-height", mobileColumns.offsetHeight + "px");
-}).observe(mobileColumns);
+  document.documentElement.style.setProperty("--sheet-nav-height", sheetNav.offsetHeight + "px");
+}).observe(sheetNav);
 
 document.querySelectorAll("[data-dismiss]").forEach((button) => {
   const dialog = button.closest("dialog");

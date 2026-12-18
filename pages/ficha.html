@@ -59,13 +59,15 @@
       </header>
       <p id="record-error" role="alert" hidden></p>
       <div id="agent-sheet" hidden>
-        <nav id="mobile-columns" class="segments" aria-label="Áreas da ficha">
-          <button type="button" aria-controls="overview-column" aria-pressed="true"><i data-icon="user"></i>Agente</button>
-          <button type="button" aria-controls="training" aria-pressed="false"><i data-icon="list"></i>Perícias</button>
-          <button type="button" aria-controls="detail-column" aria-pressed="false"><i data-icon="d20"></i><span class="tablet-label">Detalhes</span><span class="phone-label">Combate</span></button>
-          <button type="button" class="phone-only" id="mobile-inventory" aria-controls="inventory" aria-pressed="false"><i data-icon="box"></i>Itens</button>
-          <button type="button" class="phone-only" id="mobile-profile" aria-controls="profile" aria-pressed="false"><i data-icon="user"></i>Perfil</button>
-        </nav>
+        <div id="sheet-nav">
+          <nav id="mobile-columns" class="segments" aria-label="Áreas da ficha">
+            <button type="button" aria-controls="overview-column" aria-pressed="true"><i data-icon="user"></i>Agente</button>
+            <button type="button" aria-controls="training" aria-pressed="false"><i data-icon="list"></i>Perícias</button>
+            <button type="button" aria-controls="detail-column" aria-pressed="false"><i data-icon="d20"></i><span class="tablet-label">Detalhes</span><span class="phone-label">Combate</span></button>
+            <button type="button" class="phone-only" id="mobile-inventory" aria-controls="inventory" aria-pressed="false"><i data-icon="box"></i>Itens</button>
+            <button type="button" class="phone-only" id="mobile-profile" aria-controls="profile" aria-pressed="false"><i data-icon="user"></i>Perfil</button>
+          </nav>
+        </div>
         <div class="sheet-grid">
           <section id="overview-column" class="column overview-column" aria-labelledby="attributes-heading">
             <div class="section-title">

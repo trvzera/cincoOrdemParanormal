@@ -409,30 +409,39 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
   .nex-control:focus-within { outline: 2px dashed Highlight; }
 }
 
+#sheet-nav { display: contents; }
 #mobile-columns :is(svg, .phone-label, .phone-only), #record-tabs .phone-label { display: none; }
 
 @media (max-width: 760px) {
   .sheet.record { padding-bottom: max(6px, var(--safe-bottom)); }
   html:has(.record) { scroll-padding-bottom: calc(var(--sheet-nav-height, 64px) + 8px); }
   #agent-sheet { padding-bottom: var(--sheet-nav-height, 64px); }
-  #mobile-columns {
+  #sheet-nav {
     position: fixed;
     inset: auto 0 0;
     z-index: 4;
+    display: flex;
+    flex-direction: column-reverse;
+    background: var(--sidebar);
+    border-top: 1px solid var(--line);
+  }
+  #mobile-columns {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     max-width: none;
     margin: 0;
     padding: 5px max(6px, var(--safe-right)) max(5px, var(--safe-bottom)) max(6px, var(--safe-left));
-    background: var(--sidebar);
+    background: transparent;
     border-radius: 0;
-    border-top: 1px solid var(--line);
   }
   #mobile-columns::before, #mobile-columns .tablet-label,
-  #record-tabs :is(.tablet-label, .wide-only), #record-tabs:has(.wide-only[aria-pressed=true]) { display: none; }
+  #record-tabs :is(.tablet-label, .wide-only), #sheet-nav:not([data-combat]) #record-tabs { display: none; }
   #record-tabs .phone-label { display: inline; }
-  #record-tabs { margin-bottom: 12px; }
+  #record-tabs {
+    width: auto;
+    margin: 5px max(8px, var(--safe-right)) 0 max(8px, var(--safe-left));
+  }
   #record-tabs button {
     flex: 1 1 0;
     min-width: 0;
