@@ -60,12 +60,14 @@
       <p id="record-error" role="alert" hidden></p>
       <div id="agent-sheet" hidden>
         <nav id="mobile-columns" class="segments" aria-label="Áreas da ficha">
-          <button aria-pressed="true">Agente</button>
-          <button aria-pressed="false">Perícias</button>
-          <button aria-pressed="false">Detalhes</button>
+          <button type="button" aria-controls="overview-column" aria-pressed="true"><i data-icon="user"></i>Agente</button>
+          <button type="button" aria-controls="training" aria-pressed="false"><i data-icon="list"></i>Perícias</button>
+          <button type="button" aria-controls="detail-column" aria-pressed="false"><i data-icon="d20"></i><span class="tablet-label">Detalhes</span><span class="phone-label">Combate</span></button>
+          <button type="button" class="phone-only" id="mobile-inventory" aria-controls="inventory" aria-pressed="false"><i data-icon="box"></i>Itens</button>
+          <button type="button" class="phone-only" id="mobile-more" aria-controls="mobile-sections" aria-haspopup="dialog"><i data-icon="ellipsis"></i>Mais</button>
         </nav>
         <div class="sheet-grid">
-          <section class="column overview-column" aria-labelledby="attributes-heading">
+          <section id="overview-column" class="column overview-column" aria-labelledby="attributes-heading">
             <div class="section-title">
               <h2 id="attributes-heading">Atributos</h2>
               <button id="edit-attributes" class="icon-button" aria-label="Editar atributos" title="Editar atributos"><i data-icon="pencil"></i></button>
@@ -104,7 +106,7 @@
               <div id="skill-rows"></div>
             </div>
           </section>
-          <section class="column detail-column" aria-label="Detalhes do agente">
+          <section id="detail-column" class="column detail-column" aria-label="Detalhes do agente">
             <nav id="record-tabs" class="segments" aria-label="Seções da ficha">
               <button aria-pressed="true">Combate</button>
               <button aria-pressed="false">Habilidades</button>
@@ -180,6 +182,17 @@
       </div>
     </main>
     <div id="effect-tip" role="tooltip" hidden></div>
+    <dialog id="mobile-sections" aria-labelledby="mobile-sections-title">
+      <header class="modal-heading">
+        <h2 id="mobile-sections-title">Mais na ficha</h2>
+        <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+      </header>
+      <div class="mobile-section-links">
+        <button type="button" data-section="1" aria-pressed="false"><i data-icon="sparkles"></i>Habilidades<i data-icon="chevron-right"></i></button>
+        <button type="button" data-section="2" aria-pressed="false"><i data-icon="book-open"></i>Rituais<i data-icon="chevron-right"></i></button>
+        <button type="button" data-section="4" aria-pressed="false"><i data-icon="user"></i>Perfil<i data-icon="chevron-right"></i></button>
+      </div>
+    </dialog>
     <dialog id="item-dialog" aria-labelledby="item-heading">
       <form id="item-editor">
         <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>

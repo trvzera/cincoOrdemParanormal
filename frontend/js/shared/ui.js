@@ -25,7 +25,7 @@ function positionPill(group, animate = false) {
 // As setas percorrem as opções visíveis, inclusive com teclado externo no celular.
 function enableSegmentKeys(group) {
   group.addEventListener("keydown", (event) => {
-    const buttons = Array.from(group.querySelectorAll("button:enabled"));
+    const buttons = Array.from(group.querySelectorAll("button:enabled")).filter(button => button.getClientRects().length);
     const index = buttons.indexOf(event.target);
     if (index < 0) return;
     const to = {

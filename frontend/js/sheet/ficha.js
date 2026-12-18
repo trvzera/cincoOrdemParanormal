@@ -64,6 +64,7 @@ function selectSection(index) {
   });
   statusLine.textContent = "";
   positionPill(recordTabs, true);
+  syncMobileNav();
   if (changed) revealSection(recordPanels.children[index]);
 }
 Array.from(recordTabs.children).forEach((button, i) => {
@@ -196,19 +197,69 @@ async function displayAgent() {
 }
 
 const mobileColumns = document.querySelector("#mobile-columns");
-function setColumn(index) {
-  Array.from(mobileColumns.children).forEach((button, i) => {
-    button.setAttribute("aria-pressed", String(i === index));
-    const column = document.querySelectorAll(".column")[i];
-    const changed = i === index && !column.classList.contains("active-column");
-    column.classList.toggle("active-column", i === index);
-    if (changed && mobileColumns.clientWidth) revealSection(column);
+const columnButtons = [...mobileColumns.children].slice(0, 3);
+const phoneLayout = matchMedia("(max-width: 760px)");
+const moreSections = document.querySelector("#mobile-sections");
+const moreButton = document.querySelector("#mobile-more");
+const inventoryButton = document.querySelector("#mobile-inventory");
+const moreLinks = [...moreSections.querySelectorAll("[data-section]")];
+let activeColumn = 0;
+
+function syncMobileNav() {
+  const section = [...recordPanels.children].findIndex(panel => !panel.hidden);
+  columnButtons.forEach((button, index) => {
+    button.setAttribute("aria-pressed", String(index === activeColumn && (
+      index !== 2 || !phoneLayout.matches || section === 0
+    )));
   });
-  positionPill(mobileColumns, true);
+  inventoryButton.setAttribute("aria-pressed", String(activeColumn === 2 && section === 3));
+  moreButton.classList.toggle("mobile-current", activeColumn === 2 && moreLinks.some(button => Number(button.dataset.section) === section));
+  moreLinks.forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.section) === section)));
+  if (!phoneLayout.matches) positionPill(mobileColumns, true);
 }
-Array.from(mobileColumns.children).forEach((button, i) => button.onclick = () => setColumn(i));
+
+function setColumn(index) {
+  const column = document.querySelectorAll(".column")[index];
+  const changed = activeColumn !== index;
+  activeColumn = index;
+  document.querySelectorAll(".column").forEach((panel, i) => panel.classList.toggle("active-column", i === index));
+  if (changed && mobileColumns.clientWidth) revealSection(column);
+  syncMobileNav();
+}
+
+function openSheetArea(column, section) {
+  if (section !== undefined) selectSection(section);
+  setColumn(column);
+  const panel = column === 2 && section !== undefined ? recordPanels.children[section] : document.querySelectorAll(".column")[column];
+  panel.closest(".column").scrollTop = 0;
+  if (column === 1) document.querySelector("#skill-scroll").scrollTop = 0;
+  if (phoneLayout.matches) window.scrollTo(0, 0);
+}
+
+columnButtons.forEach((button, i) => {
+  button.onclick = () => openSheetArea(i, i === 2 && phoneLayout.matches ? 0 : undefined);
+});
+inventoryButton.onclick = () => openSheetArea(2, 3);
+moreButton.onclick = () => moreSections.showModal();
+for (const button of moreLinks) {
+  button.onclick = () => {
+    moreSections.close();
+    const section = Number(button.dataset.section);
+    openSheetArea(2, section);
+    const heading = recordPanels.children[section].querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  };
+}
+phoneLayout.addEventListener("change", () => {
+  if (!phoneLayout.matches && moreSections.open) moreSections.close();
+  syncMobileNav();
+});
 enableSegmentKeys(mobileColumns);
-new ResizeObserver(() => positionPill(mobileColumns)).observe(mobileColumns);
+new ResizeObserver(() => {
+  syncMobileNav();
+  document.documentElement.style.setProperty("--sheet-nav-height", mobileColumns.offsetHeight + "px");
+}).observe(mobileColumns);
 
 document.querySelectorAll("[data-dismiss]").forEach((button) => {
   const dialog = button.closest("dialog");

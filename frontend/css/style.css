@@ -431,7 +431,7 @@ dialog[open] { animation: appear .22s var(--ease); }
   .search-field input { font-size: 1rem; }
   .bottom-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     position: fixed;
     inset: auto 0 0;
     z-index: 2;
@@ -456,6 +456,11 @@ dialog[open] { animation: appear .22s var(--ease); }
   .bottom-nav svg { width: 22px; height: 22px; }
   .bottom-nav [aria-current] { color: var(--primary); font-weight: 600; }
   .bottom-nav [aria-current] svg { stroke-width: 2.25; }
+  .bottom-nav .mobile-create { color: var(--primary); font-weight: 650; }
+  .bottom-nav .mobile-create svg {
+    width: 28px; height: 28px; padding: 4px; border-radius: 9px;
+    background: var(--primary); color: var(--canvas); stroke-width: 2;
+  }
   #toast { bottom: calc(var(--bottom-nav) + var(--safe-bottom) + 16px); }
 }
 @container (width < 58rem) {

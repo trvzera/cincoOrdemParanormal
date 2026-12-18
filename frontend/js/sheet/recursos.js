@@ -175,9 +175,7 @@ nexSelect.onchange = async () => {
   nexSelect.disabled = false;
 };
 document.querySelector("#equip").onclick = () => {
-  setColumn(2);
-  selectSection(3);
-  document.querySelector(".detail-column").scrollTop = 0;
+  openSheetArea(2, 3);
   document.querySelector("#inventory h2").focus({ preventScroll: true });
 };
 document.querySelector("#combat-inventory").onclick = () => document.querySelector("#equip").click();
