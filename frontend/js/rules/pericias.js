@@ -50,7 +50,7 @@ function skillModifiers(character, name, overloaded) {
 }
 
 function rollD20(score, bonus = 0, random = Math.random) {
-  const dice = Array.from({ length: score || 2 }, () => 1 + Math.floor(random() * 20));
-  const kept = score === 0 ? Math.min(...dice) : Math.max(...dice);
+  const dice = Array.from({ length: score > 0 ? score : 2 - score }, () => 1 + Math.floor(random() * 20));
+  const kept = score <= 0 ? Math.min(...dice) : Math.max(...dice);
   return { dice, kept, bonus, total: kept + bonus };
 }

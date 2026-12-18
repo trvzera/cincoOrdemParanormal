@@ -28,10 +28,12 @@ function cardHeading(summary, card, data) {
 }
 
 function cardDetails(body, data) {
+  const surcharge = agent.conditions?.includes("Alquebrado");
   const attributes = [
     ["Execução", data.execution], ["Alcance", data.range], [data.targetLabel, data.target],
     ["Duração", data.duration], ["Resistência", data.resistance],
     ["Custo", data.cost && (/\bPE\b/i.test(data.cost) ? data.cost : data.cost + " PE")],
+    ["Alquebrado", surcharge && (data.cost && /^\d+$/.test(data.cost) ? (Number(data.cost) + 1) + " PE no total" : "+1 PE no custo")],
   ].filter(([, value]) => value);
   if (attributes.length) {
     const stats = textNode(body, "dl", "");

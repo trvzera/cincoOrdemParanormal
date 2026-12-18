@@ -27,6 +27,8 @@
     <script src="../frontend/js/rules/pericias.js" defer></script>
     <script src="../frontend/js/rules/treinamento.js" defer></script>
     <script src="../frontend/js/rules/inventario.js" defer></script>
+    <script src="../frontend/js/rules/condicoes.js" defer></script>
+    <script src="../frontend/js/sheet/condicoes.js" defer></script>
     <script src="../frontend/js/sheet/inventario.js" defer></script>
     <script src="../frontend/js/sheet/sons.js" defer></script>
     <script src="../frontend/js/sheet/rolagens.js" defer></script>
@@ -72,12 +74,17 @@
             </div>
             <div id="nex-message"></div>
             <section id="resources" aria-label="Recursos atuais"></section>
+            <div id="rounds" aria-live="polite"></div>
             <div class="metrics defense">
               <div><span>Defesa</span><b id="defense"></b></div>
               <div title="Defesa mais o bônus total de Reflexos, incluindo o valor em Extra."><span>Esquiva</span><b id="dodge"></b></div>
               <div title="Redução de dano pelo bônus total de Fortitude. Bloquear exige treinamento."><span>Bloqueio</span><b id="block">0</b></div>
               <button id="equip" class="icon-button" title="Equipar proteção no inventário" aria-label="Abrir inventário para equipar proteção"><i data-icon="shield"></i></button>
             </div>
+            <section class="effects">
+              <div class="section-title"><h3>Efeitos</h3><button id="manage-effects" class="secondary-button" aria-haspopup="dialog">Gerenciar efeitos</button></div>
+              <div id="effect-list"></div><p id="effect-note" hidden></p>
+            </section>
             <div id="equipment-summary"></div>
             <button id="edit-equipment-notes" class="secondary-button"><i data-icon="pencil"></i>Resistências e proficiências</button>
           </section>
@@ -171,6 +178,12 @@
         </div>
       </div>
     </main>
+    <dialog id="condition-dialog" aria-labelledby="effect-title">
+      <div class="modal-heading"><h2 id="effect-title">Efeitos ativos</h2><button class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
+      <p class="hint">Marque as condições recebidas. As condições derivadas entram e saem automaticamente. Dano por rodada e ações da cena ficam a cargo da mesa.</p>
+      <div id="condition-options"></div>
+      <div class="modal-actions"><button class="secondary-button" data-dismiss>Cancelar</button><button class="primary-button" id="save-effects">Aplicar efeitos</button></div>
+    </dialog>
     <dialog id="attribute-dialog" aria-labelledby="edit-heading">
       <form id="attribute-editor">
         <h2 id="edit-heading">Editar atributos</h2>

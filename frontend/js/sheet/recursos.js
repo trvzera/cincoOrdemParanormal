@@ -33,7 +33,10 @@ function showResources() {
     function setValue(value) {
       if (Number.isSafeInteger(value)) {
         const limited = Math.max(0, value);
-        if (limited !== current()) saveChanges({ current: { ...agent.current, [key]: limited } });
+        if (limited !== current() && saveChanges({ current: { ...agent.current, [key]: limited } })) {
+          showDefense();
+          if (key === "PV") renderSkills();
+        }
       }
       refresh();
     }
@@ -57,8 +60,11 @@ function showDefense() {
   if (!calculated) return;
   const reflex = skillModifiers(agent, "Reflexos");
   const fortitude = skillModifiers(agent, "Fortitude");
-  document.querySelector("#defense").textContent = calculated.defense;
-  document.querySelector("#dodge").textContent = calculated.defense + reflex.total;
+  const active = activeConditions(agent, calculated.resources);
+  const { defense } = conditionStats(active, calculated.defense, calculated.speed);
+  showConditions();
+  document.querySelector("#defense").textContent = defense;
+  document.querySelector("#dodge").textContent = active.has("Indefeso") ? "—" : defense + reflex.total;
   document.querySelector("#block").textContent = Math.max(0, fortitude.total);
   const summary = document.querySelector("#equipment-summary");
   summary.replaceChildren();
@@ -67,7 +73,7 @@ function showDefense() {
   const resistance = agent.armor === "heavy" ? "Balístico, corte, impacto e perfuração 2." : "";
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
-    ["Resistências", [resistance, agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
+    ["Resistências", [resistance, active.has("Petrificado") && "Resistência a dano 10.", agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
     ["Proficiências", [type.proficiencies, agent.proficiencies].filter(Boolean).join(" ")],
   ]) {
     textNode(summary, "h3", name);

@@ -28,7 +28,20 @@ function signed(value) {
 
 function rollTest(attribute, skill) {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
-  const score = agent.attributes[attribute];
+  const active = activeConditions(agent);
+  if (skill === "Reflexos" && active.has("Indefeso")) {
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    toast.classList.remove("leaving");
+    toast.dataset.result = "normal";
+    textNode(toast, "strong", "Reflexos · Falha automática");
+    textNode(toast, "p", "O agente está indefeso.");
+    toast.hidden = false;
+    toastTimer = setTimeout(dismissRoll, 6000);
+    return;
+  }
+  const penalty = testPenalty(active, attribute, skill);
+  const score = agent.attributes[attribute] - penalty;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
   const { dice, kept, bonus, total } = rollD20(score, modifier?.total ?? 0);
   playRollSounds(kept);
@@ -57,10 +70,11 @@ function rollTest(attribute, skill) {
   line.className = "roll-total";
   const breakdown = textNode(line, "div", "");
   textNode(breakdown, "strong", critical ? (kept === 20 ? "Crítico" : "Falha crítica") : "Total");
-  const selected = score === 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
+  const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
   textNode(breakdown, "span", `${selected} ${kept}` + (skill ? ` · Bônus ${signed(bonus)}` : ""));
   textNode(line, "b", total).setAttribute("aria-label", "Total " + total);
   if (skill && trainedOnly.has(skill) && !modifier.rank) textNode(toast, "small", "Esta perícia exige treinamento.");
+  if (penalty) textNode(toast, "small", "Condições · −" + penalty + "d20");
   if (modifier?.penalty) textNode(toast, "small", "O bônus inclui a penalidade de carga de −" + modifier.penalty);
   toast.classList.remove("leaving");
   toast.hidden = false;
@@ -83,7 +97,10 @@ function showSkill(name) {
   textNode(info, "p", description);
   const score = agent.attributes?.[attribute];
   if (score !== undefined) {
-    const rule = score === 0 ? "2d20, menor resultado" : score + "d20, maior resultado";
+    const active = activeConditions(agent);
+    const effective = score - testPenalty(active, attribute, name);
+    const rule = active.has("Indefeso") && name === "Reflexos" ? "Indefeso · falha automática" :
+      effective <= 0 ? (2 - effective) + "d20, menor resultado" : effective + "d20, maior resultado";
     textNode(info, "p", rule + ". Bônus total " + signed(total) + " (grau " + signed(rank) +
       ", extra " + signed(extra) + (penalty ? ", carga −" + penalty : "") + ").");
   }
@@ -164,7 +181,9 @@ function renderSkills() {
     const roll = document.createElement("button");
     roll.className = "icon-button roll";
     roll.innerHTML = icon("d20");
-    roll.title = "Rolar " + name;
+    const penalty = testPenalty(activeConditions(agent), attributeCodes[code], name);
+    roll.title = "Rolar " + name + (penalty ? " (−" + penalty + "d20)" : "");
+    if (penalty) roll.classList.add("penalized");
     roll.setAttribute("aria-label", roll.title);
     roll.onclick = () => rollSkill(name);
     row.append(select, input, roll);
