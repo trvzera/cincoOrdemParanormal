@@ -100,7 +100,7 @@ Em telas largas há três colunas com rolagem independente. Em telas menores, al
 ### Outros detalhes
 
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
-- **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia** estão as quatro versões de Amaldiçoar Arma.
+- **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
 - Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. Aplique os efeitos, os custos e as modificações de DT na mesa. A engrenagem também está acessível de dentro do catálogo.
 - Consulte **Progressão da classe** em **Habilidades** e edite a descrição, a história e o objetivo em **Perfil**.

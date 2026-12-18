@@ -6,8 +6,8 @@ const { runInNewContext } = require("node:vm");
 const source = ["habilidades", "rituais"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
-const { abilityCatalog, ritualCatalog, ritualDifficulty } =
-  runInNewContext(source + "\n({ abilityCatalog, ritualCatalog, ritualDifficulty })");
+const { abilityCatalog, ritualCatalog, ritualDifficulty, resolveRitual, savedRitual } =
+  runInNewContext(source + "\n({ abilityCatalog, ritualCatalog, ritualDifficulty, resolveRitual, savedRitual })");
 
 test("poderes repetidos mantêm sua classe e cada trilha tem quatro marcos", () => {
   assert.equal(new Set(abilityCatalog.map((entry) => entry.id)).size, abilityCatalog.length);
@@ -22,11 +22,21 @@ test("poderes repetidos mantêm sua classe e cada trilha tem quatro marcos", () 
   }
 });
 
-test("os círculos incluem Medo e as quatro versões de Amaldiçoar Arma têm IDs próprios", () => {
+test("o catálogo mostra uma entrada de Varia e preserva versões já aprendidas", () => {
   assert.equal(new Set(ritualCatalog.map((entry) => entry.id)).size, ritualCatalog.length);
-  assert.deepEqual([1, 2, 3, 4].map((circle) => ritualCatalog.filter((entry) => entry.circle === circle).length), [29, 22, 17, 17]);
+  assert.deepEqual([1, 2, 3, 4].map((circle) => ritualCatalog.filter((entry) => entry.circle === circle).length), [26, 22, 17, 17]);
   assert.equal(ritualCatalog.filter((entry) => entry.element === "Medo" && entry.circle === 4).length, 5);
-  assert.equal(ritualCatalog.filter((entry) => entry.variable && entry.circle === 1).length, 4);
+  assert.equal(ritualCatalog.filter((entry) => entry.variable && entry.circle === 1).length, 1);
+  const curse = ritualCatalog.find((entry) => entry.variable);
+  for (const element of ["Sangue", "Conhecimento", "Morte", "Energia"]) {
+    const resolved = resolveRitual(curse, element);
+    assert.equal(resolved.id, element + "/Amaldiçoar Arma");
+    assert.equal(savedRitual(resolved.id).element, element);
+    assert.equal(savedRitual("Amaldiçoar Arma · " + element).element, element);
+  }
+  assert.equal(resolveRitual(curse, ""), null);
+  assert.equal(resolveRitual(curse, "Medo"), null);
+  assert.equal(curse.element, "Varia");
 });
 
 test("a DT usa Presença e o limite base de PE, inclusive em NEX 99%", () => {

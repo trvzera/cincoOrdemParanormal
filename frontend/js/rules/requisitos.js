@@ -37,12 +37,6 @@ function knownPowers(character) {
   return (character.addedAbilities || []).filter((power) => !power.homebrew);
 }
 
-function savedRitual(saved) {
-  return typeof saved === "string"
-    ? ritualCatalog.find((ritual) => ritualTitle(ritual) === saved || ritual.id === saved)
-    : saved;
-}
-
 function abilityIssues(character, entry, active = trainingState(character).active) {
   if (entry.homebrew) return [];
   const { name, group, category, element } = entry;

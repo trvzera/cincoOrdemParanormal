@@ -217,6 +217,10 @@ function refreshCatalogActions() {
 }
 
 function addCatalogEntry(entry, repeat = false) {
+  if (!isAbility() && entry.element === "Varia") {
+    catalogStatus.textContent = "Escolha um elemento antes de adicionar o ritual.";
+    return;
+  }
   if (isKnown(entry) && !(repeat && freeMode())) return;
   const issues = catalogIssues(entry);
   if (issues.length) {
@@ -245,7 +249,7 @@ function appendCatalogEntry(section, entry, index) {
   card.className = "catalog-entry";
   const info = textNode(card, "details", "");
   const summary = textNode(info, "summary", "");
-  const title = isAbility() ? entry.name : ritualTitle(entry);
+  const title = entry.name;
   textNode(summary, "strong", title);
   if (!isAbility()) textNode(summary, "small", ritualMetadata(entry));
   const body = textNode(info, "div", "");
@@ -261,12 +265,15 @@ function appendCatalogEntry(section, entry, index) {
   const button = textNode(card, "button", "");
   button.type = "button";
   button.className = "secondary-button";
-  if (isAbility() && !entry.homebrew && elementalChoices.includes(entry.name)) {
-    const options = ritualElements.slice(0, entry.name === "Resistir a <Elemento>" ? 4 : 5);
+  const variable = !isAbility() && entry.element === "Varia";
+  if (variable || (isAbility() && !entry.homebrew && elementalChoices.includes(entry.name))) {
+    const options = variable ? variableElements : ritualElements.slice(0, entry.name === "Resistir a <Elemento>" ? 4 : 5);
     const previous = knownPowers(agent).find((power) => power.name === "Especialista em Elemento");
-    const selected = entry.name === "Mestre em Elemento" && previous?.element || options[0];
+    const selected = variable ? "Varia" : (entry.name === "Mestre em Elemento" && previous?.element) || options[0];
     selection = { ...entry, element: selected };
     const group = textNode(body, "div", "");
+    body.prepend(group);
+    if (variable) textNode(group, "span", "Escolha o elemento");
     group.className = "element-choice";
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", "Elemento de " + title);
@@ -275,17 +282,18 @@ function appendCatalogEntry(section, entry, index) {
       option.type = "button";
       option.setAttribute("aria-pressed", String(name === selected));
       option.onclick = () => {
-        selection = { ...entry, element: name };
+        selection = variable ? resolveRitual(entry, name) : { ...entry, element: name };
         for (const sibling of group.children) sibling.setAttribute("aria-pressed", String(sibling === option));
+        if (variable) summary.querySelector("small").textContent = ritualMetadata(selection);
         card.refresh();
       };
     }
     enableSegmentKeys(group);
   }
   button.onclick = () => {
-    if (selection.element && isAbility() && !info.open) {
+    if ((selection.element && isAbility() && !info.open) || (variable && selection.element === "Varia")) {
       info.open = true;
-      body.querySelector("button[aria-pressed=true]")?.focus();
+      (body.querySelector("button[aria-pressed=true]") || body.querySelector(".element-choice button"))?.focus();
       return;
     }
     addCatalogEntry(selection);
@@ -294,7 +302,7 @@ function appendCatalogEntry(section, entry, index) {
     const known = isKnown(selection);
     repeat.hidden = !known || !freeMode();
     const issues = known ? [] : catalogIssues(selection, active);
-    const label = known ? "Adicionado" : issues.length ? "Bloqueado" : "Adicionar";
+    const label = known ? "Adicionado" : issues.length ? "Bloqueado" : variable && selection.element === "Varia" ? "Escolher" : "Adicionar";
     button.textContent = label;
     button.disabled = Boolean(known || issues.length);
     button.setAttribute("aria-disabled", String(button.disabled));
@@ -323,10 +331,10 @@ function renderCatalog() {
   const group = catalogGroup.dataset.value;
   const category = catalogSubgroup.dataset.value;
   const matches = entries.filter((entry) => {
-    const title = isAbility() ? entry.name : ritualTitle(entry);
+    const title = entry.name;
     if (!normalized(title).includes(term)) return false;
     if (isAbility()) return usingHomebrews || ((!group || entry.group === group) && (!category || entry.category === category));
-    const elementMatches = !group || entry.element === group || (group === "Varia" && entry.variable);
+    const elementMatches = !group || entry.element === group;
     return elementMatches && (!category || entry.circle === Number(category));
   });
   if (!matches.length) {

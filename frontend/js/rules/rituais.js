@@ -1,14 +1,14 @@
-// Livro básico, p. 122. Amaldiçoar Arma tem uma versão para cada elemento.
+// Cada ritual aparece uma única vez. O elemento de Varia é escolhido ao aprender.
 const firstCircle = {
-  Conhecimento: ["Amaldiçoar Arma", "Compreensão Paranormal", "Enfeitiçar", "Perturbação", "Ouvir os Sussurros", "Tecer Ilusão", "Terceiro Olho"],
-  Energia: ["Amaldiçoar Arma", "Amaldiçoar Tecnologia", "Coincidência Forçada", "Eletrocussão", "Embaralhar", "Luz", "Polarização Caótica"],
-  Morte: ["Amaldiçoar Arma", "Cicatrização", "Consumir Manancial", "Decadência", "Definhar", "Espirais da Perdição", "Nuvem de Cinzas"],
-  Sangue: ["Amaldiçoar Arma", "Arma Atroz", "Armadura de Sangue", "Corpo Adaptado", "Distorcer Aparência", "Fortalecimento Sensorial", "Ódio Incontrolável"],
+  Varia: ["Amaldiçoar Arma"],
+  Conhecimento: ["Compreensão Paranormal", "Enfeitiçar", "Perturbação", "Ouvir os Sussurros", "Tecer Ilusão", "Terceiro Olho"],
+  Energia: ["Amaldiçoar Tecnologia", "Coincidência Forçada", "Eletrocussão", "Embaralhar", "Luz", "Polarização Caótica"],
+  Morte: ["Cicatrização", "Consumir Manancial", "Decadência", "Definhar", "Espirais da Perdição", "Nuvem de Cinzas"],
+  Sangue: ["Arma Atroz", "Armadura de Sangue", "Corpo Adaptado", "Distorcer Aparência", "Fortalecimento Sensorial", "Ódio Incontrolável"],
   Medo: ["Cinerária"],
 };
 
-// Índice por círculo e elemento, pp. 122–123. A versão de Amaldiçoar
-// Arma precisa de um elemento escolhido, por isso aparece em Varia e no elemento correspondente.
+// Índice por círculo e elemento, pp. 122–123.
 const ritualCatalog = [firstCircle, {
   Conhecimento: ["Aprimorar Mente", "Detecção de Ameaças", "Esconder dos Olhos", "Invadir Mente", "Localização"],
   Energia: ["Chamas do Caos", "Contenção Fantasmagórica", "Dissonância Acústica", "Sopro do Caos", "Tela de Ruído"],
@@ -28,13 +28,30 @@ const ritualCatalog = [firstCircle, {
   Sangue: ["Capturar o Coração", "Invólucro de Carne", "Vínculo de Sangue"],
   Medo: ["Canalizar o Medo", "Conhecendo o Medo", "Lâmina do Medo", "Medo Tangível", "Presença do Medo"],
 }].flatMap((elements, index) => Object.entries(elements).flatMap(([element, names]) => names.map((name) => ({
-  id: element + "/" + name, name, element, circle: index + 1, variable: name === "Amaldiçoar Arma",
+  id: element + "/" + name, name, element, circle: index + 1, variable: element === "Varia",
 }))));
 
 const ritualElements = ["Sangue", "Energia", "Morte", "Conhecimento", "Medo", "Varia"];
 
-function ritualTitle(entry) {
-  return entry.variable ? entry.name + " · " + entry.element : entry.name;
+const variableElements = ["Conhecimento", "Energia", "Morte", "Sangue"];
+
+function resolveRitual(entry, element) {
+  if (entry.element !== "Varia") return entry;
+  if (!variableElements.includes(element)) return null;
+  // Mantenha os IDs usados pelas fichas que já conheciam uma versão elemental.
+  const id = entry.homebrew ? entry.id : element + "/" + entry.name;
+  return { ...entry, id, variable: true, element };
+}
+
+function savedRitual(saved) {
+  if (typeof saved !== "string") return saved;
+  const found = ritualCatalog.find((ritual) => ritual.id === saved || ritual.name === saved);
+  if (found) return found;
+  for (const entry of ritualCatalog.filter((item) => item.variable)) {
+    const element = variableElements.find((name) =>
+      saved === name + "/" + entry.name || saved === entry.name + " · " + name);
+    if (element) return resolveRitual(entry, element);
+  }
 }
 
 function ritualDifficulty(agent) {
