@@ -80,7 +80,26 @@ guideToggle.onchange = () => {
     settingsDialog.querySelector(".save-error").hidden = false;
   }
 };
+const rollVolume = document.querySelector("#roll-volume");
+const rollVolumeValue = document.querySelector("#roll-volume-value");
+function showRollVolume() {
+  const volume = getRollVolume();
+  rollVolume.value = volume;
+  rollVolumeValue.textContent = volume ? volume + "%" : "0% · Silenciado";
+  applyRollVolume(volume);
+}
+rollVolume.oninput = () => {
+  try {
+    localStorage.setItem(rollVolumeKey, rollVolume.value);
+    settingsDialog.querySelector(".save-error").hidden = true;
+  } catch {
+    settingsDialog.querySelector(".save-error").hidden = false;
+  }
+  showRollVolume();
+};
+
 function openSettings() {
+  showRollVolume();
   guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
   settingsDialog.querySelector(".save-error").hidden = true;
@@ -108,6 +127,7 @@ settingsToggle.onchange = () => {
   refreshPreferences();
 };
 window.addEventListener("storage", (event) => {
+  if (event.key === rollVolumeKey || event.key === null) showRollVolume();
   if (agent && (event.key === guideKey || event.key === freeModeKey || event.key === null)) refreshPreferences();
 });
 

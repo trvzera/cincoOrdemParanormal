@@ -401,6 +401,10 @@
         <h2 id="settings-title">Configurações da ficha</h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar configurações"><i data-icon="x"></i></button>
       </div>
+      <label class="field roll-volume-field" for="roll-volume">Volume das rolagens
+        <output id="roll-volume-value" for="roll-volume"></output>
+      </label>
+      <input id="roll-volume" type="range" min="0" max="100" step="1" aria-describedby="roll-volume-value">
       <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
       <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX neste navegador. Você ainda pode fazer as escolhas manualmente.</p>
       <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>

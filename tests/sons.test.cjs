@@ -9,6 +9,7 @@ function setup() {
   const timers = new Set();
   const played = [];
   let ready;
+  let storedVolume = null;
   class Audio {
     constructor(src) { this.name = src.split("/").pop(); }
     play() {
@@ -21,6 +22,7 @@ function setup() {
   const play = runInNewContext(code + "\nplayRollSounds", {
     Audio, Math: { random: () => 0, floor: Math.floor },
     window: { addEventListener() {} },
+    localStorage: { getItem() { return storedVolume; } },
     setTimeout(fn, delay) {
       assert.equal(delay, 120);
       timers.add(fn);
@@ -31,6 +33,7 @@ function setup() {
   return {
     play, played, timers,
     loading(promise) { ready = promise; },
+    volume(value) { storedVolume = String(value); },
     tick() {
       for (const fn of timers) fn();
       timers.clear();
@@ -76,4 +79,17 @@ test("um play atrasado não dispara o resultado de uma rolagem já cancelada", a
   bank.tick();
   assert.equal(bank.played.length, 2);
   assert.ok(bank.played[0].paused);
+});
+
+test("volume ajusta os dados e o som do resultado, e zero silencia os dois", async () => {
+  const bank = setup();
+  bank.volume(50);
+  await bank.play(20);
+  bank.tick();
+  assert.deepEqual(bank.played.map(audio => audio.volume),[0.5,0.19]);
+  bank.volume(0);
+  await bank.play(1);
+  bank.tick();
+  assert.equal(bank.played.length,2);
+  assert.ok(bank.played.every(audio => audio.paused));
 });
