@@ -6,6 +6,8 @@
 
 **Contém material gerado por inteligência artificial.** O site não executa IA durante o jogo.
 
+**Aviso de conteúdo** — As descrições de habilidades e rituais incluem temas de terror, violência e sangue.
+
 Biblioteca de fichas para quem joga **Ordem Paranormal RPG**. Crie um agente, encontre uma ficha pelo nome ou pela origem e compartilhe um resumo com a mesa.
 
 O nome CINCO faz referência aos cinco elementos, aos cinco atributos e aos 5% de NEX.
@@ -88,17 +90,21 @@ Em telas largas há três colunas com rolagem independente. Em telas menores, al
 - Clique no nome da perícia para consultar a regra ou no d20 para rolar. O teste usa o maior de um d20 por ponto do atributo. Com atributo zero, usa o menor de dois d20. Cada teste toca uma de quatro gravações de dados. Críticos e falhas têm quatro efeitos cada. Cada grupo evita repetir o último som e uma nova rolagem interrompe a anterior. A notificação desaparece gradualmente após seis segundos.
 - O dado escolhido antes da soma do bônus define o efeito. Um 20 ilumina as bordas em verde. Um 1 ilumina as bordas em vermelho e faz a ficha tremer brevemente. Com a redução de movimento do dispositivo ativada, o resultado continua em destaque na notificação sem pulso nem tremor.
 - As penalidades de carga e proteção pesada entram nos testes afetados. Aplique à parte efeitos circunstanciais e penalidades por falta de proficiência.
-- Em críticos e falhas, o efeito sonoro começa cerca de 120 ms depois do início dos dados. Cada grupo tem quatro variações e evita repetir a última. Rolar de novo interrompe os áudios anteriores e cancela efeitos pendentes.
+- Em críticos e falhas, o efeito sonoro começa cerca de 120 ms depois do início dos dados.
 
 ### Inventário
+
+Os itens ficam em ordem alfabética dentro de **Escudos**, **Itens comuns** e **Proteções**. Equipar, editar ou excluir um item conserva a ordem dos demais.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau.
 - Em **Adicionar**, escolha um item comum, proteção leve, proteção pesada ou escudo. Para editar um item, clique no nome. As cotas excedidas aparecem em destaque para revisão pela mesa. A categoria 0 consome apenas carga.
 - **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
 - A sobrecarga reduz a Defesa em 5 e o deslocamento em 3 m. O dobro da capacidade é o limite absoluto.
 
-### Outros detalhes
+### Habilidades, rituais e perfil
 
+- Os cards ficam em ordem alfabética dentro de cada grupo. As habilidades são separadas por classe, origem, poder, trilha ou homebrew. Os rituais são agrupados por elemento. A etiqueta **Conhecimento 2**, por exemplo, indica um ritual de Conhecimento do 2º círculo.
+- Abra o card e use **Editar** para personalizar nome, custo em PE, descrição e dados de uso. Rituais também têm campos para círculo e versões Discente e Verdadeiro. As alterações ficam na ficha atual e preservam o catálogo. **Excluir** pede confirmação antes de remover o card.
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
@@ -133,5 +139,5 @@ python3 -m unittest discover -s tests -v
 - CINCO é um projeto independente e gratuito de trvzera, sem vínculo oficial com os titulares de Ordem Paranormal.
 - Rafael “Cellbit” Lange criou o universo de [Ordem Paranormal](https://ordemparanormal.com.br/). A [Jambô Editora](https://jamboeditora.com.br/) publica o RPG. As descrições são resumos próprios de consulta e o livro básico continua sendo a referência da mesa.
 - O selo segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca). As marcas, elementos narrativos e demais conteúdos de terceiros pertencem aos seus respectivos titulares.
-- Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. Os [retratos de exemplo](frontend/assets/retratos.md) e os sons foram produzidos com auxílio de IA, incluindo ElevenLabs para áudio.
+- Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. A preparação dos [retratos de exemplo](frontend/assets/retratos.md), dos sons (ElevenLabs) e dos resumos de regras contou com auxílio de IA. O site não envia dados das fichas para serviços de IA.
 - O código e os demais materiais autorais do projeto estão sujeitos à [licença proprietária do CINCO](LICENSE). A publicação do repositório não concede permissão geral de reutilização.
