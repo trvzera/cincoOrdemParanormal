@@ -289,9 +289,9 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 .effects .secondary-button { min-height: 38px; font-size: .84rem; padding: 0 12px; }
 #effect-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #effect-list:not(:empty) { margin-block: 10px; }
-#effect-list > * { background: var(--control); border-radius: 20px; font-size: .8rem; padding: 8px 10px; }
-#effect-list > span, #effect-note, .roll.penalized { color: #ffc088; }
-#condition-options label { display: flex; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+#effect-list > * { background: var(--control); border-radius: 20px; font-size: .8rem; display: inline-flex; align-items: center; }
+#effect-list > span:has(:only-child), #effect-note, .roll.penalized { color: #ffc088; }
+#condition-options label { display: flex; align-items: start; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
 #condition-options input { appearance: auto; width: 18px; height: 18px; flex: none; margin-top: 2px; }
 #condition-options small { margin-top: 3px; display: block; line-height: 1.45; color: var(--secondary); }
 #condition-dialog .modal-actions { background: var(--elevated); position: sticky; bottom: 0; box-shadow: 0 30px var(--elevated); padding: 8px 0; }
@@ -304,3 +304,21 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 .resource [data-counter] button { min-width: 36px; min-height: 36px; border-radius: 9px; padding: 0 9px; font-size: .82rem; background: #0002; border: 1px solid #ffffff45; }
 .resource [data-counter] button[aria-pressed=true] { color: var(--low); background: white; font-weight: 700; }
 .resource [data-counter] button:not([aria-pressed]) { font-weight: 600; background: #ffffff1f; }
+#condition-dialog { width: min(1080px, 100% - 32px); }
+#condition-dialog[open] { display: flex; flex-direction: column; }
+#condition-dialog .modal-heading { margin-bottom: 0; }
+#condition-dialog .modal-actions { position: static; padding-bottom: 0; box-shadow: none; }
+#condition-options { min-height: 120px; overflow: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 4px; }
+#condition-options label:hover { border-color: var(--muted); }
+#condition-options label:has(:checked) { background: #28384d; border-color: #6db1ff; }
+#condition-options label:focus-within { outline: 2px solid var(--primary); }
+#effect-list button { padding: 9px 10px; border-radius: 18px; }
+#effect-list button:hover { background: #ffffff14; }
+#effect-list button + button { font-size: 1rem; padding: 5px 11px; }
+#effect-tip { position: fixed; z-index: 9; width: min(305px, 100% - 20px); border: 1px solid #ffffff26; background: #2d2d31; border-radius: 14px; box-shadow: 0 10px 30px #0007; padding: 12px 14px; pointer-events: none; font-size: .875rem; line-height: 1.4; }
+#effect-tip span { display: block; color: #e4e4e8; margin-top: 4px; }
+@media (max-width: 900px) { #condition-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 610px) {
+  #condition-dialog { width: 100%; }
+  #condition-options { grid-template-columns: minmax(0, 1fr); }
+}

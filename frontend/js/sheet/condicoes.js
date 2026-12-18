@@ -1,17 +1,61 @@
 const conditionDialog = document.querySelector("#condition-dialog");
 const conditionOptions = document.querySelector("#condition-options");
 
+const effectTip = document.querySelector("#effect-tip");
+const automaticNotes = {
+  Machucado: "Metade dos PV ou menos. Algumas habilidades usam essa condição.",
+  Perturbado: "Metade da SAN ou menos. Aplique um efeito de insanidade na primeira ocorrência da cena.",
+  Morrendo: "Com 0 PV, marque cada início de turno. Três marcas na mesma cena indicam morte.",
+  Enlouquecendo: "Com 0 SAN, marque cada início de turno. Três marcas na mesma cena indicam insanidade.",
+};
+
+function hideEffectTip() {
+  effectTip.hidden = true;
+}
+
+function showEffectTip(badge, name) {
+  effectTip.replaceChildren();
+  textNode(effectTip, "strong", name);
+  textNode(effectTip, "span", conditions[name]?.[0] || automaticNotes[name]);
+  for (const derived of conditions[name]?.slice(1) || []) {
+    textNode(effectTip, "span", derived + " · " + conditions[derived][0]);
+  }
+  effectTip.hidden = false;
+  const rect = badge.getBoundingClientRect();
+  const top = rect.top - effectTip.offsetHeight - 8;
+  effectTip.style.left = Math.max(10, Math.min(innerWidth - effectTip.offsetWidth - 10, rect.left)) + "px";
+  effectTip.style.top = (top >= 8 ? top : rect.bottom + 8) + "px";
+}
+
+window.addEventListener("scroll", () => {
+  if (effectTip.hidden) return;
+  const hovered = document.querySelector(".effect-badge:hover");
+  if (hovered) showEffectTip(hovered, hovered.textContent);
+  else hideEffectTip();
+}, true);
+window.addEventListener("resize", hideEffectTip);
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideEffectTip(); });
+document.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest(".effect-badge")) hideEffectTip();
+});
+
 function showConditions() {
+  hideEffectTip();
   const active = activeConditions(agent, calculated.resources);
   const list = document.querySelector("#effect-list");
   list.replaceChildren();
   for (const name of active) {
     const own = agent.conditions?.includes(name);
-    const badge = textNode(list, own ? "button" : "span", name + (own ? " ×" : ""));
-    badge.title = conditions[name]?.[0] || name;
+    const chip = textNode(list, "span", "");
+    const badge = textNode(chip, "button", name);
+    badge.className = "effect-badge";
+    badge.setAttribute("aria-describedby", "effect-tip");
+    badge.onmouseenter = badge.onfocus = badge.onclick = () => showEffectTip(badge, name);
+    badge.onmouseleave = badge.onblur = hideEffectTip;
     if (own) {
-      badge.setAttribute("aria-label", "Remover " + name);
-      badge.onclick = () => setConditions(agent.conditions.filter((item) => item !== name));
+      const remove = textNode(chip, "button", "×");
+      remove.setAttribute("aria-label", "Remover " + name);
+      remove.onclick = () => setConditions(agent.conditions.filter((item) => item !== name));
     }
   }
   const note = document.querySelector("#effect-note");

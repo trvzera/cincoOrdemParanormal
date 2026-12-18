@@ -177,10 +177,11 @@
         </div>
       </div>
     </main>
+    <div id="effect-tip" role="tooltip" hidden></div>
     <dialog id="condition-dialog" aria-labelledby="effect-title">
       <div class="modal-heading"><h2 id="effect-title">Efeitos ativos</h2><button class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
       <p class="hint">Marque as condições recebidas. As condições derivadas entram e saem automaticamente. Dano por rodada e ações da cena ficam a cargo da mesa.</p>
-      <div id="condition-options"></div>
+      <div id="condition-options" tabindex="0" role="group" aria-label="Condições disponíveis"></div>
       <div class="modal-actions"><button class="secondary-button" data-dismiss>Cancelar</button><button class="primary-button" id="save-effects">Aplicar efeitos</button></div>
     </dialog>
     <dialog id="attribute-dialog" aria-labelledby="edit-heading">
