@@ -39,7 +39,7 @@ function setupInitialChoices() {
   if (agent.initialSetupPending === false || !agent.attributes) return;
   const initial = trainingState(agent);
   // Fichas pessoais antigas de NEX inicial ainda podem concluir as escolhas sob demanda.
-  const pendingLegacy = agent.initialSetupPending === undefined && !sampleFor(agent) && agent.nex === initialNex &&
+  const pendingLegacy = agent.initialSetupPending === undefined && agent.nex === initialNex &&
     (initial.baseLeft > 0 || initial.chosen.includes("") ||
       (agent.className === "Especialista" && agent.expertise?.length !== 2) ||
       (agent.className === "Ocultista" && (agent.rituals?.length || 0) < 3));

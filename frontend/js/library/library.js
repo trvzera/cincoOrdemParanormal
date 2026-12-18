@@ -154,7 +154,7 @@ function duplicateAgent(agent) {
   for (let i = 2; names.has(name); i++) name = `${agent.name} (cópia ${i})`;
   const copy = {
     ...agent, id: newAgentId(), name, pinned: false,
-    origin: originFor(agent), portrait: agent.portrait || sampleFor(agent)?.portrait,
+    origin: originFor(agent),
   };
   const agents = [...state.agents];
   agents.splice(agents.indexOf(agent) + 1, 0, copy);
@@ -189,7 +189,7 @@ function openShare(agent) {
     }
   };
   document.querySelector("#download-agent").onclick = () => {
-    const data = { ...agent, origin: originFor(agent), portrait: agent.portrait || sampleFor(agent)?.portrait };
+    const data = { ...agent, origin: originFor(agent) };
     const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
@@ -390,6 +390,7 @@ function refreshLibrary() {
 }
 
 window.addEventListener("pageshow", refreshLibrary);
+window.addEventListener("focus", refreshLibrary);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshLibrary();
 });

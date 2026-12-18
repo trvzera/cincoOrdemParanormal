@@ -232,7 +232,7 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 .segments:not([style]) [aria-pressed="true"] { background: var(--selected); }
 .view-switch button { padding-inline: 0; }
 .view-switch svg { width: 18px; height: 18px; stroke-width: 1.9; }
-/* Fichas e retratos. Cada amostra ocupa um quadrado na imagem 3 × 3. */
+/* Fichas e retratos. */
 .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .agent-card {
   position: relative;
@@ -256,42 +256,14 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
   transition: border-color .25s;
 }
 .agent-photo {
-  container-type: size;
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 42%;
-  z-index: 0;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, black 36%, #000c 60%, transparent 98%);
-  overflow: hidden;
+  flex: 0 0 36%; align-self: stretch; position: relative;
+  overflow: hidden; pointer-events: none;
 }
-.agent-photo:empty::before, .mini-avatar:empty {
-  background-image: url(../assets/agentes.png);
-  background-size: 303% 303%;
-  background-position: var(--x, .25%) var(--y, .25%);
+.agent-photo img {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; transition: scale .35s var(--ease);
 }
-.portrait-dante, .portrait-caio, .portrait-ravi { --x: 50%; }
-.portrait-iris, .portrait-eva, .portrait-maya { --x: 99.75%; }
-.portrait-noah, .portrait-caio, .portrait-eva { --y: 50%; }
-.portrait-ana, .portrait-ravi, .portrait-maya { --y: 99.75%; }
-.agent-photo:empty::before, .agent-photo img {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  width: max(100cqw, 100cqh);
-  aspect-ratio: 1;
-  object-fit: cover;
-  object-position: 50% 35%;
-  transform: translate(-50%, -40%);
-  transition: scale .5s var(--ease), filter .35s;
-  transform-origin: 0 0;
-}
-.agent-photo:empty::before { filter: grayscale(1); }
-.agent-photo:has(img) { mask-image: linear-gradient(to right, black 58%, transparent 100%); }
-.agent-photo img { display: block; inset: 0; transform: none; transform-origin: center; width: 100%; height: 100%; }
-.is-list .agent-photo:has(img) { mask-image: none; }
-.agent-info { z-index: 1; display: grid; gap: 4px; width: 100%; padding: 20px 12px 20px 40%; min-width: 0; }
+.agent-info { z-index: 1; display: grid; gap: 4px; width: 100%; padding: 20px 12px 20px 16px; min-width: 0; }
 .no-photo .agent-info { padding-left: 24px; }
 .agent-name { font-size: clamp(1.3125rem, 2.25cqw, 1.625rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .agent-class, .nex { color: var(--secondary); }
@@ -362,7 +334,7 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 .is-list .agent-card:last-child { border-radius: 0 0 18px 18px; }
 .is-list .agent-card::after { border: none; }
 .is-list .agent-card + .agent-card::after { border-top: 1px solid var(--line); left: 88px; border-radius: 0; }
-.is-list .agent-photo { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; mask-image: none; }
+.is-list .agent-photo { position: relative; align-self: center; flex: none; width: 52px; height: 52px; border-radius: 50%; mask-image: none; }
 .is-list .agent-info { padding: 0; grid-template-columns: minmax(0, 1fr) 40% 18%; align-items: center; gap: 12px; }
 .is-list .no-photo .agent-info { margin-left: 68px; }
 .is-list .agent-name { font-size: 1.25rem; }
@@ -433,8 +405,7 @@ dialog[open] { animation: appear .22s var(--ease); }
     box-shadow: 0 16px 36px #0004;
   }
   .agents-grid:not(.is-list) .agent-card:hover::after { border-color: #ffffff38; }
-  .agent-card:hover .agent-photo:empty::before, .agent-card:hover img { scale: 1.055; }
-  .agent-card:hover .agent-photo:empty::before { filter: grayscale(.82) contrast(1.1); }
+  .agent-card:hover img { scale: 1.055; }
   .is-list .agent-card:hover { background: var(--hover); }
 }
 
@@ -510,7 +481,6 @@ dialog[open] { animation: appear .22s var(--ease); }
   .agents-grid:not(.is-list) { grid-template-columns: 1fr; gap: 14px; }
   .agents-grid:not(.is-list) .agent-card { min-height: 116px; }
   .agent-photo { max-width: 156px; }
-  .agent-info { padding-left: min(40%, 148px); }
   .agent-name { font-size: 1.4375rem; }
 }
 @container (width < 24.5rem) {
@@ -524,8 +494,6 @@ dialog[open] { animation: appear .22s var(--ease); }
   .agent-info { padding-right: 12px; }
 }
 @container (width < 18rem) {
-  .agent-photo { width: 36%; }
-  .agent-info { padding-left: 36%; }
   .is-list .agent-info { grid-template-columns: minmax(0, 1fr); }
   .is-list .nex { grid-area: auto; }
 }
@@ -553,7 +521,7 @@ dialog[open] { animation: appear .22s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .agents-grid:not(.is-list) .agent-card:hover, button:active, .primary-button:hover { transform: none; }
-  .agent-card:hover .agent-photo:empty::before, .agent-card:hover img { scale: 1; }
+  .agent-card:hover img { scale: 1; }
 }
 
 .site-credits {

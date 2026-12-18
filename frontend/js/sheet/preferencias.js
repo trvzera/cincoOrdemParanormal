@@ -11,7 +11,6 @@ function showPortrait() {
   portraitButton.className = "";
   const hasPortrait = appendPortrait(portraitButton, agent);
   if (!hasPortrait) portraitButton.innerHTML = icon("upload");
-  else if (!agent.photo) portraitButton.classList.add("mini-avatar");
   portraitButton.title = hasPortrait ? "Trocar retrato" : "Adicionar retrato";
   portraitButton.setAttribute("aria-label", portraitButton.title);
   removePortrait.hidden = !agent.photo;
@@ -92,4 +91,14 @@ settingsToggle.onchange = () => {
 };
 window.addEventListener("storage", (event) => {
   if (agent && (event.key === freeModeKey || event.key === null)) refreshPreferences();
+});
+
+// O navegador pode restaurar uma ficha antiga ao voltar pelo histórico.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted || !agent || savingPortrait) return;
+  const saved = readAgents().find((item) => item.id === agent.id);
+  if (saved && saved.photo !== agent.photo) {
+    agent.photo = saved.photo;
+    showPortrait();
+  }
 });

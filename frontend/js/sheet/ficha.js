@@ -23,7 +23,6 @@ function saveChanges(changes, message = "") {
     const agents = readAgents();
     const current = agents.find((item) => item.id === agent.id);
     if (!current) throw new Error("Ficha removida");
-    if (sampleFor(current) && !current.attributes && agent.attributes) fillExample(current);
     Object.assign(current, changes);
     writeAgents(agents);
     Object.assign(agent, changes);
@@ -136,7 +135,6 @@ async function displayAgent() {
   document.querySelector(".lead").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
   showPortrait();
   document.querySelector("#agent-sheet").hidden = false;
-  if (sampleFor(agent) && !agent.attributes) fillExample(agent);
   agent.inventory = restoreInventory(agent);
   selectSection(0);
   setColumn(0);
@@ -164,20 +162,6 @@ async function displayAgent() {
     notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");
   }
   if (agent.initialSetupPending) openInitialSetup?.();
-}
-
-// As nove fichas de demonstração antigas só tinham nome, classe, origem e NEX.
-function fillExample(example) {
-  const type = agentClasses.find((entry) => entry.name === example.className);
-  const origin = origins.find((entry) => entry.name === (example.origin === "Religiosa" ? "Religioso" : example.origin));
-  if (!origin || !type) return;
-  const values = {
-    Especialista: [2, 1, 3, 2, 1], Combatente: [2, 3, 1, 1, 2], Ocultista: [1, 1, 2, 3, 2],
-  }[example.className];
-  example.attributes = Object.fromEntries(attributeNames.map((name, i) => [name, values[i]]));
-  example.originSkills = origin.skills;
-  example.trainedSkills ??= trainingPlan(type, example.attributes.Intelecto, origin.skills).fixed;
-  example.abilities ??= [...type.abilities, origin.ability];
 }
 
 const mobileColumns = document.querySelector("#mobile-columns");

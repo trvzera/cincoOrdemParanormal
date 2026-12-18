@@ -12,10 +12,6 @@ Biblioteca de fichas para quem joga **Ordem Paranormal RPG**. Crie um agente, en
 
 O nome CINCO faz referência aos cinco elementos, aos cinco atributos e aos 5% de NEX.
 
-![Biblioteca do CINCO com nove agentes de exemplo, filtros de classe e fichas fixadas](docs/biblioteca.png)
-
-[Biblioteca no celular](docs/biblioteca-mobile.png) · [Seleção de origem](docs/origens.png) · [Ficha do agente](docs/ficha.png) · [Inventário](docs/inventario.png)
-
 ## Testes no GitHub Pages
 
 Em **Settings → Pages**, selecione **Deploy from a branch → main → / (root)** e salve. Após a publicação, acesse [CINCO no GitHub Pages](https://trvzera.github.io/cincoOrdemParanormal/). O arquivo `.nojekyll` mantém a versão estática com caminhos relativos. O navegador calcula a ficha em JavaScript, sem precisar de Python.
@@ -46,7 +42,6 @@ Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse mod
 | `frontend/js/` | Biblioteca, criador, ficha, regras e funções compartilhadas |
 | `backend/` | Servidor Flask, cálculos e dependências |
 | `tests/` | Testes JavaScript e Python |
-| `docs/` | Capturas de tela |
 
 ## Como usar
 
@@ -139,5 +134,5 @@ python3 -m unittest discover -s tests -v
 - CINCO é um projeto independente e gratuito de trvzera, sem vínculo oficial com os titulares de Ordem Paranormal.
 - Rafael “Cellbit” Lange criou o universo de [Ordem Paranormal](https://ordemparanormal.com.br/). A [Jambô Editora](https://jamboeditora.com.br/) publica o RPG. As descrições são resumos próprios de consulta e o livro básico continua sendo a referência da mesa.
 - O selo segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca). As marcas, elementos narrativos e demais conteúdos de terceiros pertencem aos seus respectivos titulares.
-- Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. A preparação dos [retratos de exemplo](frontend/assets/retratos.md), dos sons (ElevenLabs) e dos resumos de regras contou com auxílio de IA. O site não envia dados das fichas para serviços de IA.
+- Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. A preparação dos sons (ElevenLabs) e dos resumos de regras contou com auxílio de IA. O site não envia dados das fichas para serviços de IA.
 - O código e os demais materiais autorais do projeto estão sujeitos à [licença proprietária do CINCO](LICENSE). A publicação do repositório não concede permissão geral de reutilização.
