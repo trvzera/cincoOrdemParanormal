@@ -56,7 +56,17 @@ function showInventory() {
   const list = document.querySelector("#items");
   list.replaceChildren();
   if (!items.length) textNode(list, "li", "Nenhum item no inventário.").className = "hint";
-  for (const [index, item] of items.entries()) {
+  const groups = { light: "Proteções", heavy: "Proteções", shield: "Escudos" };
+  const sorted = items.map((item, index) => ({ item, index, group: groups[item.kind] || "Itens comuns" }));
+  sorted.sort((a, b) => compareNames(a.group, b.group) || compareNames(a.item.name, b.item.name));
+  let previous;
+  for (const { item, index, group } of sorted) {
+    if (previous !== group) {
+      const heading = textNode(list, "li", "");
+      heading.className = "item-heading";
+      textNode(heading, "h3", group).className = "entry-section";
+      previous = group;
+    }
     const row = textNode(list, "li", "");
     const info = textNode(row, "button", "");
     info.className = "item-info";

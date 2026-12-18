@@ -65,8 +65,6 @@
 }
 .catalog-entry details { grid-area: 1 / 1 / 2 / -1; }
 .catalog-entry summary { cursor: pointer; position: relative; padding-left: 22px; padding-right: 4px; margin-right: 110px; list-style: none; min-height: 44px; }
-.catalog-entry summary:not(:has(small)) { display: flex; align-items: center; }
-.catalog-entry summary:not(:has(small))::before { top: calc(50% - 4px); }
 .catalog-entry summary::-webkit-details-marker { display: none; }
 .catalog-entry summary::before {
   content: ""; position: absolute; top: .45rem; left: 4px; width: 7px; height: 7px;
@@ -96,3 +94,37 @@
   .catalog-filters { gap: 6px; }
   #catalog-results { margin-top: 8px; }
 }
+
+/* O texto do selo mantém o elemento identificável mesmo sem distinguir cores. */
+[data-element="Conhecimento"] { --accent: #ff9f30; --tag-ink: #301600; }
+[data-element="Energia"] { --accent: #ac79fb; --tag-ink: #1d0839; }
+[data-element="Sangue"] { --accent: #b92139; --tag-ink: white; }
+[data-element="Morte"] { --accent: #050506; --tag-ink: white; }
+[data-element="Medo"] { --accent: #e8e8ee; --tag-ink: #19191b; }
+[data-element="Varia"] { --accent: #52525d; --tag-ink: white; }
+.entry-heading { display: flex; align-items: center; gap: 6px 10px; flex: 1; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.entry-heading > strong { font-weight: 600; }
+.element-flag {
+  display: inline-flex; padding: 4px 9px; border-radius: 6px; background: var(--accent);
+  color: var(--tag-ink); box-shadow: inset 0 0 0 1px #ffffff29; font: 650 .72rem/1.25 var(--sans);
+}
+#record-panels .owned-entry { box-shadow: inset 4px 0 var(--accent, transparent); overflow-wrap: anywhere; }
+#record-panels .owned-entry summary { padding-left: 18px; }
+#record-panels .owned-entry summary::after { font-weight: 400; }
+.column .entry-section, #items .entry-section {
+  color: var(--secondary); font: 600 .82rem/1.35 var(--sans); margin: 20px 0 9px;
+}
+#items .item-heading { padding: 0; border-top: 0; }
+#items .item-heading:first-child h3 { margin-top: 0; }
+.entry-stats, .column .entry-stats { display: grid; gap: 4px; margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.entry-stats div { display: flex; flex-wrap: wrap; column-gap: 5px; align-items: baseline; font-size: .895rem; }
+.entry-stats dt { font-weight: 650; color: var(--primary); }
+.entry-stats dd { color: var(--secondary); margin: 0; min-width: 0; }
+.owned-entry .entry-stats { margin-inline: 18px; }
+.entry-body strong, .catalog-entry p strong { font-weight: 650; color: var(--primary); }
+.ritual-upgrade > strong:first-child { letter-spacing: .045em; font-size: .81rem; }
+.element-choice { margin: 0 0 14px; }
+.element-choice > span { flex: 0 0 100%; font-size: .875rem; font-weight: 600; }
+.catalog-entry[data-element]:not([data-element=""]) { box-shadow: inset 3px 0 var(--accent); padding-left: 10px; }
+.catalog-entry summary { display: flex; align-items: center; }
+.catalog-entry summary::before { top: calc(50% - 4px); }

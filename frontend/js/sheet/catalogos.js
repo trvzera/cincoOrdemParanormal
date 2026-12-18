@@ -20,75 +20,6 @@ function knownRitualId(saved) {
   return savedRitual(saved)?.id || saved;
 }
 
-function ritualMetadata(entry) {
-  return entry.element + " · " + entry.circle + "º círculo · " + [0, 1, 3, 6, 10][entry.circle] + " PE";
-}
-
-function appendDescription(parent, description) {
-  if (!description) return;
-  for (const paragraph of description.split(/\n\n+|\n(?=Discente |Verdadeiro )/)) {
-    const line = textNode(parent, "p", "");
-    const label = paragraph.match(/^(?:(?:Discente|Verdadeiro) \([^)]+\)|Afinidade|Pré-requisitos?):/);
-    if (label) textNode(line, "strong", label[0]);
-    line.append(paragraph.slice(label?.[0].length ?? 0));
-  }
-}
-
-function appendSavedEntry(parent, title, metadata, description, remove) {
-  const card = textNode(parent, "details", "");
-  textNode(card, "summary", title);
-  if (metadata) textNode(card, "p", metadata).className = "catalog-metadata";
-  appendDescription(card, description);
-  if (remove) {
-    const action = textNode(card, "button", "Remover da ficha");
-    action.type = "button";
-    action.className = "secondary-button catalog-remove";
-    action.setAttribute("aria-label", "Remover " + title + " da ficha");
-    action.onclick = remove;
-  }
-}
-
-function peritoDescription(name, description) {
-  if (name !== "Perito" || !agent.expertise?.length) return description;
-  return description + "\n\nEspecialidades escolhidas · " + agent.expertise.join(" e ") + ".";
-}
-
-function renderLearnedAbilities() {
-  const list = document.querySelector("#powers");
-  list.replaceChildren();
-  const initial = agent.abilities || [];
-  initial.forEach((name, index) => {
-    const text = agent.homebrew && index === initial.length - 1
-      ? agent.homebrew.effect : abilityDescriptions[name] || abilitySummaries[name];
-    appendSavedEntry(list, name, "", peritoDescription(name, text || ""));
-  });
-  const added = agent.addedAbilities || [];
-  added.forEach((entry, index) => {
-    const text = entry.homebrew ? entry.description || "Homebrew sem descrição." : abilityDescription(entry);
-    appendSavedEntry(list, entry.name, entry.element, peritoDescription(entry.name, text), () => {
-      if (saveChanges({ addedAbilities: added.filter((_, i) => i !== index) })) renderLearnedAbilities();
-    });
-  });
-  document.querySelector("#training-power").hidden =
-    !agent.trainingPowers?.length && !added.some((entry) => entry.name === "Treinamento em Perícia");
-  if (!list.children.length) textNode(list, "p", "Nenhuma habilidade adicionada.");
-}
-
-function renderLearnedRituals() {
-  document.querySelector("#ritual-dt").textContent = "DT " + ritualDifficulty(agent);
-  const list = document.querySelector("#learned-rituals");
-  list.replaceChildren();
-  const known = agent.rituals || [];
-  known.forEach((saved, index) => {
-    const entry = savedRitual(saved);
-    const text = entry?.homebrew ? entry.description || "Homebrew sem descrição." : entry && ritualDescription(entry);
-    appendSavedEntry(list, entry ? ritualTitle(entry) : saved, entry ? ritualMetadata(entry) : "", text, () => {
-      if (saveChanges({ rituals: known.filter((_, i) => i !== index) })) renderLearnedRituals();
-    });
-  });
-  if (!known.length) textNode(list, "p", "Nenhum ritual adicionado.");
-}
-
 function setCatalogOptions(select, choices) {
   select.replaceChildren(...choices.map(([value, title]) => new Option(title, value)));
 }
@@ -199,11 +130,6 @@ function isKnown(entry) {
   return agent.rituals?.some((owned) => knownRitualId(owned) === entry.id);
 }
 
-function entryDescription(entry) {
-  if (entry.homebrew) return entry.description || "Homebrew sem descrição.";
-  return isAbility() ? abilityDescription(entry) : ritualDescription(entry);
-}
-
 function catalogIssues(entry, active) {
   if (freeMode()) return [];
   return isAbility() ? abilityIssues(agent, entry, active) : ritualIssues(agent, entry);
@@ -250,13 +176,13 @@ function appendCatalogEntry(section, entry, index) {
   const info = textNode(card, "details", "");
   const summary = textNode(info, "summary", "");
   const title = entry.name;
-  textNode(summary, "strong", title);
-  if (!isAbility()) textNode(summary, "small", ritualMetadata(entry));
+  const data = cardData(entry, !isAbility());
+  const flag = cardHeading(summary, card, data);
   const body = textNode(info, "div", "");
   const reason = textNode(body, "small", "");
   reason.className = "catalog-reason";
   reason.id = "catalog-reason-" + index;
-  appendDescription(body, entryDescription(entry));
+  cardDetails(body, data);
   let selection = entry;
   const repeat = textNode(body, "button", "Adicionar novamente");
   repeat.type = "button";
@@ -284,7 +210,7 @@ function appendCatalogEntry(section, entry, index) {
       option.onclick = () => {
         selection = variable ? resolveRitual(entry, name) : { ...entry, element: name };
         for (const sibling of group.children) sibling.setAttribute("aria-pressed", String(sibling === option));
-        if (variable) summary.querySelector("small").textContent = ritualMetadata(selection);
+        showElement(card, flag, selection);
         card.refresh();
       };
     }
@@ -342,10 +268,13 @@ function renderCatalog() {
     textNode(catalogResults, "p", "Nenhum resultado com esses filtros.").className = "catalog-empty";
     return;
   }
+  const sectionName = (entry) => isAbility()
+    ? usingHomebrews ? "Homebrews" : abilityCatalogGroups[entry.group]
+    : entry.element;
+  matches.sort((a, b) => compareNames(sectionName(a), sectionName(b)) || compareNames(a.name, b.name));
   const sections = new Map();
   for (const [index, entry] of matches.entries()) {
-    const section = usingHomebrews ? "Homebrews" : isAbility()
-      ? abilityCatalogGroups[entry.group] : entry.circle + "º círculo";
+    const section = sectionName(entry);
     if (!sections.has(section)) {
       const block = textNode(catalogResults, "section", "");
       textNode(block, "h3", section);
