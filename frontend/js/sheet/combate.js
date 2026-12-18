@@ -28,8 +28,20 @@ function weaponCard(item, index) {
   textNode(header, "h3", item.name);
   const tag = textNode(header, "span", "");
   const description = textNode(card,"p","");
-  const fields = textNode(card,"div","");
+  const attackSetup = textNode(card, "div", "");
+  attackSetup.className = "attack-setup";
+  const attackRule = textNode(attackSetup, "strong", "");
+  attackRule.id = "attack-rule-" + index;
+  const changeAttack = combatButton(attackSetup, "Trocar perícia/atributo", item.name, () => {
+    fields.hidden = !fields.hidden;
+    changeAttack.setAttribute("aria-expanded", String(!fields.hidden));
+  });
+  const fields = textNode(card, "div", "");
   fields.className = "combat-fields";
+  fields.id = "attack-fields-" + index;
+  fields.hidden = true;
+  changeAttack.setAttribute("aria-expanded", "false");
+  changeAttack.setAttribute("aria-controls", fields.id);
   const preview = textNode(card, "p", "");
   preview.className = "attack-preview";
   preview.setAttribute("role","status");
@@ -98,7 +110,7 @@ function weaponCard(item, index) {
     ["aimed","Mirar · Veterano em Pontaria",item.sniper],
   ]) {
     if (!enabled) continue;
-    const label = textNode(tweaks,"label","");
+    const label = textNode(key === "agileAttack" ? fields : tweaks,"label","");
     const check = document.createElement("input");
     check.type = "checkbox";
     check.checked = Boolean(item[key]);
@@ -108,6 +120,7 @@ function weaponCard(item, index) {
   }
   const attack = combatButton(actions, "Ataque", item.name, () => rollTest(profile.attribute, profile.skill, {item,profile}));
   attack.className = "primary-button";
+  attack.setAttribute("aria-describedby", attackRule.id);
   attack.insertAdjacentHTML("afterbegin", icon("d20"));
   combatButton(actions, "Dano", item.name, () => damageRoll(item,profile,false));
   combatButton(actions, "Crítico", item.name, () => damageRoll(item,profile,true));
@@ -123,6 +136,7 @@ function weaponCard(item, index) {
   function refresh() {
     profile = attackProfile(agent,item,calculated.overloaded);
     const p = profile;
+    attackRule.textContent = p.skill + " · " + p.attribute;
     for (const [key, field] of Object.entries(controls)) {
       if (field.type === "checkbox") field.checked = Boolean(item[key]);
       else if (field.type === "number") field.value = item[key] ?? 0;

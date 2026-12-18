@@ -114,3 +114,7 @@
 #edit-item-limits { font-size: .8125rem; padding-inline: 10px; }
 #item-limits small { color: var(--secondary); font-size: .75rem; }
 #item-limits-preview { margin-block: 12px; }
+
+.attack-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-block: 10px; }
+.attack-setup strong { font-size: .9375rem; }
+.attack-setup button { padding-inline: 10px; font-size: .8125rem; }
