@@ -1,6 +1,7 @@
 const itemForm = document.querySelector("#item-editor");
 const prestige = document.querySelector("#prestige");
 let editingItem = -1;
+let supplyFocus;
 
 function showInventoryLimits() {
   const profession = skillModifiers(agent, "Profissão").rank;
@@ -43,6 +44,7 @@ prestige.onkeydown = (event) => {
 function showInventory() {
   showInventoryLimits();
   showCombat();
+  showRitualSupplies();
   const items = agent.inventory;
   const load = loadOf(items, agent) + equippedLoad(agent);
   const { capacity, overloaded } = calculated;
@@ -202,10 +204,12 @@ function loadItemFields(item) {
   previewItem();
 }
 
-function editItem(index) {
+function editItem(index, modelChoice, returnFocus) {
+  supplyFocus = returnFocus;
   editingItem = index;
   const item = agent.inventory[index];
-  itemFields.kind.value = item?.model || item?.kind || "item";
+  const model = modelChoice ?? item?.model ?? item?.kind;
+  itemFields.kind.value = [...itemFields.kind.options].some(option => option.value === model) ? model : "item";
   itemFields.notes.value = item?.notes || "";
   loadItemFields(item);
   document.querySelector("#item-heading").textContent = item ? "Editar item" : "Adicionar item";
@@ -231,7 +235,14 @@ async function updateItems(items, index, selector = ".item-info") {
     target.querySelector(".save-error")?.scrollIntoView({block:"nearest"});
     return;
   }
-  if (itemDialog.open) itemDialog.close();
+  if (itemDialog.open) {
+    const returnFocus = supplyFocus;
+    itemDialog.close();
+    if (returnFocus) {
+      returnFocus()?.focus({ preventScroll: true });
+      return;
+    }
+  }
   const rows = document.querySelectorAll("#items li[data-index]");
   const row = [...rows].find(el => Number(el.dataset.index) === index);
   (row?.querySelector(selector) || document.querySelector("#add-item")).focus();

@@ -89,7 +89,37 @@ function renderLearnedAbilities() {
     !agent.trainingPowers?.length && !agent.addedAbilities?.some((entry) => entry.name === "Treinamento em Perícia");
 }
 
+function showRitualSupplies() {
+  const panel = document.querySelector("#ritual-supplies");
+  const summary = panel.querySelector("summary");
+  const list = document.querySelector("#ritual-supply-list");
+  const elements = new Set(ownedEntries(agent, true).map(({ data }) => data.element));
+  const required = [...componentModels].filter(([element]) => elements.has(element));
+  panel.hidden = required.length === 0;
+  list.replaceChildren();
+  let missing = 0;
+  for (const [element, name] of required) {
+    const available = hasSupply(agent.inventory, name);
+    const row = textNode(list, "div", "");
+    row.className = "supply-line";
+    const status = textNode(row, "span", element + (available ? " · no inventário" : " · faltando"));
+    if (available) continue;
+    missing++;
+    status.className = "warning";
+    const add = textNode(row, "button", "Adicionar " + element);
+    add.className = "secondary-button";
+    add.setAttribute("aria-haspopup", "dialog");
+    add.onclick = () => editItem(-1, name, () => summary);
+  }
+  summary.textContent = missing ? `Componentes ritualísticos · ${missing} faltando` : "Componentes ritualísticos · no inventário";
+  if (required.length) {
+    const note = textNode(list, "p", "Confira os elementos dos rituais. Medo e elementos com afinidade dispensam componentes.");
+    note.className = "supply-note";
+  }
+}
+
 function renderLearnedRituals() {
   document.querySelector("#ritual-dt").textContent = "DT " + ritualDifficulty(agent);
   renderOwned(true);
+  showRitualSupplies();
 }

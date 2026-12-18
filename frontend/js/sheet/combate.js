@@ -23,6 +23,7 @@ function damageRoll(item, profile, critical) {
 function weaponCard(item, index) {
   const card = textNode(combatWeapons, "article", "");
   card.className = "weapon-card";
+  card.dataset.index = index;
   const header = textNode(card, "header", "");
   textNode(header, "h3", item.name);
   const tag = textNode(header, "span", "");
@@ -34,6 +35,14 @@ function weaponCard(item, index) {
   preview.setAttribute("role","status");
   const notes = textNode(card, "p", "");
   notes.className = "warning";
+  const ammo = textNode(card, "div", "");
+  ammo.className = "supply-line";
+  const ammoStatus = textNode(ammo, "span", "");
+  const addAmmo = textNode(ammo, "button", "Adicionar munição");
+  addAmmo.className = "secondary-button";
+  addAmmo.setAttribute("aria-haspopup", "dialog");
+  addAmmo.onclick = () => editItem(-1, profile.ammo, () =>
+    combatWeapons.querySelector(`[data-index="${index}"] .combat-actions .primary-button`));
   const actions = textNode(card,"div","");
   actions.className = "combat-actions";
   const options = textNode(card,"details","");
@@ -119,12 +128,17 @@ function weaponCard(item, index) {
     }
     tag.textContent = p.threat + "/×" + p.multiplier;
     description.textContent = [damageFormula(p,false) + " " + p.damageType, p.mode,
-      p.mode === "Arremesso" ? shortRange : p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil", p.ammo].filter(Boolean).join(" · ");
+      p.mode === "Arremesso" ? shortRange : p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil"].filter(Boolean).join(" · ");
     const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
     preview.textContent = dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
     const warnings = p.penalties.map(([name, count]) => name + " −" + count + "d20");
     if (p.unsupported) warnings.push("Sem apoio −5");
-    if (p.ammo && !agent.inventory.some(entry => entry.model === p.ammo)) warnings.push("Sem " + p.ammo.toLowerCase() + " no inventário");
+    const missingAmmo = p.ammo && !hasSupply(agent.inventory, p.ammo);
+    ammo.hidden = !p.ammo;
+    addAmmo.hidden = !missingAmmo;
+    ammoStatus.textContent = p.ammo ? p.ammo + (missingAmmo ? " · faltando" : " · no inventário") : "";
+    ammoStatus.classList.toggle("warning", Boolean(missingAmmo));
+    attack.disabled = Boolean(missingAmmo && !freeMode());
     if (trainedOnly.has(p.skill) && !p.modifiers.rank) warnings.push("Esta perícia exige treinamento");
     notes.textContent = warnings.join(" · ");
     notes.hidden = !warnings.length;

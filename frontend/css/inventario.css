@@ -95,3 +95,17 @@
   #item-dialog { width: 100%; }
   #item-editor .item-fields { grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%),1fr)); }
 }
+
+.supply-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-block: 8px;
+  color: var(--secondary);
+  font-size: .875rem;
+}
+.supply-line button { padding-inline: 10px; font-size: .8125rem; }
+#ritual-supply-list { padding-inline: 16px; }
+#ritual-supply-list .supply-note { padding: 8px 0 12px; }

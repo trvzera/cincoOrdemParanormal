@@ -74,5 +74,12 @@ equipment("Operacionais", 1, ["Taser"], { damage: "1d6", damageType: "Eletricida
 equipment("Operacionais", 0, ["Pistola sinalizadora"], { damage: "2d6", damageType: "Fogo", range: shortRange });
 equipment("Operacionais", 1, ["Traje hazmat"], { size: 2 });
 equipment("Operacionais", 1, ["Mochila militar"], { size: 0, note: "+2 espaços de capacidade. Não acumula." });
-equipment("Paranormais", 0, ["Componentes ritualísticos"]);
+const componentModels = new Map(["Sangue", "Morte", "Conhecimento", "Energia"].map(element =>
+  [element, "Componentes ritualísticos de " + element]));
+equipment("Paranormais", 0, [...componentModels.values()]);
 equipment("Paranormais", 2, ["Amarras", "Câmera de aura paranormal", "Emissor de pulsos paranormais", "Escuta de ruídos paranormais", "Medidor de estabilidade da Membrana", "Scanner de manifestação paranormal"]);
+
+function hasSupply(inventory, model) {
+  return inventory.some(item => item.model === model || (!item.model && item.kind === "item" &&
+    normalized(item.name.trim()) === normalized(model)));
+}
