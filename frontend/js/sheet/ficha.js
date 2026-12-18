@@ -174,6 +174,7 @@ async function displayAgent() {
   } catch {
     notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");
   }
+  showProgressNotice();
   if (agent.initialSetupPending && !manualProgress()) openInitialSetup?.();
 }
 

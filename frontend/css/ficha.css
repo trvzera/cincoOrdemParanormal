@@ -322,3 +322,31 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
   #condition-dialog { width: 100%; }
   #condition-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Progressão por nível */
+#progress-toast {
+  position: fixed; bottom: max(18px,var(--safe-bottom)); right: 16px; z-index: 4;
+  width: min(360px, 100% - 32px); border: 1px solid #ffffff26; border-radius: 20px;
+  background: var(--elevated); padding: 18px; box-shadow: 0 16px 52px #0009; animation: appear .22s var(--ease);
+}
+#progress-toast p { font-size: .92rem; color: var(--secondary); margin: 6px 0 14px; line-height: 1.4; }
+#progress-toast .modal-actions, #progress-dialog .modal-actions { flex-wrap: wrap; gap: 8px; }
+#progress-toast button, #progress-dialog .modal-actions button { font-size: .875rem; padding-inline: 14px; }
+#progress-dialog { width: min(550px, 100% - 24px); }
+#progress-dialog .modal-heading { margin-top: 4px; margin-bottom: 12px; }
+#progress-dialog h3 { font-size: 1.04rem; }
+#progress-label { font-weight: 600; color: var(--secondary); }
+#progress-dialog .hint { font-size: .875rem; }
+#progress-next:disabled { opacity: .4; }
+#resume-progress { margin-top: 10px; font-size: .84rem; width: 100%; }
+body:has(#progress-toast:not([hidden])) #resume-progress { display: none; }
+.level-action {
+  margin-top: 8px; display: flex; text-align: left; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 14px; font-size: .94rem; font-weight: 550; background: var(--control); border-radius: 12px;
+}
+.level-action span { font-size: .83rem; color: #88bfff; flex-shrink: 0; }
+.level-action:enabled:hover { background: var(--selected); }
+.level-action:disabled span { color: #9be8b7; }
+.grade-options { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)); max-height: 40dvh; overflow: auto; }
+.grade-options label { background: var(--control); display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; font-size: .88rem; }
+.grade-options input { appearance: auto; width: 18px; height: 18px; }

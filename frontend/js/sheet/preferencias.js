@@ -95,6 +95,7 @@ function refreshPreferences() {
   updateTraining();
   if (calculated) showInventory();
   if (catalogDialog.open) refreshCatalogActions();
+  showProgressNotice();
 }
 settingsToggle.onchange = () => {
   try {

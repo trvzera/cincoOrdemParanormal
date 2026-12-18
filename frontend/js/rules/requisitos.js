@@ -31,7 +31,7 @@ const abilityRequirements = {
   "Sangue Vivo": { powers: 1 },
 };
 const elementalChoices = ["Especialista em Elemento", "Mestre em Elemento", "Resistir a <Elemento>"];
-const repeatablePowers = ["Transcender", "Aprender Ritual"];
+const repeatablePowers = ["Transcender", "Aprender Ritual", "Treinamento em Perícia"];
 
 function knownPowers(character) {
   return (character.addedAbilities || []).filter((power) => !power.homebrew);
@@ -101,7 +101,7 @@ function abilityIssues(character, entry, active = trainingState(character).activ
     const available = powerLevels.filter((level) => level <= character.nex).length;
     const classPowers = owned.filter((power) => power.group === group && power.category === category);
     const training = (character.trainingPowers || []).filter((level) => level <= character.nex).length;
-    const extraTraining = Math.max(0, training - Number(has("Treinamento em Perícia")));
+    const extraTraining = Math.max(0, training - count("Treinamento em Perícia"));
     const versatility = Number(owned.filter((power) => power.group === group && power.nex === 10).length > 1);
     if (classPowers.length + extraTraining + versatility >= available) {
       problems.push("Todas as escolhas de poder de classe deste NEX estão em uso");

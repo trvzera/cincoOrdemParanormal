@@ -37,3 +37,61 @@ function acquisitionLevel(entry, character) {
   return [...powerLevels].reverse().find((nex) => nex <= character.nex && nex >= (abilityRequirements[entry.name]?.nex || 0) &&
     !used.has(nex) && !character.trainingPowers?.includes(nex)) || character.nex;
 }
+
+// O NEX escolhido calcula os recursos imediatamente. As escolhas pendentes são
+// validadas com o NEX de cada etapa, inclusive depois de recarregar a ficha.
+function pendingLevels(character, target) {
+  const pending = (character.pendingNex || []).filter((level) => level <= target);
+  const crossed = progression(character.className).filter(({ nex }) => character.nex < nex && nex <= target);
+  return [...new Set([...pending, ...crossed.map(({ nex }) => nex)])].sort((a, b) => a - b);
+}
+
+function atLevel(character, nex) {
+  const available = (item) => !item.learnedNex || item.learnedNex <= nex;
+  return { ...character, nex, addedAbilities: (character.addedAbilities || []).filter(available),
+    rituals: (character.rituals || []).filter(available) };
+}
+
+function levelActions(character, nex) {
+  const current = atLevel(character, nex);
+  const { className, addedAbilities, rituals } = current;
+  const has = (name) => addedAbilities.some((entry) => !entry.homebrew && entry.name === name);
+  const choices = [];
+  function add(key, label, already = false) {
+    const id = nex + "/" + key;
+    choices.push({ key, label, id, done: already || Boolean(character.guideDone?.includes(id)) });
+  }
+  const fromLevel = addedAbilities.filter((entry) => entry.learnedNex === nex && !entry.homebrew);
+  if ([10, 40, 65, 99].includes(nex)) {
+    add("track", nex === 10 ? "Escolher trilha" : "Habilidade de trilha", addedAbilities.some((a) => a.group === className && a.nex === nex));
+  }
+  if ([20, 50, 80, 95].includes(nex)) {
+    const expected = 9 + [20, 50, 80, 95].filter((n) => n <= nex).length;
+    add("attribute", "Aumentar um atributo", Object.values(character.attributes).reduce((sum, value) => sum + value, 0) >= expected);
+  }
+  if (powerLevels.includes(nex)) {
+    add("power", nex === 50 ? "Versatilidade" : "Poder de " + className.toLowerCase(),
+      fromLevel.some((a) => a.group === className && (a.category?.startsWith("Poderes de ") || a.nex === 10)) ||
+      current.trainingPowers?.includes(nex));
+  }
+  if (nex === 35 || nex === 70) add("grades", "Avançar graus de treinamento", !trainingState(current).advanceLeft);
+  if (current.trainingPowers?.includes(nex)) add("training", "Treinar duas perícias", !trainingState(current).powerLeft);
+  if (fromLevel.some((item) => item.name === "Transcender")) {
+    add("paranormal", "Escolher poder paranormal", fromLevel.some((a) => a.group === "Paranormal"));
+  }
+  if (fromLevel.some((item) => item.name === "Aprender Ritual")) {
+    add("learn", "Aprender ritual pelo poder", rituals.some((r) => r.learnedNex === nex && r.learnedByPower));
+  }
+  if (className === "Ocultista") {
+    const circle = 1 + [25,55,85].filter((level) => nex >= level).length;
+    add("ritual", "Aprender ritual · até " + circle + "º círculo",
+      rituals.some((r) => r.learnedNex === nex && !r.learnedByPower && !r.specialGrant));
+    if (has("Saber Ampliado") && [10,25,55,85].includes(nex)) add("expanded", "Saber Ampliado · ritual adicional");
+    if (has("Grimório Ritualístico") && [40,55,85].includes(nex) && (nex !== 40 || current.attributes.Intelecto)) {
+      add("book", "Grimório Ritualístico");
+    }
+    if (has("Lâmina Maldita") && nex === 10) add("curse", "Amaldiçoar Arma", rituals.some((r) => savedRitual(r)?.variable));
+    if (nex === 99 && fromLevel.some((item) => item.nex === 99)) add("fear", "Ritual de Medo da trilha");
+  }
+  return choices;
+}

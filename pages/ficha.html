@@ -38,6 +38,7 @@
     <script src="../frontend/js/sheet/editor-entradas.js" defer></script>
     <script src="../frontend/js/sheet/catalogos.js" defer></script>
     <script src="../frontend/js/sheet/preferencias.js" defer></script>
+    <script src="../frontend/js/sheet/progressao.js" defer></script>
     <script src="../frontend/js/sheet/ficha.js" defer></script>
   </head>
   <body>
@@ -72,6 +73,7 @@
               <div title="Você pode pagar o custo mínimo de uma habilidade mesmo se ele exceder o limite."><span>PE/turno</span><b id="pe-limit"></b></div>
               <div><span>Deslocamento</span><b id="speed"></b></div>
             </div>
+            <button id="resume-progress" class="secondary-button" hidden>Revisar avanços de NEX</button>
             <div id="nex-message"></div>
             <section id="resources" aria-label="Recursos atuais"></section>
             <div class="metrics defense">
@@ -208,6 +210,24 @@
       <div class="modal-actions"><button id="roll-skill" class="primary-button"><i data-icon="d20"></i>Rolar teste</button></div>
     </dialog>
     <div id="roll-feedback" aria-hidden="true"></div>
+    <aside id="progress-toast" hidden aria-live="polite">
+      <strong id="progress-notice-title"></strong>
+      <p id="progress-notice-text"></p>
+      <div class="modal-actions">
+        <button class="secondary-button" id="skip-progress">Ignorar</button>
+        <button class="primary-button" id="start-progress">Fazer progressão</button>
+      </div>
+    </aside>
+    <dialog id="progress-dialog" aria-labelledby="progress-title">
+      <small id="progress-label"></small>
+      <div class="modal-heading"><h2 id="progress-title"></h2><button id="pause-progress" class="icon-button" aria-label="Continuar depois"><i data-icon="x"></i></button></div>
+      <div id="progress-content"></div>
+      <p class="hint">Você pode desativar estas orientações nas <button class="guide-settings">configurações da ficha</button>.</p>
+      <div class="modal-actions">
+        <button class="secondary-button" id="progress-skip">Fazer manualmente</button>
+        <button class="primary-button" id="progress-next">Próximo NEX</button>
+      </div>
+    </dialog>
     <aside id="roll-toast" role="status" aria-live="polite" aria-atomic="true" hidden></aside>
     <dialog id="training-dialog" aria-labelledby="training-title">
       <form id="training-editor">

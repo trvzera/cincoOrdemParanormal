@@ -149,7 +149,9 @@ attrForm.onsubmit = async (event) => {
 nexSelect.onchange = async () => {
   const nex = Number(nexSelect.value);
   nexSelect.disabled = true;
-  if (!await changeStats({ nex }, document.querySelector("#nex-message"))) nexSelect.value = agent.nex;
+  const pendingNex = manualProgress() ? [] : pendingLevels(agent, nex);
+  if (!await changeStats({ nex, pendingNex }, document.querySelector("#nex-message"))) nexSelect.value = agent.nex;
+  else showProgressNotice();
   nexSelect.disabled = false;
 };
 document.querySelector("#equip").onclick = () => {
