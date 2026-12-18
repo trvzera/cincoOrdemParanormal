@@ -1,7 +1,10 @@
 const toast = document.querySelector("#roll-toast");
+const rollAnnouncement = document.querySelector("#roll-announcement");
 const rollFeedback = document.querySelector("#roll-feedback");
 const skillDialog = document.querySelector("#skill-dialog");
 let toastTimer;
+let rollSource;
+let toastHovered = false;
 
 function showRollFeedback(result) {
   // Reinicie o pulso mesmo em dois críticos seguidos. Uma rolagem comum interrompe o anterior.
@@ -17,10 +20,38 @@ function showRollFeedback(result) {
 rollFeedback.onanimationend = () => { delete rollFeedback.dataset.result; };
 
 function dismissRoll() {
+  if (toast.hidden || toast.classList.contains("leaving")) return;
   clearTimeout(toastTimer);
   toast.classList.add("leaving");
+  toastHovered = false;
+  if (toast.contains(document.activeElement)) {
+    document.activeElement.blur();
+    rollSource?.focus({ preventScroll: true });
+  }
   toastTimer = setTimeout(() => { toast.hidden = true; }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
 }
+
+function scheduleRollDismissal() {
+  if (toast.hidden || toast.classList.contains("leaving")) return;
+  clearTimeout(toastTimer);
+  if (!toastHovered && !toast.matches(":focus-within")) toastTimer = setTimeout(dismissRoll, 6000);
+}
+
+toast.addEventListener("pointerenter", (event) => {
+  if (event.pointerType !== "mouse") return;
+  toastHovered = true;
+  scheduleRollDismissal();
+});
+toast.addEventListener("pointerleave", () => {
+  toastHovered = false;
+  scheduleRollDismissal();
+});
+toast.addEventListener("focusin", scheduleRollDismissal);
+toast.addEventListener("focusout", () => queueMicrotask(scheduleRollDismissal));
+toast.addEventListener("scroll", scheduleRollDismissal, { capture: true, passive: true });
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]")) dismissRoll();
+});
 
 function signed(value) {
   return value >= 0 ? "+" + value : "−" + Math.abs(value);
@@ -30,14 +61,10 @@ function rollTest(attribute, skill, attack) {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
   if (skill === "Reflexos" && active.has("Indefeso")) {
-    clearTimeout(toastTimer);
-    toast.replaceChildren();
-    toast.classList.remove("leaving");
-    toast.dataset.result = "normal";
-    textNode(toast, "strong", "Reflexos · Falha automática");
-    textNode(toast, "p", "O agente está indefeso.");
-    toast.hidden = false;
-    toastTimer = setTimeout(dismissRoll, 6000);
+    presentRoll({
+      title: "Reflexos", result: "failure", label: "Falha automática",
+      detail: "O agente está indefeso.", sound: false,
+    });
     return;
   }
   const penalty = testPenalty(active, attribute, skill);
@@ -66,39 +93,66 @@ function rollTest(attribute, skill, attack) {
   });
 }
 
-function presentRoll({ title, subtitle, dice, kept, total, result, label, detail, notes = [] }) {
-  playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
+function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true }) {
+  clearTimeout(toastTimer);
+  if (sound) playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
+  else stopRollSounds();
+  const focused = document.activeElement;
+  const hadFocus = !toast.hidden && !toast.classList.contains("leaving") && toast.contains(focused);
+  if (!hadFocus) rollSource = focused;
   toast.replaceChildren();
+  toast.classList.toggle("roll-without-total", total === undefined);
   toast.dataset.result = result;
-  showRollFeedback(result);
+  showRollFeedback(sound ? result : "normal");
+
   const head = textNode(toast, "div", "");
-  head.className = "section-title";
+  head.className = "section-title roll-header";
   const heading = textNode(head, "div", "");
+  heading.className = "roll-heading";
   textNode(heading, "strong", title);
-  textNode(heading, "span", subtitle);
+  if (subtitle) textNode(heading, "span", subtitle);
+
   const close = textNode(head, "button", "");
-  close.className = "icon-button";
+  close.type = "button";
+  close.className = "icon-button roll-close";
   close.setAttribute("aria-label", "Fechar resultado");
   close.innerHTML = icon("x");
   close.onclick = dismissRoll;
-  const results = textNode(toast, "div", "");
-  results.className = "dice";
-  for (const [i, face] of dice.entries()) {
-    const chosen = i === dice.indexOf(kept);
-    const die = textNode(results, chosen ? "b" : "span", face);
-    if (chosen) die.setAttribute("aria-label", "Resultado escolhido " + face);
+
+  if (dice.length) {
+    const results = textNode(toast, "div", "");
+    results.className = "dice";
+    results.setAttribute("role", "group");
+    results.setAttribute("aria-label", "Dados rolados");
+    if (dice.length > 8) results.tabIndex = 0;
+    const keptIndex = dice.indexOf(kept);
+    for (const [i, face] of dice.entries()) {
+      const die = textNode(results, i === keptIndex ? "b" : "span", face);
+      if (i === keptIndex) textNode(die, "span", " · dado aproveitado").className = "sr-only";
+    }
   }
+
   const line = textNode(toast, "div", "");
   line.className = "roll-total";
   const breakdown = textNode(line, "div", "");
+  breakdown.className = "roll-detail";
   textNode(breakdown, "strong", label);
   textNode(breakdown, "span", detail);
-  textNode(line, "b", total);
-  for (const note of notes) textNode(toast, "small", note);
+  if (total !== undefined) textNode(line, "b", total);
+  if (notes.length) {
+    const list = textNode(toast, "ul", "");
+    list.className = "roll-notes";
+    for (const note of notes) textNode(list, "li", note);
+  }
+
   toast.classList.remove("leaving");
   toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(dismissRoll, 6000);
+  toast.scrollTop = 0;
+  if (hadFocus) close.focus({ preventScroll: true });
+  rollAnnouncement.replaceChildren(document.createTextNode(
+    [title, subtitle, total === undefined ? label : label + " " + total, detail, ...notes].filter(Boolean).join(". ")
+  ));
+  scheduleRollDismissal();
 }
 
 function rollSkill(name) {

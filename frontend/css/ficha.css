@@ -207,7 +207,7 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
   61% { transform: translate(2px, 1px); }
   80% { transform: translateX(-1px); }
 }
-#roll-toast .icon-button { margin: -8px -10px 0 0; flex-shrink: 0; }
+#roll-toast .icon-button { margin-top: -8px; flex-shrink: 0; }
 #roll-toast .section-title span, .roll-total span { display: block; font-size: .8125rem; color: var(--secondary); margin-top: 2px; }
 #roll-toast .section-title strong { font-size: 1.0625rem; }
 .dice { max-height: 40dvh; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 15px 0; color: var(--secondary); }
@@ -216,7 +216,7 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 .roll-total { padding-top: 12px; border-top: 1px solid #ffffff1c; color: var(--result); }
 .roll-total strong { font-size: .9375rem; }
 .roll-total b { font-size: 2rem; line-height: 1.15; letter-spacing: -.04em; }
-#roll-toast small { display: block; color: var(--secondary); margin-top: 8px; }
+.roll-notes { margin: 8px 0 0; padding-left: 1.15em; color: var(--secondary); font-size: .8125rem; }
 @media (hover:hover) {
   .resource button:enabled:hover { background: #ffffff1c; }
   .skill-name:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -249,7 +249,6 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
   .record-title { gap: 12px; padding-inline: 4px; }
   #portrait { width: 46px; height: 46px; }
   #training-dialog { width: 100%; }
-  #roll-toast { right: 16px; bottom: max(16px,var(--safe-bottom)); }
   .skill-grid { gap: 5px; grid-template-columns: minmax(0,1fr) 29px 42px 42px 38px; }
   .skill-name { font-size: .875rem; }
   .resource { grid-template-columns: 40px 40px minmax(0,1fr) 40px 40px; }
@@ -503,4 +502,55 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
     bottom: calc(var(--sheet-nav-height, 64px) + 8px);
     max-height: calc(100dvh - var(--sheet-nav-height, 64px) - var(--safe-top) - 16px);
   }
+
+  #roll-toast {
+    inset-inline: max(12px, var(--safe-left)) max(12px, var(--safe-right));
+    margin-inline: auto;
+    width: auto;
+    max-width: 450px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    border-inline-start: 3px solid var(--result);
+    display: grid;
+    grid-template:
+      "heading total close"
+      "detail total close"
+      "dice dice dice"
+      "notes notes notes" / minmax(0, 1fr) fit-content(38%) 44px;
+    gap: 3px 8px;
+    align-items: center;
+    overscroll-behavior: contain;
+  }
+  #roll-toast.roll-without-total { grid-template-columns: minmax(0, 1fr) 0 44px; }
+  #roll-toast .roll-header, #roll-toast .roll-total { display: contents; }
+  .roll-heading { grid-area: heading; }
+  #roll-toast .roll-heading strong { font-size: .9375rem; }
+  #roll-toast .roll-heading span, #roll-toast .roll-detail span { font-size: .75rem; margin-top: 0; }
+  .roll-detail { grid-area: detail; color: var(--result); }
+  .roll-detail strong { font-size: .8125rem; }
+  #roll-toast .roll-close { grid-area: close; align-self: start; margin: 0; }
+  #roll-toast .roll-total > b {
+    grid-area: total;
+    text-align: right;
+    color: var(--result);
+    font-size: 1.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #roll-toast .dice {
+    grid-area: dice;
+    max-height: min(26dvh, 4.5rem);
+    gap: 4px;
+    margin: 4px 0 0;
+    padding: 2px;
+    overflow-y: auto;
+  }
+  #roll-toast .dice > * { width: auto; min-width: 26px; min-height: 26px; height: auto; padding-inline: 4px; border-radius: 6px; }
+  #roll-toast .roll-notes { grid-area: notes; margin-top: 3px; }
+  body:has(#roll-toast:not([hidden]):not(.leaving)) #progress-toast { visibility: hidden; }
+
+}
+
+@media (max-width: 760px) and (max-height: 400px) {
+  #roll-toast { padding: 6px 10px; row-gap: 1px; line-height: 1.25; }
+  #roll-toast .dice > * { min-height: 24px; }
 }

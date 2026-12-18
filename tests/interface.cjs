@@ -35,6 +35,12 @@ function measure() {
     if (!tabs.height || Math.abs(tabs.bottom - bottomNav.top) > 1) issues.add("abas de combate longe da barra inferior");
     if (Math.abs(bottomNav.bottom - innerHeight) > 1) issues.add("barra inferior fora do rodapé");
   }
+  const rollToast = document.querySelector("#roll-toast:not([hidden])");
+  if (rollToast && mobileNav && matchMedia("(max-width: 760px)").matches) {
+    const result = rollToast.getBoundingClientRect();
+    if (result.top < 0 || result.bottom > mobileNav.getBoundingClientRect().top) issues.add("resultado sobreposto à navegação");
+    if (result.left < 0 || result.right > innerWidth) issues.add("resultado cortado nas laterais");
+  }
   for (const el of [scope, ...scope.querySelectorAll("main,section,form,.segments,.column,.choice,.class-content,.diagram,.step-actions,.sheet-grid,.skill-grid,.resource,.modal-actions,.modal-heading,.metrics,.field,.bottom-nav,#condition-options,#catalog-results,#skill-scroll,.agent-card,.sheet-bar,.record-title,.profile-fields,.class-info,.section-title,button")]) {
     if (!el.clientWidth || !el.getClientRects().length || el.closest("details:not([open]) > :not(summary)")) continue;
     if (el.matches(".segments") && el.clientHeight < 32) issues.add("navegação " + id(el));
@@ -255,12 +261,24 @@ async function run(engine) {
     await click(".combat-actions button:first-child");
     await page.waitForSelector("#roll-toast .roll-total");
     assert.match(await page.locator("#roll-toast").innerText(),/Luta · Agilidade/);
-    await click("#roll-toast .icon-button");
+    assert.match(await page.locator("#roll-announcement").textContent(),/Faca.*Luta · Agilidade/);
+    await page.getByRole("button",{name:"Fechar resultado"}).focus();
+    await inspect("toast-rolagem",3);
+    await page.keyboard.press("Escape");
+    await page.locator("#roll-toast").waitFor({state:"hidden"});
     await click(".combat-actions button:nth-child(2)");
     assert.match(await page.locator("#roll-toast").innerText(),/1d4/);
     await click("#roll-toast .icon-button");
     await click(".combat-actions button:nth-child(3)");
     assert.match(await page.locator("#roll-toast").innerText(),/2d4/);
+    assert.equal(await page.locator("#roll-toast").getAttribute("data-result"),"critical");
+    await click("#roll-toast .icon-button");
+    await page.evaluate(() => presentRoll({
+      title: "Reflexos", result: "failure", label: "Falha automática",
+      detail: "O agente está indefeso.", sound: false,
+    }));
+    assert.match(await page.locator("#roll-announcement").textContent(),/Reflexos.*Falha automática/);
+    assert.equal(await page.locator("#roll-toast .dice").count(),0);
     await click("#roll-toast .icon-button");
     await seeSection(1);
     assert.deepEqual(await page.locator("#resource-reference strong").allTextContents(),expectedResources);
