@@ -1,0 +1,79 @@
+CINCO — Termos de uso e licença proprietária
+Versão 1.0 de 18 de dezembro de 2026
+Copyright © 2026 trvzera. Todos os direitos autorais próprios reservados.
+
+1. Alcance e titularidade
+
+Estes termos abrangem as contribuições autorais de trvzera ao CINCO, incluindo
+código-fonte, documentação, textos próprios, interface, composição gráfica e
+recursos originais, na medida em que forem protegidos e de sua titularidade.
+O acesso ao site, ao repositório ou a uma demonstração não transfere direitos
+patrimoniais nem concede licença de código aberto.
+
+2. Uso permitido
+
+É concedida permissão limitada, pessoal, gratuita, não exclusiva, intransferível
+e não sublicenciável para usar a versão disponibilizada pelo titular, jogar e
+testar a ferramenta, criar e administrar fichas e enviar comentários. Esta
+permissão inclui as cópias técnicas necessárias ao carregamento no navegador
+e as funções de salvamento, exportação e compartilhamento de fichas pessoais.
+O usuário pode compartilhar o endereço do site oficial do projeto.
+
+3. Restrições
+
+Salvo autorização prévia e escrita do titular ou hipótese da seção 4, é vedado,
+no todo ou em parte, com ou sem finalidade lucrativa:
+
+a) copiar, reproduzir, extrair, espelhar, publicar, distribuir ou disponibilizar
+   o código ou outros materiais protegidos do CINCO em qualquer meio;
+b) modificar, traduzir, adaptar, portar ou criar obras derivadas desses materiais,
+   inclusive para integrar funcionalidades copiadas em outro site ou aplicativo;
+c) implantar, hospedar, revender, alugar, sublicenciar ou explorar comercialmente
+   uma cópia ou versão modificada do projeto;
+d) reutilizar em massa os textos, recursos e a organização autoral do catálogo,
+   inclusive em conjuntos de dados ou para treinamento de modelos;
+e) suprimir créditos, atribuir-se a autoria, usar a identidade do CINCO de modo a
+   sugerir endosso ou apresentar uma cópia como continuação autorizada.
+
+A indicação de autoria, por si só, não concede autorização de reutilização.
+
+4. Leis aplicáveis, GitHub e terceiros
+
+Permanecem resguardados os usos assegurados pela legislação aplicável, inclusive
+as exceções legais pertinentes, e os direitos já concedidos pelos termos da
+plataforma de hospedagem, como visualizar e fazer fork de repositório público
+nos limites do serviço GitHub. Tais permissões não ampliam esta licença para
+outra forma de distribuição ou exploração. Ideias, fatos, regras e métodos não
+protegidos por direito autoral não são objeto de exclusividade por estes termos.
+
+Ordem Paranormal, seus personagens, marcas, elementos narrativos e materiais
+editoriais pertencem aos respectivos titulares. O CINCO é um projeto de fãs
+independente e não oficial. A Licença da Comunidade de Ordem Paranormal está
+disponível em https://ordemparanormal.com.br/licenca. O selo, o diagrama, os
+áudios, os retratos e os demais recursos de terceiros permanecem sujeitos aos
+direitos e termos de suas fontes. A licença dos ícones Lucide está preservada
+em frontend/assets/LICENSE-lucide.txt e prevalece para esses componentes.
+
+5. Conteúdo dos jogadores e dados
+
+Os jogadores mantêm seus direitos sobre o conteúdo original que inserirem e
+são responsáveis pelas permissões para usar e compartilhar seus arquivos.
+O CINCO não adquire sua autoria. O armazenamento local pode ser apagado pelo
+navegador ou pelo usuário. Mantenha cópias próprias das fichas importantes.
+O compartilhamento de uma ficha não licencia o software ou o catálogo inteiro.
+
+6. Garantias, término e contato
+
+A versão de testes é fornecida como está, sem promessa de continuidade, exatidão
+absoluta dos cálculos, suporte ou recuperação de dados. A responsabilidade do
+titular é limitada apenas na medida permitida por lei. Direitos obrigatórios
+do usuário são preservados.
+
+O descumprimento encerra as permissões aqui concedidas ao infrator, que deverá
+interromper o uso indevido e retirar as cópias não autorizadas sob seu controle.
+As disposições independentes permanecem válidas caso alguma seja inaplicável.
+Aplicam-se as leis brasileiras, respeitadas as normas imperativas cabíveis.
+
+Pedidos de autorização ou avisos de titularidade podem ser dirigidos a trvzera
+pelos canais de contato do perfil https://github.com/trvzera. Não publique
+documentos pessoais ou credenciais em issues públicas.

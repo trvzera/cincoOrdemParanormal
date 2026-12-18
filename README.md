@@ -1,35 +1,115 @@
 # CINCO
 
+<img src="frontend/assets/selo-comunidade.png" width="18%" alt="Selo da Licença da Comunidade de Ordem Paranormal">
+
+**Este é um conteúdo não oficial, publicado sob a [Licença da Comunidade de Ordem Paranormal](https://ordemparanormal.com.br/licenca).**
+
+**Contém material gerado por inteligência artificial.** O site não executa IA durante o jogo.
+
 Biblioteca de fichas para quem joga **Ordem Paranormal RPG**. Crie um agente, encontre uma ficha pelo nome ou pela origem e compartilhe um resumo com a mesa.
 
 O nome CINCO faz referência aos cinco elementos, aos cinco atributos e aos 5% de NEX.
 
 ![Biblioteca do CINCO com nove agentes de exemplo, filtros de classe e fichas fixadas](docs/biblioteca.png)
 
-[Ver a biblioteca no celular](docs/biblioteca-mobile.png)
+[Biblioteca no celular](docs/biblioteca-mobile.png) · [Seleção de origem](docs/origens.png) · [Ficha do agente](docs/ficha.png) · [Inventário](docs/inventario.png)
+
+## Testes no GitHub Pages
+
+Em **Settings → Pages**, selecione **Deploy from a branch → main → / (root)** e salve. Após a publicação, acesse [CINCO no GitHub Pages](https://trvzera.github.io/cincoOrdemParanormal/). O arquivo `.nojekyll` mantém a versão estática com caminhos relativos. O navegador calcula a ficha em JavaScript, sem precisar de Python.
+
+Os dados são locais. Use o mesmo navegador e endereço para reencontrar as fichas. As bibliotecas do Pages e de cada servidor local são independentes. Compartilhar o endereço do site não compartilha os personagens.
 
 ## Primeiros passos
 
-O CINCO usa HTML, CSS e JavaScript puro. Os ícones e retratos de exemplo vêm com o projeto. Para executar com Python 3, abra um terminal e rode os comandos abaixo.
+O site usa HTML, CSS e JavaScript. O backend local usa Python 3 e Flask para calcular os valores de agentes de NEX 5% a 99%. Para iniciar na raiz do projeto, execute os comandos abaixo.
 
 ```sh
-git clone https://github.com/trvzera/cincoOrdemParanormal.git
-cd cincoOrdemParanormal
-python3 -m http.server 5500 --bind 127.0.0.1
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r backend/requirements.txt
+python3 -m backend.app
 ```
 
-Abra [http://127.0.0.1:5500](http://127.0.0.1:5500). Se preferir usar o VS Code, abra a pasta do projeto e inicie o Live Server pelo arquivo `index.html`.
+Abra [http://127.0.0.1:5050](http://127.0.0.1:5050). O servidor atende somente o computador local. O endpoint `POST /api/calcular` recebe classe, origem do livro, NEX, atributos, proteções e espaços ocupados. Os textos pessoais e as fichas continuam no navegador.
+
+Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse modo, os cálculos são feitos em JavaScript. **Cada porta tem uma biblioteca separada.** Se você já tem fichas na porta 5500, continue usando esse endereço para acessá-las.
+
+## Organização
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `index.html` e `pages/` | Biblioteca, criação e ficha do agente |
+| `frontend/assets/` e `frontend/css/` | Ilustrações, ícones, licença e estilos |
+| `frontend/js/` | Biblioteca, criador, ficha, regras e funções compartilhadas |
+| `backend/` | Servidor Flask, cálculos e dependências |
+| `tests/` | Testes JavaScript e Python |
+| `docs/` | Capturas de tela |
 
 ## Como usar
 
-1. Selecione **Nova ficha** e informe nome, classe e NEX. A origem e o retrato são opcionais.
+1. Selecione **Nova ficha** para começar um agente com **NEX 5%**. Clique no card de um agente existente para abrir sua ficha.
 2. Use **⌘ K** no Mac ou **Ctrl K** nos demais sistemas para buscar por nome, classe, origem ou NEX. A busca ignora acentos.
 3. Alterne entre grade e lista. Nos seletores, use as setas para mudar de opção ou **Home** e **End** para ir aos extremos.
-4. Abra **•••** em uma ficha para fixar, duplicar, compartilhar ou excluir. As fichas fixadas aparecem na barra lateral e no menu do celular.
+4. Abra **•••** em uma ficha para fixar, duplicar, compartilhar ou excluir. As fichas fixadas aparecem no topo da grade ou lista, na barra lateral e no menu do celular.
+
+## Criação de agente
+
+| Etapa | Escolhas |
+| --- | --- |
+| Classe | Abra os cards para comparar Combatente, Especialista e Ocultista. Consulte a visão geral, as características e a tabela de progressão do NEX 5% ao 99%. |
+| Origem | Busque entre 26 origens do livro ou abra **Homebrews** para criar e reutilizar origens da mesa. |
+| Atributos | Toque no círculo ou use as setas do teclado para distribuir quatro pontos entre cinco atributos. Todos começam em 1 e podem chegar a 3. Zerar um único atributo libera mais um ponto. |
+| Perfil | Só o nome é obrigatório. Descrição, história e objetivo são opcionais. |
+
+Abra um card de classe ou expanda uma origem para conferir os detalhes. Clique em **+** para escolher e avançar. Em **Amnésico**, indique também as duas perícias escolhidas pelo mestre. Em **Homebrews → Nova origem**, preencha o nome, duas perícias distintas e uma habilidade. **Salvar e usar** guarda a origem e avança para os atributos.
+
+As etapas disponíveis ficam em azul e a atual fica destacada em branco. As etapas cinza ficam bloqueadas até o preenchimento dos requisitos. Use a barra superior para navegar sem perder respostas. **Voltar** na primeira pergunta retorna à biblioteca. Selecione **Criar ficha** para salvar e abrir o agente.
+
+## Ficha do agente
+
+Em telas largas há três colunas com rolagem independente. Em telas menores, alterne entre **Agente**, **Perícias** e **Detalhes**.
+
+### Agente
+
+- Clique no espaço ao lado do nome para enviar ou trocar um retrato. A biblioteca exibe a mesma foto em cores nos cards, na lista e nas fichas fixadas. Ela guarda uma cópia quadrada de até 480 pixels. Para removê-la, abra a engrenagem da ficha.
+- Em **Configurações da ficha**, a opção **Desabilitar restrições de ficha** libera a distribuição de atributos, os graus, a carga e as escolhas dos catálogos. A preferência vale para as fichas atuais e futuras no mesmo navegador e endereço. Quando você reativa as regras, as entradas permanecem salvas. Os graus excedentes podem ficar suspensos. Valores além dos limites da API são calculados localmente.
+
+- Clique em um atributo para rolar. O lápis amplia o diagrama e desfoca o restante da ficha. Ajuste os valores nos círculos com **−** e **+** ou com as setas do teclado. Na ficha pronta, o intervalo é de 0 a 5 e o editor informa o total previsto para o NEX atual.
+- Escolha o **NEX** no menu suspenso. A ficha recalcula PV, Sanidade, PE e o limite de PE por turno, preservando os pontos gastos até o mínimo de zero.
+- As setas simples ajustam um ponto e as duplas ajustam cinco. Clique no valor central para digitar. A recuperação para no máximo se o valor estiver abaixo dele. A partir do máximo, as setas somam pontos extras. Cada caixa escurece quando resta metade ou menos do máximo.
+- A Esquiva começa com o valor da Defesa e soma o bônus total de Reflexos, inclusive o valor da coluna Extra. O Bloqueio sempre mostra o bônus de Fortitude, incluindo Extra, com mínimo de zero. Para bloquear é preciso treinamento. O ícone de escudo abre o inventário.
+
+### Perícias e testes
+
+- Na primeira abertura de uma ficha nova, o modal reúne as perícias de classe, as especialidades de Perito e os rituais iniciais, conforme a classe. Depois, ajuste o grau na própria linha. Verde indica treinado, azul indica veterano e laranja indica expert. A coluna **Extra** aceita bônus ou penalidades.
+- Em NEX 35% e 70%, o combatente recebe 2 + Intelecto avanços por marco, o especialista recebe 5 + Intelecto e o ocultista recebe 3 + Intelecto. O grau veterano (+10) exige pelo menos 35% e expert (+15) exige 70%.
+- Adicione **Treinamento em Perícia** em **Habilidades** e marque os níveis em que adquiriu o poder. Cada escolha dá um grau a duas perícias distintas. A opção de 50% usa Versatilidade. Reduzir o NEX ou o Intelecto suspende os graus excedentes sem apagar as escolhas.
+- Clique no nome da perícia para consultar a regra ou no d20 para rolar. O teste usa o maior de um d20 por ponto do atributo. Com atributo zero, usa o menor de dois d20. Cada teste toca uma de quatro gravações de dados. Críticos e falhas têm quatro efeitos cada. Cada grupo evita repetir o último som e uma nova rolagem interrompe a anterior. A notificação desaparece gradualmente após seis segundos.
+- O dado escolhido antes da soma do bônus define o efeito. Um 20 ilumina as bordas em verde. Um 1 ilumina as bordas em vermelho e faz a ficha tremer brevemente. Com a redução de movimento do dispositivo ativada, o resultado continua em destaque na notificação sem pulso nem tremor.
+- As penalidades de carga e proteção pesada entram nos testes afetados. Aplique à parte efeitos circunstanciais e penalidades por falta de proficiência.
+- Em críticos e falhas, o efeito sonoro começa cerca de 120 ms depois do início dos dados. Cada grupo tem quatro variações e evita repetir a última. Rolar de novo interrompe os áudios anteriores e cancela efeitos pendentes.
+
+### Inventário
+
+- Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau.
+- Em **Adicionar**, escolha um item comum, proteção leve, proteção pesada ou escudo. Para editar um item, clique no nome. As cotas excedidas aparecem em destaque para revisão pela mesa. A categoria 0 consome apenas carga.
+- **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
+- A sobrecarga reduz a Defesa em 5 e o deslocamento em 3 m. O dobro da capacidade é o limite absoluto.
+
+### Outros detalhes
+
+- **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
+- **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia** estão as quatro versões de Amaldiçoar Arma.
+- A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
+- Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. Aplique os efeitos, os custos e as modificações de DT na mesa. A engrenagem também está acessível de dentro do catálogo.
+- Consulte **Progressão da classe** em **Habilidades** e edite a descrição, a história e o objetivo em **Perfil**.
+
+Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 88 e 114–143. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
 
 ## Onde ficam as fichas
 
-O protótipo salva as fichas no `localStorage` do navegador. Volte pelo mesmo endereço, porta e perfil de navegador para acessar seus dados. Trocar de `127.0.0.1` para `localhost`, por exemplo, abre uma biblioteca separada.
+O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volte pelo mesmo endereço, porta e perfil de navegador para acessar seus dados. Trocar de `127.0.0.1` para `localhost`, por exemplo, abre uma biblioteca separada.
 
 **Antes de limpar os dados do navegador, guarde uma cópia de cada ficha importante.** Em **••• → Compartilhar → Baixar ficha em JSON**, você pode salvar os dados da ficha, incluindo o retrato enviado. Para enviar apenas o texto, escolha **Copiar resumo**.
 
@@ -37,8 +117,21 @@ Ainda não há sincronização com servidor, restauração pelo JSON ou importa�
 
 ## Em desenvolvimento
 
-A próxima etapa é criar uma página dedicada à criação de agentes e abrir cada ficha pelo seu identificador. Hoje, clicar no card confirma a seleção. Campanhas, homebrews e contas ainda estão em planejamento.
+Faltam as escolhas específicas de algumas origens, como a especialização de Profissão e os itens de Engenheiro e Operário. O painel do mestre, o controle de cenas e os efeitos automáticos estão em estudo.
 
-## Créditos
+## Testes
 
-Projeto pessoal e independente de fãs de Ordem Paranormal RPG. Os ícones são do [Lucide](assets/LICENSE-lucide.txt). Os [retratos de exemplo](assets/retratos.md) foram gerados por IA para o protótipo.
+Com o ambiente Python ativado e Node.js disponível, execute os dois comandos. A suíte Python também compara os resultados do Flask e da versão estática.
+
+```sh
+node --test tests/*.test.cjs
+python3 -m unittest discover -s tests -v
+```
+
+## Créditos e direitos
+
+- CINCO é um projeto independente e gratuito de trvzera, sem vínculo oficial com os titulares de Ordem Paranormal.
+- Rafael “Cellbit” Lange criou o universo de [Ordem Paranormal](https://ordemparanormal.com.br/). A [Jambô Editora](https://jamboeditora.com.br/) publica o RPG. As descrições são resumos próprios de consulta e o livro básico continua sendo a referência da mesa.
+- O selo segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca). As marcas, elementos narrativos e demais conteúdos de terceiros pertencem aos seus respectivos titulares.
+- Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. Os [retratos de exemplo](frontend/assets/retratos.md) e os sons foram produzidos com auxílio de IA, incluindo ElevenLabs para áudio.
+- O código e os demais materiais autorais do projeto estão sujeitos à [licença proprietária do CINCO](LICENSE). A publicação do repositório não concede permissão geral de reutilização.

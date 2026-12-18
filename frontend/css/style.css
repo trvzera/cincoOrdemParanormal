@@ -555,3 +555,17 @@ dialog[open] { animation: appear .22s var(--ease); }
   .agents-grid:not(.is-list) .agent-card:hover, button:active, .primary-button:hover { transform: none; }
   .agent-card:hover .agent-photo:empty::before, .agent-card:hover img { scale: 1; }
 }
+
+.site-credits {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 16px 26px;
+  border-top: 1px solid var(--line); margin-top: 36px; padding-block: 24px;
+  color: var(--secondary); font-size: .8125rem; line-height: 1.55;
+}
+.site-credits > a { width: max(104px, 11vw); }
+.site-credits img { display: block; width: 100%; height: auto; }
+.site-credits div { flex: 1 1 280px; }
+.site-credits h2 { font-size: 1rem; color: var(--primary); margin: 0 0 8px; }
+.site-credits p + p { margin-top: 6px; }
+.site-credits strong, .site-credits nav { color: var(--primary); }
+.site-credits nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
+.site-credits nav a { text-decoration: underline; text-underline-offset: 3px; padding-block: 5px; }
