@@ -67,7 +67,7 @@ As etapas disponíveis ficam em azul e a atual fica destacada em branco. As etap
 
 ## Ficha do agente
 
-Em telas largas há três colunas com rolagem independente. Em telas menores, alterne entre **Agente**, **Perícias** e **Detalhes**.
+Em telas largas há três colunas com rolagem independente. Em tablets, alterne entre **Agente**, **Perícias** e **Detalhes**. No celular, a barra inferior dá acesso a **Agente**, **Perícias**, **Combate** e **Itens**. Abra **Mais** para acessar habilidades, rituais e perfil. O perfil mostra a data e a hora local de criação quando registradas.
 
 ### Agente
 
@@ -118,7 +118,7 @@ Os itens aparecem em ordem alfabética por grupo. Em **Adicionar**, escolha uma 
 - Cada arma equipada tem controles de **Ataque**, **Dano** e **Crítico**. Ajuste a perícia e o atributo separadamente. Com uma faca, por exemplo, é possível usar Luta com Agilidade. Os ajustes ficam salvos por arma. Trocar de modo restaura os padrões de perícia e atributo para aquele ataque.
 - O ataque inclui o grau, o bônus extra da perícia, os ajustes da arma e as penalidades aplicáveis. Sem proficiência na arma, o ataque perde dois dados. Com zero dados, role dois e mantenha o menor. Cada ponto negativo acrescenta mais um dado a essa rolagem.
 - A margem de ameaça é comparada ao dado escolhido. A mesa confere o acerto contra a Defesa do alvo. **Crítico** multiplica os dados básicos, somando os dados adicionais e bônus fixos uma única vez. Por exemplo, um revólver com +3 causa 2d6+3 ou 6d6+3 no crítico.
-- Em **Ajustar ataque e dano**, escolha modos como arremesso, coronhada e rajada e informe bônus circunstanciais. A ficha avisa se faltar munição. A mesa ainda controla gastos, recargas, efeitos de cena e a resistência do alvo. Modificações de armas ficam para outra etapa.
+- Em **Ajustar ataque e dano**, escolha modos como arremesso, coronhada e rajada e informe bônus circunstanciais. Ataques que exigem munição verificam se há um pacote adequado no inventário. Adicione o pacote pelo atalho da arma ou pelo inventário. A rolagem preserva o pacote. Em **Rituais**, abra **Componentes ritualísticos** para conferir e adicionar os conjuntos por elemento. Medo e elementos com afinidade dispensam componentes. A mesa controla recargas, efeitos de cena e a resistência do alvo. Modificações de armas ficam para outra etapa.
 
 ### Habilidades, rituais e perfil
 

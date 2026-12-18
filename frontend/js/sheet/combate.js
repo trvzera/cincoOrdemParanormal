@@ -69,6 +69,7 @@ function weaponCard(item, index) {
     const label = textNode(parent,"label",title);
     label.className = "field";
     const control = document.createElement(choices ? "select" : "input");
+    control.name = key;
     if (choices) {
       for (const value of choices) control.add(new Option(value, value));
       control.onchange = () => change(key, control.value);

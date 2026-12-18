@@ -48,6 +48,16 @@ async function run(engine) {
     page.setDefaultTimeout(4500);
     page.on("pageerror", error => report(engine + " JS " + error.message, page.url()));
     const click = selector => page.locator(selector).first().click();
+    const seeSection = async index => {
+      if (await page.locator("#record-tabs").isVisible()) {
+        await click(`#record-tabs button:nth-child(${index + 1})`);
+      } else if (index === 0 || index === 3) {
+        await click(index === 0 ? "#mobile-columns button:nth-child(3)" : "#mobile-inventory");
+      } else {
+        await click("#mobile-more");
+        await click(`#mobile-sections [data-section="${index}"]`);
+      }
+    };
     const go = async path => {
       await page.goto(origin + "/" + path);
       await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
@@ -60,7 +70,7 @@ async function run(engine) {
           const nav = document.querySelector("#mobile-columns");
           if (nav?.clientWidth && !document.querySelector("dialog[open]")) {
             const button = nav.children[column - 1];
-            if (button.getAttribute("aria-pressed") !== "true") button.click();
+            if (!document.querySelectorAll(".column")[column - 1].classList.contains("active-column")) button.click();
           }
           return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
         }, {scale,column});
@@ -90,7 +100,9 @@ async function run(engine) {
     assert.equal(await page.locator('[data-filter="Combatente"]').getAttribute("aria-pressed"),"true");
     await page.locator('[data-filter="Combatente"]').press("Home");
     await inspect("inicio");
-    await go("pages/nova-ficha.html");
+    await click(".mobile-create");
+    await page.waitForURL("**/pages/nova-ficha.html");
+    await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
     await inspect("classes");
     await page.locator(".class-info").first().press("Enter");
     await page.locator("#class-dialog .segments button:first-child").press("End");
@@ -211,7 +223,7 @@ async function run(engine) {
     await inspect("adicionar-item",3);
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
-    await click("#record-tabs button:first-child");
+    await seeSection(0);
     await page.locator(".weapon-card select").first().selectOption("Luta");
     await page.locator(".weapon-card select").nth(1).selectOption("Agilidade");
     await click(".weapon-card summary");
@@ -231,12 +243,23 @@ async function run(engine) {
     await click(".combat-actions button:nth-child(3)");
     assert.match(await page.locator("#roll-toast").innerText(),/2d4/);
     await click("#roll-toast .icon-button");
-    await click("#record-tabs button:nth-child(2)");
+    await seeSection(1);
+    await click("#mobile-more");
+    await inspect("menu-da-ficha",3);
+    await page.keyboard.press("Escape");
     await inspect("habilidades",3);
     await click("#add-ability");
     await inspect("catalogo",3);
     await page.keyboard.press("Escape");
-    await click("#record-tabs button:nth-child(3)");
+    await seeSection(2);
+    await click("#ritual-supply-heading");
+    assert.match(await page.locator("#ritual-supply-heading").innerText(), /2 faltando/);
+    await page.getByRole("button", {name:"Adicionar Morte",exact:true}).click();
+    assert.equal(await page.locator(model).inputValue(), "Componentes ritualísticos de Morte");
+    await click("#item-editor .primary-button");
+    await page.waitForSelector("#item-dialog",{state:"hidden"});
+    assert.match(await page.locator("#ritual-supply-list").innerText(), /Morte · no inventário/);
+    assert.match(await page.locator("#ritual-supply-heading").innerText(), /1 faltando/);
     await click("#learned-rituals summary");
     await inspect("rituais",3);
     await click("#add-ritual");
@@ -244,17 +267,17 @@ async function run(engine) {
     await click("#catalog-results summary");
     await inspect("catalogo-rituais",3);
     await page.keyboard.press("Escape");
-    await click("#record-tabs button:nth-child(4)");
+    await seeSection(3);
     await inspect("inventario",3);
     await click(".equip-item");
-    await click("#record-tabs button:first-child");
+    await seeSection(0);
     assert.equal(await page.locator(".weapon-card").count(),0);
     await click("#combat-inventory");
     await click("#add-item");
     await page.selectOption(model, "Espada");
     await page.check("#item-editor [name=equipped]");
     await click("#item-editor .primary-button");
-    await click("#record-tabs button:first-child");
+    await seeSection(0);
     assert.match(await page.locator(".weapon-card .warning").innerText(), /Arma sem proficiência/);
     await click("#mobile-columns button:first-child");
     await click("#edit-equipment-notes");
@@ -269,7 +292,7 @@ async function run(engine) {
     await page.fill('#item-editor [name=size]',"19");
     await click("#item-editor .primary-button");
     assert.match(await page.locator("#item-editor .save-error").innerText(), /20 espaços/);
-    await page.fill('#item-editor [name=size]',"9");
+    await page.fill('#item-editor [name=size]',"8");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.match(await page.locator("#load-note").innerText(),/Sobrecarga/);
@@ -277,6 +300,34 @@ async function run(engine) {
     assert.equal(await page.locator(".skill-tags").filter({hasText:"Carga −5"}).count(),3);
     await click('[aria-label="Remover Carga de teste"]');
     assert.match(await page.locator("#speed").textContent(),/9 m/);
+    await click('[aria-label="Guardar Espada"]');
+    await click("#add-item");
+    await page.selectOption(model, "Pistola");
+    await page.check("#item-editor [name=equipped]");
+    await click("#item-editor .primary-button");
+    await page.waitForSelector("#item-dialog",{state:"hidden"});
+    await seeSection(0);
+    const attackButton = page.getByRole("button", {name:"Ataque · Pistola",exact:true});
+    assert(await attackButton.isDisabled());
+    await click(".weapon-card .supply-line button");
+    assert.equal(await page.locator(model).inputValue(), "Balas curtas");
+    await click("#item-editor .primary-button");
+    await page.waitForSelector("#item-dialog",{state:"hidden"});
+    assert(await attackButton.isEnabled());
+    for (let i = 0; i < 2; i++) {
+      await attackButton.click();
+      await click("#roll-toast .icon-button");
+    }
+    await seeSection(3);
+    assert.equal(await page.getByText("Balas curtas", {exact:true}).and(page.locator("#items strong")).count(),1);
+    await click('[aria-label="Remover Balas curtas"]');
+    await seeSection(0);
+    assert(await attackButton.isDisabled());
+    await click(".weapon-card summary");
+    await page.locator('.weapon-card select[name="mode"]').selectOption("Coronhada");
+    assert(await attackButton.isEnabled());
+    await seeSection(4);
+    assert.match(await page.locator("#created-at").getAttribute("datetime"), /^\d{4}-\d\d-\d\dT/);
     await click("#open-settings");
     await inspect("configuracoes");
     await page.keyboard.press("Escape");
