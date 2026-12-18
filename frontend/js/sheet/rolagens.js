@@ -26,7 +26,7 @@ function signed(value) {
   return value >= 0 ? "+" + value : "−" + Math.abs(value);
 }
 
-function rollTest(attribute, skill) {
+function rollTest(attribute, skill, attack) {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
   if (skill === "Reflexos" && active.has("Indefeso")) {
@@ -41,19 +41,41 @@ function rollTest(attribute, skill) {
     return;
   }
   const penalty = testPenalty(active, attribute, skill);
-  const score = agent.attributes[attribute] - penalty;
+  const armor = protectionPenalty(agent, attribute);
+  const profile = attack?.profile;
+  const score = profile?.score ?? agent.attributes[attribute] - penalty - armor;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
-  const { dice, kept, bonus, total } = rollD20(score, modifier?.total ?? 0);
-  playRollSounds(kept);
+  const { dice, kept, bonus, total } = rollD20(score, profile?.bonus ?? modifier?.total ?? 0);
+  const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
+  const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
+  const notes = [];
+  if (skill && trainedOnly.has(skill) && !modifier.rank) notes.push("Esta perícia exige treinamento.");
+  if (profile) {
+    for (const [reason, n] of profile.penalties) notes.push(reason + " · −" + n + "d20");
+    if (profile.unsupported) notes.push("Sem apoio · −5");
+  } else {
+    if (penalty) notes.push("Condições · −" + penalty + "d20");
+    if (armor) notes.push("Proteção sem proficiência · −2d20");
+  }
+  if (modifier?.penalty) notes.push("Carga e proteção · −" + modifier.penalty);
+  presentRoll({
+    title: attack?.item.name || skill || attribute, dice, kept, total, result, notes,
+    subtitle: [attack && skill, skill && attribute, dice.length + "d20"].filter(Boolean).join(" · "),
+    label: result === "normal" ? "Total" : result === "failure" ? "Falha crítica" : "Crítico",
+    detail: selected + " " + kept + (skill ? " · Bônus " + signed(bonus) : ""),
+  });
+}
+
+function presentRoll({ title, subtitle, dice, kept, total, result, label, detail, notes = [] }) {
+  playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
   toast.replaceChildren();
-  const critical = kept === 20 || kept === 1;
-  toast.dataset.result = kept === 20 ? "critical" : kept === 1 ? "failure" : "normal";
-  showRollFeedback(toast.dataset.result);
+  toast.dataset.result = result;
+  showRollFeedback(result);
   const head = textNode(toast, "div", "");
   head.className = "section-title";
   const heading = textNode(head, "div", "");
-  textNode(heading, "strong", skill || attribute);
-  textNode(heading, "span", [skill && attribute, dice.length + "d20"].filter(Boolean).join(" · "));
+  textNode(heading, "strong", title);
+  textNode(heading, "span", subtitle);
   const close = textNode(head, "button", "");
   close.className = "icon-button";
   close.setAttribute("aria-label", "Fechar resultado");
@@ -69,13 +91,10 @@ function rollTest(attribute, skill) {
   const line = textNode(toast, "div", "");
   line.className = "roll-total";
   const breakdown = textNode(line, "div", "");
-  textNode(breakdown, "strong", critical ? (kept === 20 ? "Crítico" : "Falha crítica") : "Total");
-  const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
-  textNode(breakdown, "span", `${selected} ${kept}` + (skill ? ` · Bônus ${signed(bonus)}` : ""));
-  textNode(line, "b", total).setAttribute("aria-label", "Total " + total);
-  if (skill && trainedOnly.has(skill) && !modifier.rank) textNode(toast, "small", "Esta perícia exige treinamento.");
-  if (penalty) textNode(toast, "small", "Condições · −" + penalty + "d20");
-  if (modifier?.penalty) textNode(toast, "small", "O bônus inclui a penalidade de carga de −" + modifier.penalty);
+  textNode(breakdown, "strong", label);
+  textNode(breakdown, "span", detail);
+  textNode(line, "b", total);
+  for (const note of notes) textNode(toast, "small", note);
   toast.classList.remove("leaving");
   toast.hidden = false;
   clearTimeout(toastTimer);
@@ -98,7 +117,9 @@ function showSkill(name) {
   const score = agent.attributes?.[attribute];
   if (score !== undefined) {
     const active = activeConditions(agent);
-    const effective = score - testPenalty(active, attribute, name);
+    const armor = protectionPenalty(agent, attribute);
+    const effective = score - testPenalty(active, attribute, name) - armor;
+    if (armor) textNode(info, "p", "Proteção sem proficiência · −2d20.");
     const rule = active.has("Indefeso") && name === "Reflexos" ? "Indefeso · falha automática" :
       effective <= 0 ? (2 - effective) + "d20, menor resultado" : effective + "d20, maior resultado";
     textNode(info, "p", rule + ". Bônus total " + signed(total) + " (grau " + signed(rank) +
@@ -113,18 +134,37 @@ function showSkill(name) {
   skillDialog.showModal();
 }
 
+const skillOrder = document.querySelector("#skill-order");
+skillOrder.onclick = () => {
+  const byRank = skillOrder.getAttribute("aria-pressed") !== "true";
+  skillOrder.setAttribute("aria-pressed", String(byRank));
+  skillOrder.textContent = byRank ? "Por nome" : "Por grau";
+  renderSkills();
+  document.querySelector("#skill-scroll").scrollTop = 0;
+};
+
 function renderSkills() {
   const state = trainingState(agent);
   showTrainingStatus(state);
   const rows = document.querySelector("#skill-rows");
   rows.replaceChildren();
-  for (const name of skills) {
+  const byRank = skillOrder.getAttribute("aria-pressed") === "true";
+  const order = [...skills].sort((a,b) => (byRank && (state.active[b] || 0) - (state.active[a] || 0)) || compareNames(a,b));
+  for (const name of order) {
     const row = textNode(rows, "div", "");
     row.className = "skill-row skill-grid";
     const heading = textNode(row, "button", name);
     heading.className = "skill-name";
     heading.setAttribute("aria-haspopup", "dialog");
     heading.onclick = () => showSkill(name);
+    const tags = [];
+    if (trainedOnly.has(name)) tags.push("Só treinado");
+    if (loadSkills.has(name)) {
+      const penalty = skillModifiers(agent, name, calculated?.overloaded).penalty;
+      tags.push(penalty ? "Carga −" + penalty : "Carga");
+    }
+    if (kitSkills.has(name)) tags.push("Kit");
+    if (tags.length) textNode(heading, "small", tags.join(" · ")).className = "skill-tags";
     const code = skillData[name][0];
     textNode(row, "abbr", code).title = attributeCodes[code];
     const select = document.createElement("select");
@@ -161,6 +201,7 @@ function renderSkills() {
         input.value = agent.bonuses?.[name] ?? 0;
       }
       showDefense();
+      showCombat();
     };
     select.onchange = () => {
       const value = Number(select.value);
@@ -176,12 +217,12 @@ function renderSkills() {
       const scroll = document.querySelector("#skill-scroll").scrollTop;
       updateTraining();
       document.querySelector("#skill-scroll").scrollTop = scroll;
-      rows.children[skills.indexOf(name)].querySelector("select").focus({ preventScroll: true });
+      rows.querySelector('select[aria-label="Grau de ' + name + '"]').focus();
     };
     const roll = document.createElement("button");
     roll.className = "icon-button roll";
     roll.innerHTML = icon("d20");
-    const penalty = testPenalty(activeConditions(agent), attributeCodes[code], name);
+    const penalty = testPenalty(activeConditions(agent), attributeCodes[code], name) + protectionPenalty(agent, attributeCodes[code]);
     roll.title = "Rolar " + name + (penalty ? " (−" + penalty + "d20)" : "");
     if (penalty) roll.classList.add("penalized");
     roll.setAttribute("aria-label", roll.title);

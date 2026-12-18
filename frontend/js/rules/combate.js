@@ -48,7 +48,7 @@ function attackProfile(character, item, overload) {
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [count, faces] = formula.split("d").map(Number);
   const damageType = butt ? "Impacto" : item.damageType;
-  const damageAttribute = item.damageAttribute || (close || mode === "Arremesso" || item.strength
+  const damageAttribute = (item.damageAttribute !== "Automático" && item.damageAttribute) || (close || mode === "Arremesso" || item.strength
     ? (item.agile && attribute === "Agilidade" ? "Agilidade" : "Força") : "Nenhum");
   const damageParts = [];
   if (damageAttribute !== "Nenhum") damageParts.push([damageAttribute, character.attributes[damageAttribute]]);

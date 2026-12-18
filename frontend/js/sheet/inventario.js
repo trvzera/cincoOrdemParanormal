@@ -42,6 +42,7 @@ prestige.onkeydown = (event) => {
 
 function showInventory() {
   showInventoryLimits();
+  showCombat();
   const items = agent.inventory;
   const load = loadOf(items) + equippedLoad(agent);
   const { capacity, overloaded } = calculated;
@@ -57,7 +58,7 @@ function showInventory() {
   list.replaceChildren();
   if (!items.length) textNode(list, "li", "Nenhum item no inventário.").className = "hint";
   const groups = { light: "Proteções", heavy: "Proteções", shield: "Escudos" };
-  const sorted = items.map((item, index) => ({ item, index, group: groups[item.kind] || "Itens comuns" }));
+  const sorted = items.map((item, index) => ({ item, index, group: item.group || groups[item.kind] || "Itens comuns" }));
   sorted.sort((a, b) => compareNames(a.group, b.group) || compareNames(a.item.name, b.item.name));
   let previous;
   for (const { item, index, group } of sorted) {
@@ -68,82 +69,177 @@ function showInventory() {
       previous = group;
     }
     const row = textNode(list, "li", "");
+    row.dataset.index = index;
     const info = textNode(row, "button", "");
     info.className = "item-info";
-    info.setAttribute("aria-label", "Editar " + item.name);
+    info.setAttribute("aria-haspopup", "dialog");
+    info.title = "Editar " + item.name;
     info.onclick = () => editItem(index);
     textNode(info, "strong", item.name);
     textNode(info, "span", `Cat. ${categories[item.category]} · ${item.size} ${item.size === 1 ? "espaço" : "espaços"}`);
-    if (gear[item.kind]) {
-      const toggle = textNode(row, "button", item.equipped ? "Equipado" : "Equipar");
+    if (item.damage) textNode(info, "span", itemSummary(item));
+    if (item.notes) textNode(info, "span", item.notes);
+    if (gear[item.kind] || item.kind === "weapon") {
+      if (!proficient(agent, item)) textNode(info, "span", "Sem proficiência · −2d20").className = "warning";
+      const toggle = textNode(row, "button", item.equipped ? "Guardar" : "Equipar");
       toggle.className = "equip-item";
       toggle.setAttribute("aria-pressed", String(Boolean(item.equipped)));
-      toggle.setAttribute("aria-label", (item.equipped ? "Desequipar " : "Equipar ") + item.name);
-      toggle.onclick = () => updateItems(switchGear(items, index));
+      toggle.setAttribute("aria-label", (item.equipped ? "Guardar " : "Equipar ") + item.name);
+      toggle.onclick = () => updateItems(switchGear(items, index), index, ".equip-item");
     }
     const remove = textNode(row, "button", "");
     remove.className = "icon-button";
     remove.setAttribute("aria-label", "Remover " + item.name);
     remove.innerHTML = icon("trash-2");
-    remove.onclick = () => updateItems(items.filter((_, i) => i !== index));
+    remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
   }
 }
 
-function closeItemEditor() {
-  editingItem = -1;
-  itemForm.hidden = true;
-  document.querySelector("#add-item").hidden = false;
-  document.querySelector("#items").inert = false;
+const itemDialog = document.querySelector("#item-dialog");
+const itemFields = itemForm.elements;
+const itemOptions = document.querySelector("#item-options");
+const itemBudget = document.querySelector("#item-budget");
+const itemPreview = document.querySelector("#item-preview");
+const itemError = itemForm.querySelector(".save-error");
+const inventoryStatus = document.querySelector("#inventory-status");
+
+function itemSummary(item) {
+  const stats = [];
+  if (item.damage) stats.push((item.twoHands ? item.twoHandDamage : item.damage) + " " + item.damageType);
+  if (item.kind === "weapon") {
+    stats.push(item.threat + "/×" + item.multiplier, item.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
+    if (item.agile) stats.push("Ágil");
+    if (item.ammo) stats.push(item.ammo);
+  }
+  return stats.join(" · ");
 }
 
-async function updateItems(items) {
-  const target = itemForm.hidden ? document.querySelector("#inventory-status") : itemForm;
-  if (await changeStats(gearChanges(items), target)) closeItemEditor();
+const equipmentGroups = new Map();
+for (const model of [...equipmentModels.values()].sort((a,b) => compareNames(a.group,b.group) || compareNames(a.name,b.name))) {
+  if (!equipmentGroups.has(model.group)) {
+    const group = document.createElement("optgroup");
+    group.label = model.group;
+    equipmentGroups.set(model.group, group);
+    itemFields.kind.append(group);
+  }
+  equipmentGroups.get(model.group).append(new Option(model.name + " · " + categories[model.category], model.name));
+}
+
+function itemDraft() {
+  const value = itemFields.kind.value;
+  const model = equipmentModels.get(value);
+  const original = agent.inventory[editingItem];
+  const kind = model?.kind || value;
+  const same = original && (original.model || original.kind) === value;
+  const item = {
+    ...(same ? original : {}), ...(model || {}), kind,
+    name: itemFields.namedItem("item").value.trim(), notes: itemFields.notes.value.trim(),
+    size: itemFields.size.valueAsNumber, category: Number(itemFields.category.value),
+  };
+  if (model) item.model = value;
+  for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
+  if (item.kind === "weapon" || gear[item.kind]) item.equipped = Boolean(item.equipped);
+  return item;
+}
+
+function draftInventory(item) {
+  const items = [...agent.inventory];
+  const index = editingItem < 0 ? items.length : editingItem;
+  items[index] = item;
+  if (!item.equipped) return items;
+  items[index] = { ...item, equipped: false };
+  return switchGear(items, index);
+}
+
+function previewItem() {
+  const item = itemDraft();
+  const items = draftInventory(item);
+  const draft = { ...agent, ...gearChanges(items) };
+  const load = loadOf(items) + equippedLoad(draft);
+  const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
+  const rank = skillModifiers(agent, "Profissão").rank;
+  const { counts, limits } = inventoryLimits(draft, rank);
+  const i = item.category - 1;
+  const category = i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
+  const issue = inventoryIssue(agent, items, rank);
+  const loadWarning = load > 2 * capacity ? "Acima da carga máxima." : load > capacity ? "Sobrecarga · −5 na Defesa e em perícias de carga, −3 m de deslocamento." : "";
+  itemBudget.textContent = [category, Number.isFinite(load) && "Carga " + load + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
+  itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
+  const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
+    ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
+  itemPreview.textContent = [itemSummary(item), item.group, item.note, training].filter(Boolean).join(" · ");
+  itemError.hidden = true;
+}
+
+function loadItemFields(item) {
+  const value = itemFields.kind.value;
+  const model = equipmentModels.get(value) || gear[value];
+  itemFields.namedItem("item").value = item?.name ?? model?.name ?? "";
+  itemFields.size.value = item?.size ?? model?.size ?? 1;
+  itemFields.size.readOnly = Boolean(model);
+  itemFields.category.value = item?.category ?? model?.category ?? 0;
+  itemFields.category.disabled = Boolean(model && !freeMode());
+  itemOptions.replaceChildren();
+  function option(key, title) {
+    const label = textNode(itemOptions, "label", "");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.name = key;
+    box.checked = Boolean(item?.[key]);
+    label.append(box, title);
+  }
+  if (model?.kind === "weapon" || gear[value]) option("equipped", "Equipar agora");
+  if (model?.twoHandDamage) option("twoHands", "Usar com duas mãos · " + model.twoHandDamage);
+  if (model?.veteranGrip && (skillModifiers(agent,"Luta").rank >= 10 || freeMode())) option("oneHand", "Empunhar com uma mão · Veterano em Luta");
+  previewItem();
 }
 
 function editItem(index) {
   editingItem = index;
   const item = agent.inventory[index];
-  const fields = itemForm.elements;
-  fields.kind.value = item?.kind || "item";
-  fields.namedItem("item").value = item?.name || "";
-  fields.size.value = item?.size ?? 1;
-  fields.size.readOnly = Boolean(gear[item?.kind]);
-  fields.category.value = item?.category ?? 0;
+  itemFields.kind.value = item?.model || item?.kind || "item";
+  itemFields.notes.value = item?.notes || "";
+  loadItemFields(item);
+  document.querySelector("#item-heading").textContent = item ? "Editar item" : "Adicionar item";
   itemForm.querySelector(".primary-button").textContent = item ? "Salvar item" : "Adicionar item";
-  const error = itemForm.querySelector(".save-error");
-  if (error) error.hidden = true;
-  document.querySelector("#items").inert = true;
-  document.querySelector("#add-item").hidden = true;
-  itemForm.hidden = false;
-  itemForm.scrollIntoView({ block: "nearest" });
-  fields.kind.focus({ preventScroll: true });
+  itemDialog.showModal();
+  itemDialog.scrollTop = 0;
+  itemFields.kind.focus();
+}
+
+async function updateItems(items, index, selector = ".item-info") {
+  const target = itemDialog.open ? itemForm : inventoryStatus;
+  const issue = inventoryIssue(agent, items, skillModifiers(agent, "Profissão").rank);
+  if (issue && !freeMode()) {
+    const error = itemDialog.open ? itemError : inventoryStatus;
+    error.hidden = false;
+    error.textContent = issue + " Para ignorar os limites, desabilite as restrições nas configurações.";
+    error.classList.add("warning");
+    error.scrollIntoView({ block:"nearest" });
+    return;
+  }
+  inventoryStatus.replaceChildren();
+  if (!await changeStats(gearChanges(items), target)) {
+    target.querySelector(".save-error")?.scrollIntoView({block:"nearest"});
+    return;
+  }
+  if (itemDialog.open) itemDialog.close();
+  const rows = document.querySelectorAll("#items li[data-index]");
+  const row = [...rows].find(el => Number(el.dataset.index) === index);
+  (row?.querySelector(selector) || document.querySelector("#add-item")).focus();
 }
 
 document.querySelector("#add-item").onclick = () => editItem(-1);
-document.querySelector("#cancel-item").onclick = closeItemEditor;
-itemForm.elements.kind.onchange = () => {
-  const fields = itemForm.elements;
-  const type = gear[fields.kind.value];
-  const name = fields.namedItem("item");
-  if (!name.value.trim() || Object.values(gear).some((entry) => entry.name === name.value)) name.value = type?.name || "";
-  fields.size.value = type?.size ?? 1;
-  fields.size.readOnly = Boolean(type);
-  fields.category.value = type?.category ?? 0;
-};
-itemForm.onsubmit = (event) => {
+document.querySelector("#cancel-item").onclick = () => itemDialog.close();
+itemFields.kind.onchange = () => loadItemFields();
+itemForm.oninput = event => { if (event.target !== itemFields.kind) previewItem(); };
+itemForm.onsubmit = event => {
   event.preventDefault();
-  const fields = itemForm.elements;
-  const name = fields.namedItem("item").value.trim();
-  const kind = fields.kind.value;
-  const size = gear[kind]?.size ?? fields.size.valueAsNumber;
-  if (!name || !Number.isSafeInteger(size)) return;
-  const items = [...agent.inventory];
-  const item = { name, kind, size, category: Number(fields.category.value) };
-  if (editingItem === -1) items.push(item);
-  else {
-    item.equipped = items[editingItem].kind === kind && Boolean(items[editingItem].equipped);
-    items[editingItem] = item;
+  const item = itemDraft();
+  if (!item.name || !Number.isSafeInteger(item.size)) {
+    itemError.textContent = "Informe o nome e uma quantidade válida de espaços.";
+    itemError.hidden = false;
+    return;
   }
-  updateItems(items);
+  updateItems(draftInventory(item), editingItem < 0 ? agent.inventory.length : editingItem);
 };

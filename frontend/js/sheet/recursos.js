@@ -69,15 +69,18 @@ function showDefense() {
   const summary = document.querySelector("#equipment-summary");
   summary.replaceChildren();
   const type = agentClasses.find((entry) => entry.name === agent.className);
-  const equipped = agent.inventory.filter((item) => item.equipped).map((item) => item.name);
+  const equipped = agent.inventory.filter((item) => gear[item.kind] && item.equipped).map((item) => item.name);
   const resistance = agent.armor === "heavy" ? "Balístico, corte, impacto e perfuração 2." : "";
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
     ["Resistências", [resistance, active.has("Petrificado") && "Resistência a dano 10.", agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
-    ["Proficiências", [type.proficiencies, agent.proficiencies].filter(Boolean).join(" ")],
+    ["Proficiências", [type.proficiencies, ...[...proficiencyBoxes].filter(box => agent.extraProficiencies?.includes(box.value)).map(box => box.parentElement.textContent + "."), agent.proficiencies].filter(Boolean).join(" ")],
   ]) {
     textNode(summary, "h3", name);
     textNode(summary, "p", value);
+  }
+  if (protectionPenalty(agent, "Força")) {
+    textNode(summary, "p", "Proteção sem proficiência · −2d20 nos testes de Força e Agilidade.").className = "warning";
   }
   if (!fortitude.rank) {
     textNode(summary, "p", "Bloquear exige treinamento em Fortitude.").className = "hint";
@@ -156,11 +159,14 @@ nexSelect.onchange = async () => {
 };
 document.querySelector("#equip").onclick = () => {
   setColumn(2);
-  selectSection(2);
+  selectSection(3);
   document.querySelector(".detail-column").scrollTop = 0;
   document.querySelector("#inventory h2").focus({ preventScroll: true });
 };
+document.querySelector("#combat-inventory").onclick = () => document.querySelector("#equip").click();
+const proficiencyBoxes = armorForm.querySelectorAll("input[type=checkbox]");
 document.querySelector("#edit-equipment-notes").onclick = () => {
+  for (const box of proficiencyBoxes) box.checked = agent.extraProficiencies?.includes(box.value) || false;
   armorForm.elements.resistances.value = agent.resistances || "";
   armorForm.elements.proficiencies.value = agent.proficiencies || "";
   armorForm.closest("dialog").showModal();
@@ -168,11 +174,14 @@ document.querySelector("#edit-equipment-notes").onclick = () => {
 armorForm.onsubmit = (event) => {
   event.preventDefault();
   const changes = {
+    extraProficiencies: [...proficiencyBoxes].filter(box => box.checked).map(box => box.value),
     resistances: armorForm.elements.resistances.value.trim(),
     proficiencies: armorForm.elements.proficiencies.value.trim(),
   };
   if (saveChanges(changes)) {
     showDefense();
+    renderSkills();
+    showInventory();
     armorForm.closest("dialog").close();
   }
 };

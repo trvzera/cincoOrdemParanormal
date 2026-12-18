@@ -39,6 +39,14 @@ function saveChanges(changes, message = "") {
       showResources();
       showDefense();
     }
+    if (calculated && changes.addedAbilities) {
+      const stats = localSheetStats({ ...agent, ...capacityOptions(agent), origin: agent.homebrew ? "" : agent.origin,
+        load: loadOf(agent.inventory), unrestricted: true });
+      for (const key of ["capacity", "defense", "speed", "overloaded"]) calculated[key] = stats[key];
+      showDefense();
+      renderSkills();
+      showInventory();
+    }
     sheetError.hidden = true;
     statusLine.textContent = message;
     return true;
@@ -68,6 +76,7 @@ function updateTraining() {
   renderSkills();
   showPowerChoices();
   showInventoryLimits();
+  if (calculated) showCombat();
   renderLearnedAbilities();
   showDefense();
 }
@@ -80,6 +89,7 @@ function refreshStats() {
   showResources();
   showDefense();
   showInventory();
+  renderSkills();
   document.querySelector("#add-item").disabled = false;
   document.querySelector("#edit-nex").disabled = false;
   document.querySelector("#equip").disabled = false;
@@ -100,7 +110,7 @@ async function changeStats(changes, form) {
   try {
     const draft = { ...agent, ...changes };
     const load = loadOf(draft.inventory);
-    const capacity = draft.attributes.Força * 5 || 2;
+    const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
     // Ao reativar as regras, permita reduzir o excesso em várias etapas.
     const excess = load + equippedLoad(draft) - 2 * capacity;
     const previousExcess = calculated ? loadOf(agent.inventory) + equippedLoad(agent) - 2 * calculated.capacity : 0;

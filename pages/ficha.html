@@ -27,9 +27,12 @@
     <script src="../frontend/js/rules/pericias.js" defer></script>
     <script src="../frontend/js/rules/treinamento.js" defer></script>
     <script src="../frontend/js/rules/inventario.js" defer></script>
+    <script src="../frontend/js/rules/equipamentos.js" defer></script>
+    <script src="../frontend/js/rules/combate.js" defer></script>
     <script src="../frontend/js/rules/condicoes.js" defer></script>
     <script src="../frontend/js/sheet/condicoes.js" defer></script>
     <script src="../frontend/js/sheet/inventario.js" defer></script>
+    <script src="../frontend/js/sheet/combate.js" defer></script>
     <script src="../frontend/js/sheet/sons.js" defer></script>
     <script src="../frontend/js/sheet/rolagens.js" defer></script>
     <script src="../frontend/js/sheet/recursos.js" defer></script>
@@ -92,6 +95,7 @@
           <section class="column skill-column" id="training" aria-labelledby="skills-heading">
             <div class="section-title">
               <div><h2 id="skills-heading">Perícias</h2><small id="training-status" role="status"></small></div>
+              <button type="button" id="skill-order" class="secondary-button" aria-pressed="false">Por grau</button>
               <button id="finish-setup" type="button" class="secondary-button" hidden>Concluir escolhas</button>
             </div>
             <div class="skill-header skill-grid" aria-hidden="true"><span>Perícia</span><span>Atr.</span><span>Grau</span><span>Extra</span><span>d20</span></div>
@@ -102,12 +106,18 @@
           </section>
           <section class="column detail-column" aria-label="Detalhes do agente">
             <nav id="record-tabs" class="segments" aria-label="Seções da ficha">
-              <button aria-pressed="true">Habilidades</button>
+              <button aria-pressed="true">Combate</button>
+              <button aria-pressed="false">Habilidades</button>
               <button aria-pressed="false">Rituais</button>
               <button aria-pressed="false">Inventário</button>
               <button aria-pressed="false">Perfil</button>
             </nav>
             <div id="record-panels">
+              <section id="combat" aria-label="Combate" hidden>
+                <div class="section-title catalog-heading"><h2>Combate</h2><button class="secondary-button" id="combat-inventory">Equipar armas</button></div>
+                <div id="combat-weapons"></div>
+                <div id="combat-items"></div>
+              </section>
               <section id="abilities" aria-label="Habilidades" hidden>
                 <div class="section-title catalog-heading"><h2>Habilidades</h2><button type="button" id="add-ability" class="secondary-button"><i data-icon="plus"></i>Adicionar habilidade</button></div>
                 <div id="powers"></div>
@@ -147,21 +157,6 @@
                   <p id="load-note" role="status"></p>
                 </div>
                 <div id="inventory-status" role="status"></div>
-                <form id="item-editor" hidden>
-                  <label class="field">Tipo<select name="kind">
-                    <option value="item">Item comum</option><option value="light">Proteção leve · +5 Defesa</option>
-                    <option value="heavy">Proteção pesada · +10 Defesa</option><option value="shield">Escudo · +2 Defesa</option>
-                  </select></label>
-                  <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
-                  <div class="item-fields">
-                    <label class="field">Categoria<select name="category">
-                      <option value="0">0</option><option value="1">I</option><option value="2">II</option>
-                      <option value="3">III</option><option value="4">IV</option>
-                    </select></label>
-                    <label class="field">Espaços<input name="size" type="number" min="0" step="1" value="1" required></label>
-                  </div>
-                  <div class="item-fields"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
-                </form>
                 <ul id="items"></ul>
               </section>
               <section id="profile" aria-label="Perfil" hidden>
@@ -180,6 +175,35 @@
       </div>
     </main>
     <div id="effect-tip" role="tooltip" hidden></div>
+    <dialog id="item-dialog" aria-labelledby="item-heading">
+      <form id="item-editor">
+        <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>
+          <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+        </header>
+        <label class="field">Equipamento<select name="kind">
+          <option value="item">Item personalizado</option>
+          <optgroup label="Proteções">
+            <option value="light">Proteção leve · +5 Defesa</option>
+            <option value="heavy">Proteção pesada · +10 Defesa</option>
+            <option value="shield">Escudo · +2 Defesa</option>
+          </optgroup>
+        </select></label>
+        <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
+        <div class="item-fields">
+          <label class="field">Categoria<select name="category">
+            <option value="0">0</option><option value="1">I</option><option value="2">II</option>
+            <option value="3">III</option><option value="4">IV</option>
+          </select></label>
+          <label class="field">Espaços<input name="size" type="number" min="0" step="1" value="1" required></label>
+        </div>
+        <p id="item-preview"></p>
+        <div id="item-options"></div>
+        <label class="field">Anotações<textarea name="notes" rows="2" maxlength="1000" placeholder="Efeitos ou usos especiais"></textarea></label>
+        <p id="item-budget" role="status"></p>
+        <p class="save-error" role="alert" hidden></p>
+        <div class="modal-actions"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
+      </form>
+    </dialog>
     <dialog id="condition-dialog" aria-labelledby="effect-title">
       <div class="modal-heading"><h2 id="effect-title">Efeitos ativos</h2><button class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
       <p class="hint">Marque as condições recebidas. As condições derivadas entram e saem automaticamente. Dano por rodada e ações da cena ficam a cargo da mesa.</p>
@@ -199,8 +223,15 @@
       <form id="equipment-editor">
         <div class="modal-heading"><h2 id="armor-heading">Resistências e proficiências</h2><button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
         <label class="field">Outras resistências<textarea name="resistances" rows="2" placeholder="Tipo de dano e resistência"></textarea></label>
-        <label class="field">Proficiências adicionais<textarea name="proficiencies" rows="2"></textarea></label>
-        <p class="hint">Equipe a proteção e o escudo no inventário. Se faltar proficiência, aplique manualmente a penalidade de dois dados nos testes de Força e Agilidade.</p>
+        <fieldset id="weapon-training">
+          <legend>Proficiências adicionais</legend>
+          <label><input type="checkbox" value="táticas">Armas táticas</label>
+          <label><input type="checkbox" value="pesadas">Armas pesadas</label>
+          <label><input type="checkbox" value="light">Proteções leves</label>
+          <label><input type="checkbox" value="heavy">Proteções pesadas e escudos</label>
+        </fieldset>
+        <label class="field">Outras proficiências (anotação)<textarea name="proficiencies" rows="2"></textarea></label>
+        <p class="hint">A ficha já considera a classe e os poderes. Marque acima apenas proficiências extras. A penalidade por falta de proficiência é automática.</p>
         <div class="modal-actions"><button class="primary-button">Salvar alterações</button></div>
       </form>
     </dialog>
