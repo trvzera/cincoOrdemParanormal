@@ -9,34 +9,49 @@ const automaticNotes = {
   Enlouquecendo: "Com 0 SAN, marque cada início de turno. Três marcas na mesma cena indicam insanidade.",
 };
 
+let activeBadge;
+let hideTimer;
 function hideEffectTip() {
+  clearTimeout(hideTimer);
   effectTip.hidden = true;
+  activeBadge = null;
 }
 
-function showEffectTip(badge, name) {
+function leaveEffectTip() {
+  // Permite atravessar o espaço entre o efeito e a explicação com o ponteiro.
+  hideTimer = setTimeout(() => {
+    if (!activeBadge?.matches(":focus-visible, :hover") && !effectTip.matches(":hover")) hideEffectTip();
+  }, 200);
+}
+
+function positionEffectTip() {
+  if (!activeBadge) return;
+  const rect = activeBadge.getBoundingClientRect();
+  const area = activeBadge.closest(".column").getBoundingClientRect();
+  if (rect.bottom < Math.max(0, area.top) || rect.top > Math.min(innerHeight, area.bottom)) return hideEffectTip();
+  const above = rect.top - effectTip.offsetHeight - 8;
+  const top = above >= 8 ? above : Math.min(rect.bottom + 8, innerHeight - effectTip.offsetHeight - 8);
+  effectTip.style.left = Math.max(10, Math.min(innerWidth - effectTip.offsetWidth - 10, rect.left)) + "px";
+  effectTip.style.top = Math.max(8, top) + "px";
+}
+
+function showEffectTip(badge, name, lines) {
+  clearTimeout(hideTimer);
+  activeBadge = badge;
   effectTip.replaceChildren();
   textNode(effectTip, "strong", name);
-  textNode(effectTip, "span", conditions[name]?.[0] || automaticNotes[name]);
-  for (const derived of conditions[name]?.slice(1) || []) {
-    textNode(effectTip, "span", derived + " · " + conditions[derived][0]);
-  }
+  for (const line of lines) textNode(effectTip, "span", line);
   effectTip.hidden = false;
-  const rect = badge.getBoundingClientRect();
-  const top = rect.top - effectTip.offsetHeight - 8;
-  effectTip.style.left = Math.max(10, Math.min(innerWidth - effectTip.offsetWidth - 10, rect.left)) + "px";
-  effectTip.style.top = (top >= 8 ? top : rect.bottom + 8) + "px";
+  positionEffectTip();
 }
 
-window.addEventListener("scroll", () => {
-  if (effectTip.hidden) return;
-  const hovered = document.querySelector(".effect-badge:hover");
-  if (hovered) showEffectTip(hovered, hovered.textContent);
-  else hideEffectTip();
-}, true);
-window.addEventListener("resize", hideEffectTip);
+effectTip.onmouseenter = () => clearTimeout(hideTimer);
+effectTip.onmouseleave = leaveEffectTip;
+window.addEventListener("scroll", positionEffectTip, true);
+window.addEventListener("resize", positionEffectTip);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideEffectTip(); });
 document.addEventListener("pointerdown", (event) => {
-  if (!event.target.closest(".effect-badge")) hideEffectTip();
+  if (!event.target.closest(".effect-badge, #effect-tip")) hideEffectTip();
 });
 
 function showConditions() {
@@ -49,13 +64,28 @@ function showConditions() {
     const chip = textNode(list, "span", "");
     const badge = textNode(chip, "button", name);
     badge.className = "effect-badge";
-    badge.setAttribute("aria-describedby", "effect-tip");
-    badge.onmouseenter = badge.onfocus = badge.onclick = () => showEffectTip(badge, name);
-    badge.onmouseleave = badge.onblur = hideEffectTip;
+    const lines = [conditions[name]?.[0] || automaticNotes[name]];
+    for (const derived of conditions[name]?.slice(1) || []) lines.push(derived + " · " + conditions[derived][0]);
+    // A descrição deve existir antes do foco, inclusive no primeiro acesso por teclado.
+    const description = textNode(chip, "span", lines.join(" "));
+    description.hidden = true;
+    description.id = "effect-description-" + list.children.length;
+    badge.setAttribute("aria-describedby", description.id);
+    badge.onmouseenter = badge.onclick = () => showEffectTip(badge, name, lines);
+    badge.onfocus = () => {
+      badge.scrollIntoView({ block: "nearest", inline: "nearest" });
+      showEffectTip(badge, name, lines);
+    };
+    badge.onmouseleave = leaveEffectTip;
+    badge.onblur = () => { if (activeBadge === badge) hideEffectTip(); };
     if (own) {
       const remove = textNode(chip, "button", "×");
       remove.setAttribute("aria-label", "Remover " + name);
-      remove.onclick = () => setConditions(agent.conditions.filter((item) => item !== name));
+      remove.onclick = () => {
+        if (setConditions(agent.conditions.filter((item) => item !== name))) {
+          (list.querySelector(".effect-badge") || document.querySelector("#manage-effects")).focus();
+        }
+      };
     }
   }
   const note = document.querySelector("#effect-note");
@@ -133,6 +163,7 @@ function showRounds() {
           showResources();
           showDefense();
           renderSkills();
+          document.querySelector('[data-resource="' + key + '"] input').focus();
         }
       };
     }

@@ -290,7 +290,7 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 #effect-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #effect-list:not(:empty) { margin-block: 10px; }
 #effect-list > * { background: var(--control); border-radius: 20px; font-size: .8rem; display: inline-flex; align-items: center; }
-#effect-list > span:has(:only-child), #effect-note, .roll.penalized { color: #ffc088; }
+#effect-list > span:not(:has(button ~ button)), #effect-note, .roll.penalized { color: #ffc088; }
 #condition-options label { display: flex; align-items: start; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
 #condition-options input { appearance: auto; width: 18px; height: 18px; flex: none; margin-top: 2px; }
 #condition-options small { margin-top: 3px; display: block; line-height: 1.45; color: var(--secondary); }
@@ -314,8 +314,8 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 #condition-options label:focus-within { outline: 2px solid var(--primary); }
 #effect-list button { padding: 9px 10px; border-radius: 18px; }
 #effect-list button:hover { background: #ffffff14; }
-#effect-list button + button { font-size: 1rem; padding: 5px 11px; }
-#effect-tip { position: fixed; z-index: 9; width: min(305px, 100% - 20px); border: 1px solid #ffffff26; background: #2d2d31; border-radius: 14px; box-shadow: 0 10px 30px #0007; padding: 12px 14px; pointer-events: none; font-size: .875rem; line-height: 1.4; }
+#effect-list button ~ button { font-size: 1rem; padding: 5px 11px; }
+#effect-tip { position: fixed; z-index: 9; width: min(305px, 100% - 20px); border: 1px solid #ffffff26; background: #2d2d31; border-radius: 14px; box-shadow: 0 10px 30px #0007; padding: 12px 14px; font-size: .875rem; line-height: 1.4; }
 #effect-tip span { display: block; color: #e4e4e8; margin-top: 4px; }
 @media (max-width: 900px) { #condition-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 610px) {
@@ -350,3 +350,61 @@ body:has(#progress-toast:not([hidden])) #resume-progress { display: none; }
 .grade-options { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)); max-height: 40dvh; overflow: auto; }
 .grade-options label { background: var(--control); display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; font-size: .88rem; }
 .grade-options input { appearance: auto; width: 18px; height: 18px; }
+
+/* Em pouca altura o cabeçalho pode sair da tela sem esmagar as colunas. */
+body:has(.record) { grid-template-columns: minmax(0, 1fr); }
+.sheet.record { min-height: 0; container-type: inline-size; }
+.record-title { flex: none; }
+#agent-sheet { min-height: max(260px, 17rem); }
+#mobile-columns { flex: none; }
+@media (max-width: 1090px) {
+  .sheet-grid { height: auto; flex: 1; }
+}
+@media (max-height: 480px) and (max-width: 1090px) {
+  body:has(.record) { height: auto; display: block; }
+  #agent-sheet, .sheet-grid, .column { height: auto; display: block; }
+  .sheet-grid .column, #training { overflow: visible; }
+  #training.active-column { display: block; }
+  #skill-scroll { overflow: visible; scroll-padding: 0; }
+  .skill-header { position: sticky; top: 0; z-index: 1; background: var(--canvas); }
+  .skill-row > * { scroll-margin-top: 3rem; }
+}
+#training, .overview-column { container-type: inline-size; }
+.skill-row :is(select,input), #prestige { border: 1px solid var(--input-line); }
+.skill-row input, .skill-row select { min-height: 1.5em; }
+.resource input { height: 1.2em; }
+.resource label { min-width: 0; text-align: center; }
+#progress-toast, #roll-toast, #effect-tip { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 42px); overflow-y: auto; }
+#roll-toast, #progress-toast { overflow-wrap: anywhere; }
+@container (width < 17rem) {
+  .record-title { display: grid; grid-template-columns: 1fr auto; }
+  .record-title > div { grid-column: 1 / -1; grid-row: 2; }
+  .record-title h1 { font-size: 1.25rem; }
+  .metrics { grid-template-columns: 1fr; }
+  .metrics > * { display: flex; align-items: center; justify-content: space-between; padding-inline: 10px; }
+  .metrics b { margin: 0; }
+  .metrics .icon-button { justify-self: end; width: 44px; height: 44px; }
+  #resources .resource { grid-template-columns: repeat(4, 1fr); }
+  .resource label { grid-area: 1 / 1 / 2 / -1; padding: 6px 0; }
+  .resource button { min-height: 44px; }
+  .skill-grid { grid-template-columns: 1fr 1.15fr 1.25fr 44px; gap: 5px; padding: 6px 0; }
+  .skill-grid > :first-child { grid-column: 1 / -1; }
+  .skill-name { min-height: 36px; }
+  .section-title { flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  .skill-row :is(input,select) { font-size: max(1rem, 16px); min-height: 40px; }
+  .skill-row { min-height: 48px; }
+}
+@media (max-height: 540px) {
+  #training-editor .modal-actions { position: static; }
+  #training-editor .modal-actions::after { display: none; }
+  #optional-skills { max-height: none; }
+  #condition-options { overflow: visible; flex: none; }
+}
+@media (forced-colors: active) {
+  .resource, .resource button, .metrics > * { border: 1px solid ButtonText; }
+  .settings-option input { appearance: auto; }
+  .settings-option input::before { display: none; }
+  .nex-control:focus-within { outline: 2px dashed Highlight; }
+}

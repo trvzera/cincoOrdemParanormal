@@ -38,3 +38,8 @@
   .prestige strong { font-size: .875rem; }
   #items li { gap: 6px; }
 }
+@container (width < 17rem) {
+  .prestige, .item-fields { grid-template-columns: minmax(0, 1fr); }
+  #item-limits { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #items li { flex-wrap: wrap; }
+}
