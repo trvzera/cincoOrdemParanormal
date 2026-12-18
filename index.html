@@ -6,9 +6,11 @@
     <meta name="theme-color" content="#101011">
     <meta name="description" content="Biblioteca de fichas de RPG da CINCO.">
     <title>CINCO — Minhas fichas</title>
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/icons.js" defer></script>
-    <script src="js/script.js" defer></script>
+    <link rel="stylesheet" href="frontend/css/style.css">
+    <script src="frontend/js/shared/icons.js" defer></script>
+    <script src="frontend/js/shared/agents.js" defer></script>
+    <script src="frontend/js/shared/ui.js" defer></script>
+    <script src="frontend/js/library/library.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -49,9 +51,9 @@
             <input id="search" type="search" placeholder="Buscar ficha" aria-label="Buscar ficha" autocomplete="off" aria-keyshortcuts="Meta+k Control+k">
             <kbd aria-hidden="true">⌘ K</kbd>
           </label>
-          <button class="primary-button" id="new-agent" aria-haspopup="dialog" aria-label="Nova ficha">
+          <a class="primary-button" id="new-agent" href="pages/nova-ficha.html" aria-label="Nova ficha">
             <i data-icon="plus"></i><span>Nova ficha</span>
-          </button>
+          </a>
           <div class="segments classes" role="group" aria-label="Filtrar por classe">
             <button data-filter="Todas" aria-pressed="true">Todas</button>
             <button data-filter="Combatente" aria-pressed="false">Combatentes</button>
@@ -105,29 +107,6 @@
       <button id="copy-summary"><i data-icon="copy"></i>Copiar resumo</button>
       <button id="download-agent"><i data-icon="download"></i>Baixar ficha em JSON</button>
       <p id="share-note" role="status"></p>
-    </dialog>
-    <dialog id="agent-modal" aria-labelledby="modal-title">
-      <header class="modal-heading">
-        <h2 id="modal-title">Nova ficha</h2>
-        <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
-      </header>
-      <form id="agent-form">
-        <label>Nome do personagem<input name="name" required maxlength="40" placeholder="Nome do agente" autofocus></label>
-        <div class="form-row">
-          <label>Classe<select name="class"><option>Combatente</option><option>Especialista</option><option>Ocultista</option></select></label>
-          <label>NEX (%)<input name="nex" type="number" min="0" max="99" step="5" value="5" inputmode="numeric" required></label>
-        </div>
-        <label>Origem (opcional)<input name="origin" maxlength="60" placeholder="Ex.: Investigador"></label>
-        <label class="photo-field">Retrato (opcional)
-          <input type="file" name="photo" accept="image/*" class="sr-only">
-          <span class="picker"><i data-icon="image-plus"></i><span id="file-label">Escolher imagem</span></span>
-        </label>
-        <p id="form-error" role="alert" hidden></p>
-        <div class="modal-actions">
-          <button type="button" class="secondary-button" data-close>Cancelar</button>
-          <button type="submit" class="primary-button">Criar ficha</button>
-        </div>
-      </form>
     </dialog>
     <dialog id="mobile-menu" aria-labelledby="menu-title">
       <header class="modal-heading">

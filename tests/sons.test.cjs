@@ -1,0 +1,79 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+
+const code = readFileSync(require.resolve("../frontend/js/sheet/sons.js"), "utf8");
+
+function setup() {
+  const timers = new Set();
+  const played = [];
+  let ready;
+  class Audio {
+    constructor(src) { this.name = src.split("/").pop(); }
+    play() {
+      this.paused = false;
+      played.push(this);
+      return ready;
+    }
+    pause() { this.paused = true; }
+  }
+  const play = runInNewContext(code + "\nplayRollSounds", {
+    Audio, Math: { random: () => 0, floor: Math.floor },
+    window: { addEventListener() {} },
+    setTimeout(fn, delay) {
+      assert.equal(delay, 120);
+      timers.add(fn);
+      return fn;
+    },
+    clearTimeout(fn) { timers.delete(fn); },
+  });
+  return {
+    play, played, timers,
+    loading(promise) { ready = promise; },
+    tick() {
+      for (const fn of timers) fn();
+      timers.clear();
+    },
+  };
+}
+
+test("dados, críticos e falhas alternam mesmo quando o sorteio sempre dá o mesmo número", async () => {
+  const bank = setup();
+  for (const face of [20, 1, 12, 20, 1]) {
+    await bank.play(face);
+    bank.tick();
+  }
+  assert.deepEqual(bank.played.map((audio) => audio.name), [
+    "dados-1.mp3", "critico-1.mp3", "dados-2.mp3", "falha-1.mp3", "dados-1.mp3",
+    "dados-2.mp3", "critico-2.mp3", "dados-1.mp3", "falha-2.mp3",
+  ]);
+});
+
+test("rolar de novo pausa os dois sons e cancela o próximo efeito pendente", async () => {
+  const bank = setup();
+  await bank.play(20);
+  bank.tick();
+  await bank.play(1);
+  assert.ok(bank.played[0].paused && bank.played[1].paused);
+  assert.equal(bank.timers.size, 1);
+  await bank.play(10);
+  assert.equal(bank.timers.size, 0);
+  bank.tick();
+  assert.equal(bank.played.length, 4);
+  assert.equal(bank.played.at(-1).paused, false);
+});
+
+test("um play atrasado não dispara o resultado de uma rolagem já cancelada", async () => {
+  const bank = setup();
+  let finish;
+  bank.loading(new Promise((resolve) => { finish = resolve; }));
+  const previous = bank.play(20);
+  bank.loading(undefined);
+  await bank.play(12);
+  finish();
+  await previous;
+  bank.tick();
+  assert.equal(bank.played.length, 2);
+  assert.ok(bank.played[0].paused);
+});

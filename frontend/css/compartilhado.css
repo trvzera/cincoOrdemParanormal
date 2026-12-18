@@ -1,0 +1,121 @@
+.sheet-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: calc(14px + var(--safe-top)) max(var(--gutter), var(--safe-right)) 14px max(var(--gutter), var(--safe-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+}
+.sheet-bar > span { padding-left: 20px; border-left: 1px solid var(--selected); color: var(--secondary); }
+.exit, #back, #reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--secondary);
+  font-size: .9375rem;
+  font-weight: 500;
+}
+.exit { margin-left: auto; }
+.exit:hover, #back:hover, #reset:hover { color: var(--primary); }
+.sheet {
+  max-width: 1040px;
+  margin: clamp(32px, 5vh, 64px) auto 0;
+  padding: 0 max(24px, var(--safe-right)) calc(40px + var(--safe-bottom)) max(24px, var(--safe-left));
+}
+.sheet h1 { font-size: clamp(2rem, 4vw, 2.625rem); outline: 0; }
+.lead { color: var(--secondary); margin: 12px auto 32px; max-width: 570px; line-height: 1.5; text-wrap: balance; }
+summary::-webkit-details-marker { display: none; }
+details[open] > :not(summary) { animation: appear .26s var(--ease); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      transition: height .3s var(--ease), content-visibility .3s allow-discrete;
+    }
+    details[open]::details-content { height: auto; }
+  }
+}
+.field { display: grid; gap: 8px; min-width: 0; font-size: .9375rem; font-weight: 500; text-align: left; }
+.field :is(input,textarea,select) { padding: 12px 14px; width: 100%; min-width: 0; background: var(--surface); color: var(--primary); border-radius: var(--radius); border: 1px solid var(--line); font: 400 1rem/1.4 var(--sans); resize: vertical; }
+@media (max-width: 760px) {
+  .sheet-bar { padding-block: calc(8px + var(--safe-top)) 8px; }
+  .sheet-bar > span { display: none; }
+  .sheet { margin-top: 24px; padding-inline: max(16px,var(--safe-left)) max(16px,var(--safe-right)); }
+  .lead { margin: 8px auto 24px; font-size: .9375rem; }
+}
+.diagram {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 560px, max(400px, 56dvh));
+  aspect-ratio: 1848 / 1628;
+  margin: auto;
+  background: #111 url(../assets/atributos.png) center/100% 100% no-repeat;
+  border-radius: 18px;
+  isolation: isolate;
+}
+.diagram::after { content: ""; position: absolute; inset: 0 0 auto auto; width: 6%; height: 7%; background: #111; border-top-right-radius: inherit; }
+.diagram [data-stat] { position: absolute; width: 0; height: 0; }
+.diagram [data-stat="Agilidade"] { left: 52.1%; top: 15.2%; }
+.diagram [data-stat="Força"] { left: 25.3%; top: 36.3%; }
+.diagram [data-stat="Intelecto"] { left: 79.35%; top: 36.3%; }
+.diagram [data-stat="Presença"] { left: 34%; top: 73%; }
+.diagram [data-stat="Vigor"] { left: 69.3%; top: 73%; }
+.stat-toggle {
+  position: absolute;
+  width: 23cqw;
+  height: 23cqw;
+  left: -11.5cqw;
+  top: -6.25cqw;
+  border-radius: 50%;
+  color: #faf9f7;
+}
+.stat-value {
+  position: absolute;
+  inset: 2.25cqw auto auto 7.5cqw;
+  background: #111;
+  display: grid;
+  place-items: center;
+  width: 8cqw;
+  height: 8cqw;
+  border-radius: 28%;
+  font: 500 7cqw/1 var(--sans);
+  text-shadow: 0 0 6px #ffead833;
+}
+
+.stat-toggle:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.stat-toggle:active { transform: none; }
+[data-stat]:has(.stat-toggle[aria-expanded=true]) { z-index: 1; }
+.score-actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: clamp(116px, 27cqw, 146px);
+  min-height: 48px;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  background: #1d1d20;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px #ffffff52, 0 6px 18px #0008;
+  padding: 2px;
+}
+.stat-toggle[aria-expanded=true] .stat-value {
+  z-index: 2;
+  color: white;
+  font-size: clamp(1.25rem, 5cqw, 1.75rem);
+  background: transparent;
+  pointer-events: none;
+}
+.score-actions .icon-button { color: var(--primary); background: #39393c; }
+.score-actions button:disabled { cursor: default; opacity: .45; }
+.score-actions button:focus-visible { outline-offset: -3px; }
+@container (width < 370px) {
+  .stat-toggle[aria-expanded=true] .stat-value, .score-actions { margin-top: -6px; }
+}
+@container (width < 292px) {
+  .diagram [data-stat="Intelecto"] .score-actions { margin-left: -4px; }
+}

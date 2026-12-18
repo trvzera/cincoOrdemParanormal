@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101011">
+    <meta name="cinco-api" content="{{ url_for('calcular') }}">
+    <title>Ficha — CINCO</title>
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="../frontend/css/compartilhado.css">
+    <link rel="stylesheet" href="../frontend/css/ficha.css">
+    <link rel="stylesheet" href="../frontend/css/inventario.css">
+    <link rel="stylesheet" href="../frontend/css/catalogos.css">
+    <script src="../frontend/js/shared/icons.js" defer></script>
+    <script src="../frontend/js/shared/agents.js" defer></script>
+    <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/shared/atributos.js" defer></script>
+    <script src="../frontend/js/rules/regras-criacao.js" defer></script>
+    <script src="../frontend/js/rules/calculos.js" defer></script>
+    <script src="../frontend/js/rules/habilidades.js" defer></script>
+    <script src="../frontend/js/rules/rituais.js" defer></script>
+    <script src="../frontend/js/rules/descricoes.js" defer></script>
+    <script src="../frontend/js/rules/requisitos.js" defer></script>
+    <script src="../frontend/js/rules/progressao.js" defer></script>
+    <script src="../frontend/js/rules/pericias.js" defer></script>
+    <script src="../frontend/js/rules/treinamento.js" defer></script>
+    <script src="../frontend/js/rules/inventario.js" defer></script>
+    <script src="../frontend/js/sheet/inventario.js" defer></script>
+    <script src="../frontend/js/sheet/sons.js" defer></script>
+    <script src="../frontend/js/sheet/rolagens.js" defer></script>
+    <script src="../frontend/js/sheet/recursos.js" defer></script>
+    <script src="../frontend/js/sheet/treinamento.js" defer></script>
+    <script src="../frontend/js/sheet/catalogos.js" defer></script>
+    <script src="../frontend/js/sheet/preferencias.js" defer></script>
+    <script src="../frontend/js/sheet/ficha.js" defer></script>
+  </head>
+  <body>
+    <header class="sheet-bar">
+      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
+      <span>Ficha do agente</span>
+      <a class="exit" href="../index.html"><i data-icon="arrow-left"></i>Minhas fichas</a>
+    </header>
+    <main class="sheet record">
+      <header class="record-title">
+        <button type="button" id="portrait" hidden aria-label="Adicionar retrato"></button>
+        <input type="file" id="portrait-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+        <div><h1>Ficha não encontrada</h1><p class="lead">Confira se você abriu a biblioteca no mesmo navegador e endereço.</p></div>
+        <button type="button" id="open-settings" class="icon-button" hidden aria-label="Configurações da ficha" title="Configurações da ficha" aria-haspopup="dialog"><i data-icon="settings"></i></button>
+      </header>
+      <p id="record-error" role="alert" hidden></p>
+      <div id="agent-sheet" hidden>
+        <nav id="mobile-columns" class="segments" aria-label="Áreas da ficha">
+          <button aria-pressed="true">Agente</button>
+          <button aria-pressed="false">Perícias</button>
+          <button aria-pressed="false">Detalhes</button>
+        </nav>
+        <div class="sheet-grid">
+          <section class="column overview-column" aria-labelledby="attributes-heading">
+            <div class="section-title">
+              <h2 id="attributes-heading">Atributos</h2>
+              <button id="edit-attributes" class="icon-button" aria-label="Editar atributos" title="Editar atributos"><i data-icon="pencil"></i></button>
+            </div>
+            <div id="record-attributes" class="diagram" role="group" aria-label="Rolar atributo"></div>
+            <div class="metrics">
+              <label class="nex-control"><span>NEX <i data-icon="chevron-down"></i></span><b id="nex" aria-hidden="true"></b><select id="edit-nex" aria-label="Alterar NEX"></select></label>
+              <div title="Você pode pagar o custo mínimo de uma habilidade mesmo se ele exceder o limite."><span>PE/turno</span><b id="pe-limit"></b></div>
+              <div><span>Deslocamento</span><b id="speed"></b></div>
+            </div>
+            <div id="nex-message"></div>
+            <section id="resources" aria-label="Recursos atuais"></section>
+            <div class="metrics defense">
+              <div><span>Defesa</span><b id="defense"></b></div>
+              <div title="Defesa mais o bônus total de Reflexos, incluindo o valor em Extra."><span>Esquiva</span><b id="dodge"></b></div>
+              <div title="Redução de dano pelo bônus total de Fortitude. Bloquear exige treinamento."><span>Bloqueio</span><b id="block">0</b></div>
+              <button id="equip" class="icon-button" title="Equipar proteção no inventário" aria-label="Abrir inventário para equipar proteção"><i data-icon="shield"></i></button>
+            </div>
+            <div id="equipment-summary"></div>
+            <button id="edit-equipment-notes" class="secondary-button"><i data-icon="pencil"></i>Resistências e proficiências</button>
+          </section>
+          <section class="column skill-column" id="training" aria-labelledby="skills-heading">
+            <div class="section-title">
+              <div><h2 id="skills-heading">Perícias</h2><small id="training-status" role="status"></small></div>
+              <button id="finish-setup" type="button" class="secondary-button" hidden>Concluir escolhas</button>
+            </div>
+            <div class="skill-header skill-grid" aria-hidden="true"><span>Perícia</span><span>Atr.</span><span>Grau</span><span>Extra</span><span>d20</span></div>
+            <div id="skill-scroll" role="region" aria-label="Lista de perícias" tabindex="0">
+              <p id="training-note" role="status" hidden></p>
+              <div id="skill-rows"></div>
+            </div>
+          </section>
+          <section class="column detail-column" aria-label="Detalhes do agente">
+            <nav id="record-tabs" class="segments" aria-label="Seções da ficha">
+              <button aria-pressed="true">Habilidades</button>
+              <button aria-pressed="false">Rituais</button>
+              <button aria-pressed="false">Inventário</button>
+              <button aria-pressed="false">Perfil</button>
+            </nav>
+            <div id="record-panels">
+              <section id="abilities" aria-label="Habilidades" hidden>
+                <div class="section-title catalog-heading"><h2>Habilidades</h2><button type="button" id="add-ability" class="secondary-button"><i data-icon="plus"></i>Adicionar habilidade</button></div>
+                <div id="powers"></div>
+                <details id="sheet-progression">
+                  <summary>Progressão da classe</summary>
+                  <p id="progression-gains"></p>
+                  <table aria-label="Ganhos por NEX">
+                    <thead><tr><th scope="col">NEX</th><th scope="col">Ganho</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </details>
+                <details id="training-power">
+                  <summary>Treinamento em Perícia<span id="power-count"></span></summary>
+                  <p>Cada escolha concede um grau a duas perícias diferentes. Marque os níveis em que adquiriu o poder e ajuste os graus em Perícias.</p>
+                  <div id="power-options" role="group" aria-label="NEX em que adquiriu Treinamento em Perícia"></div>
+                  <p id="power-note" role="status"></p>
+                </details>
+              </section>
+              <section id="rituals" aria-label="Rituais" hidden>
+                <div class="section-title catalog-heading"><h2>Rituais</h2><button type="button" id="add-ritual" class="secondary-button"><i data-icon="plus"></i>Adicionar ritual</button></div>
+                <div class="ritual-difficulty"><strong id="ritual-dt"></strong><small>10 + limite base de PE + Presença</small></div>
+                <div id="learned-rituals"></div>
+              </section>
+              <section id="inventory" aria-label="Inventário" hidden>
+                <div class="section-title"><h2 tabindex="-1">Inventário</h2><button type="button" id="add-item" class="secondary-button"><i data-icon="plus"></i>Adicionar</button></div>
+                <div id="inventory-metrics">
+                  <div class="prestige">
+                    <label>Prestígio (PP)<input type="number" min="0" step="1" id="prestige" aria-label="Pontos de prestígio"></label>
+                    <div><span>Patente</span><strong id="patent"></strong></div>
+                    <div><span>Limite de crédito</span><strong id="credit"></strong></div>
+                  </div>
+                  <h3>Itens por categoria</h3>
+                  <div id="item-limits" aria-label="Itens no inventário por limite" aria-live="polite"></div>
+                  <p id="quota-note"></p>
+                  <div class="load-heading"><h3>Carga</h3><strong id="load"></strong></div>
+                  <progress id="load-bar" aria-label="Carga em espaços"></progress>
+                  <p id="load-note" role="status"></p>
+                </div>
+                <div id="inventory-status" role="status"></div>
+                <form id="item-editor" hidden>
+                  <label class="field">Tipo<select name="kind">
+                    <option value="item">Item comum</option><option value="light">Proteção leve · +5 Defesa</option>
+                    <option value="heavy">Proteção pesada · +10 Defesa</option><option value="shield">Escudo · +2 Defesa</option>
+                  </select></label>
+                  <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
+                  <div class="item-fields">
+                    <label class="field">Categoria<select name="category">
+                      <option value="0">0</option><option value="1">I</option><option value="2">II</option>
+                      <option value="3">III</option><option value="4">IV</option>
+                    </select></label>
+                    <label class="field">Espaços<input name="size" type="number" min="0" step="1" value="1" required></label>
+                  </div>
+                  <div class="item-fields"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
+                </form>
+                <ul id="items"></ul>
+              </section>
+              <section id="profile" aria-label="Perfil" hidden>
+                <h2>Perfil</h2>
+                <form id="profile-editor">
+                  <label class="field">Descrição<textarea name="description" rows="3"></textarea></label>
+                  <label class="field">História<textarea name="history" rows="5"></textarea></label>
+                  <label class="field">Objetivo<textarea name="objective" rows="3"></textarea></label>
+                  <button class="secondary-button">Salvar perfil</button>
+                </form>
+              </section>
+            </div>
+            <p role="status" id="sheet-status"></p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <dialog id="attribute-dialog" aria-labelledby="edit-heading">
+      <form id="attribute-editor">
+        <h2 id="edit-heading">Editar atributos</h2>
+        <p class="hint" id="attribute-hint" role="status"></p>
+        <div id="attribute-inputs" class="diagram" role="group" aria-label="Ajustar atributos"></div>
+        <span class="sr-only" id="attribute-status" role="status"></span>
+        <div class="modal-actions"><button class="secondary-button" type="button" data-dismiss>Cancelar</button><button class="primary-button">Salvar atributos</button></div>
+      </form>
+    </dialog>
+    <dialog id="equipment-dialog" aria-labelledby="armor-heading">
+      <form id="equipment-editor">
+        <div class="modal-heading"><h2 id="armor-heading">Resistências e proficiências</h2><button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
+        <label class="field">Outras resistências<textarea name="resistances" rows="2" placeholder="Tipo de dano e resistência"></textarea></label>
+        <label class="field">Proficiências adicionais<textarea name="proficiencies" rows="2"></textarea></label>
+        <p class="hint">Equipe a proteção e o escudo no inventário. Se faltar proficiência, aplique manualmente a penalidade de dois dados nos testes de Força e Agilidade.</p>
+        <div class="modal-actions"><button class="primary-button">Salvar alterações</button></div>
+      </form>
+    </dialog>
+    <dialog id="skill-dialog" aria-labelledby="skill-heading">
+      <div class="modal-heading"><h2 id="skill-heading"></h2><button class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
+      <div id="skill-info"></div>
+      <div class="modal-actions"><button id="roll-skill" class="primary-button"><i data-icon="d20"></i>Rolar teste</button></div>
+    </dialog>
+    <div id="roll-feedback" aria-hidden="true"></div>
+    <aside id="roll-toast" role="status" aria-live="polite" aria-atomic="true" hidden></aside>
+    <dialog id="training-dialog" aria-labelledby="training-title">
+      <form id="training-editor">
+        <div class="modal-heading">
+          <h2 id="training-title">Escolhas iniciais</h2>
+          <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+        </div>
+        <h3>Perícias de classe</h3>
+        <p id="initial-granted" class="hint"></p>
+        <div id="class-options"></div>
+        <p id="skill-count" role="status"></p>
+        <div id="optional-skills" role="group" aria-label="Perícias livres"></div>
+        <fieldset id="initial-expertise" hidden>
+          <legend>Especialidades de Perito</legend>
+          <p class="hint">Escolha duas perícias treinadas, exceto Luta e Pontaria.</p>
+          <div class="select-fields"></div>
+        </fieldset>
+        <fieldset id="initial-rituals" hidden>
+          <legend>Rituais iniciais</legend>
+          <p class="hint">Escolha três rituais de 1º círculo.</p>
+          <div class="select-fields"></div>
+        </fieldset>
+        <p class="save-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-dismiss>Depois</button>
+          <button class="primary-button">Salvar escolhas</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="catalog-dialog" aria-labelledby="catalog-title">
+      <div class="modal-heading">
+        <h2 id="catalog-title"></h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar catálogo"><i data-icon="x"></i></button>
+      </div>
+      <div class="segments" id="catalog-source" role="group" aria-label="Fonte do catálogo">
+        <button type="button" aria-pressed="true">Livro básico</button>
+        <button type="button" aria-pressed="false">Homebrews</button>
+      </div>
+      <div class="catalog-filters">
+        <label class="search-field"><i data-icon="search"></i><input type="search" id="catalog-search" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome"></label>
+        <nav id="catalog-group" class="segments catalog-nav"></nav>
+        <nav id="catalog-subgroup" class="segments catalog-nav"></nav>
+        <button type="button" id="new-homebrew" class="secondary-button" hidden><i data-icon="plus"></i><span></span></button>
+      </div>
+      <form id="catalog-homebrew" hidden>
+        <label class="field">Nome<input name="title" maxlength="80" required></label>
+        <div class="catalog-homebrew-filters" hidden>
+          <label class="field">Elemento<select name="element"></select></label>
+          <label class="field">Círculo<select name="circle"></select></label>
+        </div>
+        <label class="field">Descrição<textarea name="description" rows="3" maxlength="1200"></textarea></label>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" id="cancel-homebrew">Cancelar</button>
+          <button class="primary-button">Criar homebrew</button>
+        </div>
+      </form>
+      <div class="catalog-policy"><span id="catalog-policy-text"></span> <button type="button" id="catalog-settings" aria-haspopup="dialog">Configurações da ficha</button></div>
+      <p id="catalog-status" role="status"></p>
+      <div id="catalog-results" tabindex="0" role="region" aria-label="Resultados do catálogo"></div>
+    </dialog>
+    <dialog id="sheet-settings" aria-labelledby="settings-title">
+      <div class="modal-heading">
+        <h2 id="settings-title">Configurações da ficha</h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar configurações"><i data-icon="x"></i></button>
+      </div>
+      <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
+      <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites. A preferência vale para todas as fichas atuais e futuras neste navegador.</p>
+      <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>
+      <button type="button" id="remove-portrait" class="secondary-button" hidden>Remover retrato</button>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101011">
+    <meta name="cinco-api" content="{{ url_for('calcular') }}">
+    <title>Nova ficha — CINCO</title>
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="../frontend/css/compartilhado.css">
+    <link rel="stylesheet" href="../frontend/css/criacao.css">
+    <script src="../frontend/js/shared/icons.js" defer></script>
+    <script src="../frontend/js/shared/agents.js" defer></script>
+    <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/shared/atributos.js" defer></script>
+    <script src="../frontend/js/rules/regras-criacao.js" defer></script>
+    <script src="../frontend/js/rules/calculos.js" defer></script>
+    <script src="../frontend/js/rules/progressao.js" defer></script>
+    <script src="../frontend/js/creation/classes.js" defer></script>
+    <script src="../frontend/js/creation/nova-ficha.js" defer></script>
+  </head>
+  <body class="creating">
+    <header class="sheet-bar">
+      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
+      <span>Nova ficha</span>
+      <a class="exit" href="../index.html">Cancelar</a>
+    </header>
+    <main class="sheet">
+      <nav class="segments steps" aria-label="Etapas de criação">
+        <button aria-current="step">Classe</button>
+        <button disabled>Origem</button>
+        <button disabled>Atributos</button>
+        <button disabled>Perfil</button>
+      </nav>
+      <form id="creator" novalidate>
+        <section aria-labelledby="class-title">
+          <h1 tabindex="-1" id="class-title">Escolha sua classe</h1>
+          <p class="lead">Sua classe indica o treinamento que você recebeu na Ordem para enfrentar os perigos do Outro Lado. Ela define o que você faz e qual é o seu papel no grupo de investigadores.</p>
+          <div class="choices" id="classes"></div>
+          <p class="hint">As perícias concedidas entram automaticamente na ficha. Você pode escolher as demais depois de criar o agente.</p>
+        </section>
+        <section id="origin-step" aria-labelledby="origin-title" hidden>
+          <h1 tabindex="-1" id="origin-title">Escolha sua origem</h1>
+          <p class="lead">A origem conta o que seu agente fazia antes de entrar na Ordem. Ela concede duas perícias treinadas e uma habilidade.</p>
+          <div class="segments" id="sources" role="group" aria-label="Catálogo de origens">
+            <button type="button" aria-pressed="true">Livro básico</button>
+            <button type="button" aria-pressed="false">Homebrews</button>
+          </div>
+          <div class="origin-tools">
+            <label class="search-field"><i data-icon="search"></i><input type="search" id="find-origin" placeholder="Buscar origem, perícia ou habilidade" aria-label="Buscar origem, perícia ou habilidade"></label>
+            <button class="secondary-button" id="custom" type="button" hidden><i data-icon="plus"></i>Nova origem</button>
+          </div>
+          <div class="choices" id="origins"></div>
+          <p id="no-origin" class="hint" role="status" hidden></p>
+          <div id="skill-choice" hidden>
+            <p>Para Amnésico, informe as duas perícias escolhidas pelo mestre.</p>
+            <label class="field">Primeira perícia<select name="firstSkill"></select></label>
+            <label class="field">Segunda perícia<select name="secondSkill"></select></label>
+          </div>
+        </section>
+        <section id="attribute-step" aria-labelledby="attr-title" hidden>
+          <h1 tabindex="-1" id="attr-title">Distribua os atributos</h1>
+          <p class="lead" id="score-help">Toque nos círculos ou use as setas. O máximo é 3. Zere um atributo para ganhar 1 ponto.</p>
+          <div class="budget"><strong id="remaining" role="status"></strong><button type="button" id="reset">Reiniciar</button></div>
+          <span class="sr-only" role="status" id="score-status"></span>
+          <div class="diagram-area">
+            <div class="diagram" role="group" aria-labelledby="attr-title" aria-describedby="score-help"></div>
+          </div>
+        </section>
+        <section aria-labelledby="profile-title" hidden>
+          <h1 tabindex="-1" id="profile-title">Perfil do agente</h1>
+          <p id="overview"></p>
+          <p class="lead">Dê um nome ao agente. Descrição, história e objetivo são opcionais.</p>
+          <div class="profile-fields">
+            <label class="field">Nome do agente<input name="name" maxlength="40" autocomplete="off" required placeholder="Nome do personagem"></label>
+            <label class="field">Descrição<textarea name="description" rows="2" placeholder="Como reconhecer seu agente?"></textarea></label>
+            <label class="field">História<textarea name="history" rows="3" placeholder="Como foi o primeiro contato com o paranormal?"></textarea></label>
+            <label class="field">Objetivo<textarea name="objective" rows="2" placeholder="O que faz seu agente seguir em frente?"></textarea></label>
+          </div>
+        </section>
+        <p id="creator-error" role="alert" hidden></p>
+        <footer class="step-actions">
+          <button type="button" id="back"><i data-icon="arrow-left"></i>Voltar</button>
+          <button type="submit" class="primary-button" id="next" disabled>Continuar<i data-icon="arrow-right"></i></button>
+        </footer>
+      </form>
+    </main>
+    <dialog id="class-dialog" aria-labelledby="class-heading">
+      <header class="modal-heading">
+        <h2 id="class-heading"></h2>
+        <button type="button" class="icon-button" aria-label="Fechar detalhes" autofocus><i data-icon="x"></i></button>
+      </header>
+      <div class="segments" role="group" aria-label="Informações da classe">
+        <button aria-pressed="true">Visão geral</button>
+        <button aria-pressed="false">Características</button>
+        <button aria-pressed="false">Progressão</button>
+      </div>
+      <div class="class-content" tabindex="0" role="region" aria-label="Detalhes da classe">
+        <div></div>
+        <div hidden></div>
+        <table hidden aria-label="Progressão por nível de exposição">
+          <thead><tr><th scope="col">NEX</th><th scope="col">PE/turno</th><th scope="col">Habilidades</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <footer><button type="button" class="primary-button"></button></footer>
+    </dialog>
+    <dialog id="homebrew" aria-labelledby="homebrew-title">
+      <form id="origin-editor">
+        <div class="modal-heading">
+          <h2 id="homebrew-title">Nova origem</h2>
+          <button type="button" class="icon-button" aria-label="Fechar"><i data-icon="x"></i></button>
+        </div>
+        <label class="field">Nome da origem<input name="originName" maxlength="60" required autofocus></label>
+        <label class="field">Descrição (opcional)<textarea name="description" rows="2" maxlength="1200"></textarea></label>
+        <label class="field">Primeira perícia<select name="firstSkill" required></select></label>
+        <label class="field">Segunda perícia<select name="secondSkill" required></select></label>
+        <label class="field">Habilidade de origem<input name="power" maxlength="100" required></label>
+        <label class="field">Efeito da habilidade (opcional)<textarea name="effect" rows="2" maxlength="1200"></textarea></label>
+        <p class="hint">A origem ficará disponível neste navegador para outras fichas.</p>
+        <p role="alert" hidden></p>
+        <button class="primary-button">Salvar e usar</button>
+      </form>
+    </dialog>
+  </body>
+</html>

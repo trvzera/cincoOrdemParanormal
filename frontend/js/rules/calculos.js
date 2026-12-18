@@ -1,0 +1,74 @@
+const armorOptions = {
+  none: { name: "Sem proteção", defense: 0, spaces: 0 },
+  light: { name: "Proteção leve", defense: 5, spaces: 2 },
+  heavy: { name: "Proteção pesada", defense: 10, spaces: 5 },
+};
+
+function equippedLoad({ armor = "none", shield }) {
+  return armorOptions[armor].spaces + (shield ? 2 : 0);
+}
+
+// Ao mudar o NEX ou os atributos, preserve o gasto de cada recurso.
+function adjustResources(previous, current, maxima) {
+  const adjusted = {};
+  for (const [key, maximum] of Object.entries(maxima)) {
+    const spent = previous[key] - (current?.[key] ?? previous[key]);
+    adjusted[key] = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, maximum - spent));
+  }
+  return adjusted;
+}
+
+// A recuperação abaixo do máximo para no máximo. A partir dele, registre o excedente.
+function stepResource(current, maximum, delta) {
+  const next = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, current + delta));
+  return delta > 0 && current < maximum ? Math.min(maximum, next) : next;
+}
+
+// O Live Server não processa o template do Flask. Nesse modo o cálculo
+// permanece local, mantendo as fichas no endereço original do navegador.
+function localSheetStats(data) {
+  const { className, attributes, origin, load, nex, armor = "none", shield } = data;
+  const type = agentClasses.find((entry) => entry.name === className);
+  const capacity = 5 * attributes.Força || 2;
+  const total = load + equippedLoad(data);
+  if (!Number.isInteger(load) || load < 0 || (!data.unrestricted && total > 2 * capacity)) {
+    throw new Error("A carga total não pode exceder o dobro da capacidade.");
+  }
+  const overloaded = total > capacity;
+  const level = nex === 99 ? 20 : nex / 5;
+  if (!Number.isInteger(level) || level < 1 || nex > 99) throw new Error("Nível de exposição inválido.");
+  const resources = initialResources(type, attributes, origin);
+  resources.PV += (level - 1) * (type.lifeGain + attributes.Vigor + Number(origin === "Desgarrado"));
+  resources.PE += (level - 1) * (type.effortGain + attributes.Presença);
+  if (origin === "Universitário") resources.PE += Math.floor((level - 1) / 2);
+  resources.SAN += (level - 1) * (type.sanityGain + Number(origin === "Vítima"));
+  return {
+    resources,
+    defense: 10 + attributes.Agilidade + armorOptions[armor].defense + (shield ? 2 : 0)
+      + (origin === "Policial" ? 2 : 0) - (overloaded ? 5 : 0),
+    speed: overloaded ? 6 : 9,
+    capacity, overloaded,
+    effortLimit: level + Number(origin === "Universitário"),
+  };
+}
+
+async function calculateSheet(agent, load = 0, mode = "creation") {
+  const data = {
+    className: agent.className, attributes: agent.attributes, nex: agent.nex,
+    origin: agent.homebrew ? "" : agent.origin, load, mode, armor: agent.armor, shield: agent.shield,
+  };
+  // As fichas salvas em modo livre devem continuar legíveis ao restaurar as regras.
+  if (mode === "sheet" && (Object.values(data.attributes).some((n) => n > 5) ||
+      load + equippedLoad(data) > 2 * (5 * data.attributes.Força || 2))) {
+    return localSheetStats({ ...data, unrestricted: true });
+  }
+  const url = document.querySelector('meta[name="cinco-api"]').content;
+  if (url !== "/api/calcular") return localSheetStats(data);
+  const response = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data), signal: AbortSignal.timeout(5000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Não foi possível calcular a ficha.");
+  return result;
+}

@@ -1,0 +1,170 @@
+const resourceNames = { PV: "Vida", SAN: "Sanidade", PE: "Esforço" };
+const attrForm = document.querySelector("#attribute-editor");
+const nexSelect = document.querySelector("#edit-nex");
+const armorForm = document.querySelector("#equipment-editor");
+
+function showResources() {
+  const group = document.querySelector("#resources");
+  group.replaceChildren();
+  for (const [key, label] of Object.entries(resourceNames)) {
+    const max = calculated.resources[key];
+    const card = textNode(group, "div", "");
+    card.className = "resource";
+    card.dataset.resource = key;
+    card.innerHTML = `
+      <button data-add="-5">${icon("chevrons-left")}</button>
+      <button data-add="-1">${icon("chevron-left")}</button>
+      <label><strong>${label}</strong><span><input type="number" min="0" step="1" aria-label="${label} atual"> / ${max}</span></label>
+      <button data-add="1">${icon("chevron-right")}</button>
+      <button data-add="5">${icon("chevrons-right")}</button>`;
+    const field = card.querySelector("input");
+    const current = () => agent.current?.[key] ?? max;
+    function refresh() {
+      const value = current();
+      field.value = value;
+      card.style.setProperty("--fill", (100 * Math.min(value / max, 1)) + "%");
+      field.style.width = Math.min(5, String(value).length) + ".35ch";
+      card.classList.toggle("low", value * 2 <= max);
+      field.setAttribute("aria-valuetext", `${value} de ${max}`);
+      for (const button of card.querySelectorAll("button")) {
+        button.disabled = Number(button.dataset.add) < 0 ? value === 0 : value === Number.MAX_SAFE_INTEGER;
+      }
+    }
+    function setValue(value) {
+      if (Number.isSafeInteger(value)) {
+        const limited = Math.max(0, value);
+        if (limited !== current()) saveChanges({ current: { ...agent.current, [key]: limited } });
+      }
+      refresh();
+    }
+    for (const button of card.querySelectorAll("button")) {
+      const delta = Number(button.dataset.add);
+      button.setAttribute("aria-label", (delta > 0 ? "Aumentar " : "Diminuir ") + label + " em " + Math.abs(delta));
+      button.title = button.getAttribute("aria-label");
+      button.onclick = () => setValue(stepResource(current(), max, delta));
+    }
+    field.onfocus = () => field.select();
+    field.onchange = () => setValue(field.valueAsNumber);
+    field.onkeydown = (event) => {
+      if (event.key === "Enter") field.blur();
+      if (event.key === "Escape") { refresh(); field.blur(); }
+    };
+    refresh();
+  }
+}
+
+function showDefense() {
+  if (!calculated) return;
+  const reflex = skillModifiers(agent, "Reflexos");
+  const fortitude = skillModifiers(agent, "Fortitude");
+  document.querySelector("#defense").textContent = calculated.defense;
+  document.querySelector("#dodge").textContent = calculated.defense + reflex.total;
+  document.querySelector("#block").textContent = Math.max(0, fortitude.total);
+  const summary = document.querySelector("#equipment-summary");
+  summary.replaceChildren();
+  const type = agentClasses.find((entry) => entry.name === agent.className);
+  const equipped = agent.inventory.filter((item) => item.equipped).map((item) => item.name);
+  const resistance = agent.armor === "heavy" ? "Balístico, corte, impacto e perfuração 2." : "";
+  for (const [name, value] of [
+    ["Proteções", equipped.join(" e ") || "Sem proteção"],
+    ["Resistências", [resistance, agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
+    ["Proficiências", [type.proficiencies, agent.proficiencies].filter(Boolean).join(" ")],
+  ]) {
+    textNode(summary, "h3", name);
+    textNode(summary, "p", value);
+  }
+  if (!fortitude.rank) {
+    textNode(summary, "p", "Bloquear exige treinamento em Fortitude.").className = "hint";
+  }
+}
+
+function renderAttributes() {
+  const levels = progression(agent.className);
+  const classType = agentClasses.find((entry) => entry.name === agent.className);
+  document.querySelector("#progression-gains").textContent =
+    `Por nível após 5% · +${classType.lifeGain} PV + VIG · +${classType.effortGain} PE + PRE · +${classType.sanityGain} SAN`;
+  const table = document.querySelector("#sheet-progression tbody");
+  table.replaceChildren();
+  for (const { nex, feature } of levels) {
+    const row = table.insertRow();
+    const current = nex === agent.nex;
+    const level = textNode(row, "th", nex + "%");
+    level.scope = "row";
+    if (current) level.setAttribute("aria-current", "step");
+    textNode(row, "td", feature);
+  }
+
+  const diagram = document.querySelector("#record-attributes");
+  diagram.replaceChildren();
+  for (const name of attributeNames) {
+    const marker = textNode(diagram, "div", "");
+    marker.dataset.stat = name;
+    const button = textNode(marker, "button", "");
+    button.className = "stat-toggle";
+    button.setAttribute("aria-label", "Rolar " + name + ", " + agent.attributes[name]);
+    button.title = "Rolar " + name;
+    textNode(button, "span", agent.attributes[name]).className = "stat-value";
+    button.onclick = () => rollTest(name);
+  }
+  if (!nexSelect.options.length) {
+    for (const { nex } of levels) nexSelect.add(new Option(nex + "%", nex));
+  }
+  nexSelect.value = agent.nex;
+  document.querySelector("#nex").textContent = agent.nex + "%";
+  document.querySelector("#pe-limit").textContent = calculated.effortLimit;
+  document.querySelector("#speed").textContent = calculated.speed + " m";
+}
+
+const draftAttributes = {};
+const attributeDialog = document.querySelector("#attribute-dialog");
+const attributeEditor = setupAttributeControls(
+  document.querySelector("#attribute-inputs"), draftAttributes,
+  (values, name, delta) => values[name] + delta >= 0 && (delta < 0 || values[name] < (freeMode() ? 99 : 5)),
+  () => {
+    const expected = 9 + [20, 50, 80, 95].filter((level) => agent.nex >= level).length;
+    const used = Object.values(draftAttributes).reduce((sum, value) => sum + value, 0);
+    document.querySelector("#attribute-hint").textContent = `${used} pontos · ${expected} previstos no NEX ${agent.nex}%`;
+  },
+  document.querySelector("#attribute-status"),
+);
+document.querySelector("#edit-attributes").onclick = () => {
+  for (const name of attributeNames) draftAttributes[name] = agent.attributes?.[name] ?? 1;
+  attributeEditor.activateScore(null);
+  attributeEditor.refreshScores();
+  attributeDialog.showModal();
+};
+attributeDialog.onclick = (event) => {
+  if (event.target === attributeDialog) attributeDialog.close();
+};
+attrForm.onsubmit = async (event) => {
+  event.preventDefault();
+  if (await changeStats({ attributes: { ...draftAttributes } }, attrForm)) attributeDialog.close();
+};
+nexSelect.onchange = async () => {
+  const nex = Number(nexSelect.value);
+  nexSelect.disabled = true;
+  if (!await changeStats({ nex }, document.querySelector("#nex-message"))) nexSelect.value = agent.nex;
+  nexSelect.disabled = false;
+};
+document.querySelector("#equip").onclick = () => {
+  setColumn(2);
+  selectSection(2);
+  document.querySelector(".detail-column").scrollTop = 0;
+  document.querySelector("#inventory h2").focus({ preventScroll: true });
+};
+document.querySelector("#edit-equipment-notes").onclick = () => {
+  armorForm.elements.resistances.value = agent.resistances || "";
+  armorForm.elements.proficiencies.value = agent.proficiencies || "";
+  armorForm.closest("dialog").showModal();
+};
+armorForm.onsubmit = (event) => {
+  event.preventDefault();
+  const changes = {
+    resistances: armorForm.elements.resistances.value.trim(),
+    proficiencies: armorForm.elements.proficiencies.value.trim(),
+  };
+  if (saveChanges(changes)) {
+    showDefense();
+    armorForm.closest("dialog").close();
+  }
+};

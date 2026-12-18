@@ -1,15 +1,3 @@
-const defaultAgents = [
-  { id: 1, name: "Lia Costa", className: "Especialista", origin: "Artista", nex: 35, portrait: "portrait-lia", pinned: true },
-  { id: 2, name: "Dante Reis", className: "Combatente", origin: "Militar", nex: 60, portrait: "portrait-dante", pinned: true },
-  { id: 3, name: "Íris Lima", className: "Ocultista", origin: "Vítima", nex: 45, portrait: "portrait-iris" },
-  { id: 4, name: "Noah Cruz", className: "Especialista", origin: "T.I.", nex: 70, portrait: "portrait-noah" },
-  { id: 5, name: "Caio Dias", className: "Ocultista", origin: "Acadêmico", nex: 40, portrait: "portrait-caio" },
-  { id: 6, name: "Eva Melo", className: "Combatente", origin: "Policial", nex: 55, portrait: "portrait-eva" },
-  { id: 7, name: "Ana Rosa", className: "Combatente", origin: "Atleta", nex: 50, portrait: "portrait-ana" },
-  { id: 8, name: "Ravi Luz", className: "Especialista", origin: "Chef", nex: 65, portrait: "portrait-ravi" },
-  { id: 9, name: "Maya Vaz", className: "Ocultista", origin: "Religiosa", nex: 40, portrait: "portrait-maya" },
-];
-
 const state = {
   agents: loadAgents(),
   filter: "Todas",
@@ -22,10 +10,6 @@ const emptyState = document.querySelector("#empty-state");
 const search = document.querySelector("#search");
 const filters = document.querySelectorAll("[data-filter]");
 const viewButtons = document.querySelectorAll("[data-view]");
-const modal = document.querySelector("#agent-modal");
-const form = document.querySelector("#agent-form");
-const fileLabel = document.querySelector("#file-label");
-const formError = document.querySelector("#form-error");
 const mobileMenu = document.querySelector("#mobile-menu");
 const toast = document.querySelector("#toast");
 const sidebarToggle = document.querySelector("#sidebar-toggle");
@@ -35,15 +19,7 @@ const shareDialog = document.querySelector("#share-dialog");
 const shareSummary = document.querySelector("#share-summary");
 const shareNote = document.querySelector("#share-note");
 let menuTrigger = null;
-
-function icon(name) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-    stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
-}
-
-document.querySelectorAll("[data-icon]").forEach((element) => {
-  element.outerHTML = icon(element.dataset.icon);
-});
+let menuScrollY = 0;
 
 function setSidebarCollapsed(collapsed) {
   document.body.classList.toggle("sidebar-collapsed", collapsed);
@@ -55,23 +31,10 @@ function setSidebarCollapsed(collapsed) {
 
 function loadAgents() {
   try {
-    const saved = JSON.parse(localStorage.getItem("cinco:agents"));
-    return Array.isArray(saved) ? saved : defaultAgents;
+    return readAgents();
   } catch {
-    return defaultAgents;
+    return [];
   }
-}
-
-function normalized(value) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function sampleFor(agent) {
-  return defaultAgents.find((item) => item.id === agent.id && item.name === agent.name);
-}
-
-function originFor(agent) {
-  return agent.origin ?? sampleFor(agent)?.origin ?? "";
 }
 
 function getVisibleAgents() {
@@ -80,32 +43,23 @@ function getVisibleAgents() {
     const matchesClass = state.filter === "Todas" || agent.className === state.filter;
     const haystack = normalized(`${agent.name} ${agent.className} ${originFor(agent)} ${agent.nex}`);
     return matchesClass && haystack.includes(query);
-  });
+  }).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
 }
 
 function createCard(agent) {
   const card = document.createElement("article");
   card.className = "agent-card";
   card.dataset.agentId = agent.id;
-  // As fichas de exemplo antigas podem não ter o campo portrait.
-  const portrait = agent.portrait || sampleFor(agent)?.portrait;
-  if (agent.photo || portrait) {
-    const photo = document.createElement("span");
-    photo.className = "agent-photo";
-    if (agent.photo) {
-      const image = document.createElement("img");
-      image.alt = "";
-      image.src = agent.photo;
-      photo.append(image);
-    } else {
-      photo.classList.add(portrait);
-    }
+  const photo = document.createElement("span");
+  photo.className = "agent-photo";
+  if (appendPortrait(photo, agent)) {
     card.append(photo);
   } else {
     card.classList.add("no-photo");
   }
 
-  const info = document.createElement("button");
+  const info = document.createElement("a");
+  info.href = `pages/${agentUrl(agent.id)}`;
   info.className = "agent-info";
   info.title = agent.name;
   info.innerHTML = `
@@ -119,7 +73,6 @@ function createCard(agent) {
   if (agent.pinned) {
     info.querySelector(".nex").insertAdjacentHTML("beforeend", `<span class="pin" aria-label="Fixada" role="img">${icon("pin")}</span>`);
   }
-  info.addEventListener("click", () => showToast(`Ficha de ${agent.name} selecionada`));
   const trigger = document.createElement("button");
   trigger.className = "icon-button card-options";
   trigger.setAttribute("aria-label", `Opções de ${agent.name}`);
@@ -155,15 +108,7 @@ function renderPinned() {
       const avatar = document.createElement("span");
       avatar.className = "mini-avatar";
       avatar.setAttribute("aria-hidden", "true");
-      const portrait = agent.portrait || sampleFor(agent)?.portrait;
-      if (agent.photo) {
-        const image = new Image();
-        image.alt = "";
-        image.src = agent.photo;
-        avatar.append(image);
-      } else if (portrait) {
-        avatar.classList.add(portrait);
-      } else {
+      if (!appendPortrait(avatar, agent)) {
         avatar.textContent = agent.name.slice(0, 1).toUpperCase();
       }
       const name = document.createElement("span");
@@ -186,7 +131,7 @@ function focusCard(id, selector = ".card-options") {
 }
 
 function saveAgents(agents) {
-  localStorage.setItem("cinco:agents", JSON.stringify(agents));
+  writeAgents(agents);
   state.agents = agents;
   renderPinned();
 }
@@ -208,7 +153,7 @@ function duplicateAgent(agent) {
   let name = `${agent.name} (cópia)`;
   for (let i = 2; names.has(name); i++) name = `${agent.name} (cópia ${i})`;
   const copy = {
-    ...agent, id: crypto.randomUUID?.() ?? Date.now(), name, pinned: false,
+    ...agent, id: newAgentId(), name, pinned: false,
     origin: originFor(agent), portrait: agent.portrait || sampleFor(agent)?.portrait,
   };
   const agents = [...state.agents];
@@ -279,6 +224,7 @@ function toggleCardMenu(trigger, agent) {
   if (menuTrigger === trigger) return closeCardMenu(true);
   closeCardMenu();
   menuTrigger = trigger;
+  menuScrollY = window.scrollY;
   trigger.setAttribute("aria-expanded", "true");
   cardMenu.setAttribute("aria-label", `Opções de ${agent.name}`);
   cardMenu.querySelector('[data-action="pin"]').innerHTML = agent.pinned
@@ -323,21 +269,10 @@ function dismissOutsideMenu(event) {
 document.addEventListener("pointerdown", dismissOutsideMenu);
 document.addEventListener("focusin", dismissOutsideMenu);
 window.addEventListener("resize", () => closeCardMenu());
-window.addEventListener("scroll", () => closeCardMenu(), { passive: true });
-
-// Mede a opção no próprio seletor. Só a troca de seleção deve deslizar.
-function positionPill(group, animate = false) {
-  const active = group.querySelector('[aria-pressed="true"]');
-  if (!active) return;
-  const rect = active.getBoundingClientRect();
-  const x = rect.left - group.getBoundingClientRect().left + group.scrollLeft;
-  group.classList.toggle("glide", animate);
-  group.style.setProperty("--pill-x", `${x}px`);
-  group.style.setProperty("--pill-width", `${rect.width}px`);
-  if (x < group.scrollLeft || x + rect.width > group.scrollLeft + group.clientWidth) {
-    group.scrollLeft = x - (group.clientWidth - rect.width) / 2;
-  }
-}
+window.addEventListener("scroll", () => {
+  // O navegador pode entregar o último evento de rolagem depois do toque no card.
+  if (menuTrigger && window.scrollY !== menuScrollY) closeCardMenu();
+}, { passive: true });
 
 function selectSegment(buttons, key, value) {
   const group = buttons[0].parentElement;
@@ -390,7 +325,6 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
   search.focus();
 });
 
-document.querySelector("#new-agent").addEventListener("click", () => modal.showModal());
 document.querySelector("#open-menu").addEventListener("click", () => mobileMenu.showModal());
 document.querySelectorAll("[data-close]").forEach((button) => {
   button.addEventListener("click", () => button.closest("dialog").close());
@@ -408,52 +342,6 @@ document.querySelectorAll("[data-preview]").forEach((button) => {
     if (mobileMenu.open) mobileMenu.close();
     showToast(`${button.title === "Giovanni" ? "Perfil" : button.textContent.trim()} em breve`);
   });
-});
-
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    if (!file?.size) return resolve(null);
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-form.elements.photo.addEventListener("change", () => {
-  fileLabel.textContent = form.elements.photo.files[0]?.name || "Escolher imagem";
-});
-modal.addEventListener("close", () => {
-  form.reset();
-  fileLabel.textContent = "Escolher imagem";
-  formError.hidden = true;
-});
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = new FormData(form);
-  const submit = form.querySelector('[type="submit"]');
-  submit.disabled = true;
-  try {
-    const agent = {
-      id: Date.now(),
-      name: data.get("name").trim(),
-      className: data.get("class"),
-      origin: data.get("origin").trim(),
-      nex: Number(data.get("nex")),
-      photo: await fileToDataUrl(data.get("photo")),
-    };
-    if (!modal.open) return;
-    saveAgents([agent, ...state.agents]);
-    resetFilters();
-    modal.close();
-    showToast(`Ficha de ${agent.name} criada`);
-  } catch {
-    formError.textContent = "Não foi possível salvar a ficha. Verifique o espaço disponível ou use uma imagem menor.";
-    formError.hidden = false;
-  } finally {
-    submit.disabled = false;
-  }
 });
 
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector("kbd").textContent = "Ctrl K";
@@ -488,3 +376,24 @@ document.querySelectorAll(".segments").forEach((group) => {
 });
 renderPinned();
 renderAgents();
+
+function refreshLibrary() {
+  const agents = loadAgents();
+  if (JSON.stringify(agents) === JSON.stringify(state.agents)) return;
+  closeCardMenu();
+  state.agents = agents;
+  renderPinned();
+  renderAgents();
+}
+
+window.addEventListener("pageshow", refreshLibrary);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshLibrary();
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === agentsKey) {
+    deleteDialog.close();
+    shareDialog.close();
+    refreshLibrary();
+  }
+});

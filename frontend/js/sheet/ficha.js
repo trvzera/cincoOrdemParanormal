@@ -1,0 +1,201 @@
+const sheetId = new URLSearchParams(location.search).get("id");
+const sheetError = document.querySelector("#record-error");
+const statusLine = document.querySelector("#sheet-status");
+const recordTabs = document.querySelector("#record-tabs");
+const recordPanels = document.querySelector("#record-panels");
+let agent;
+let calculated;
+
+function textNode(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function notifyError(message) {
+  sheetError.textContent = message;
+  sheetError.hidden = false;
+}
+
+function saveChanges(changes, message = "") {
+  try {
+    const agents = readAgents();
+    const current = agents.find((item) => item.id === agent.id);
+    if (!current) throw new Error("Ficha removida");
+    if (sampleFor(current) && !current.attributes && agent.attributes) fillExample(current);
+    Object.assign(current, changes);
+    writeAgents(agents);
+    Object.assign(agent, changes);
+    sheetError.hidden = true;
+    statusLine.textContent = message;
+    return true;
+  } catch {
+    notifyError("Não foi possível salvar. Confira se a ficha ainda existe e se há espaço no navegador.");
+    return false;
+  }
+}
+
+function selectSection(index) {
+  Array.from(recordTabs.children).forEach((button, i) => {
+    button.setAttribute("aria-pressed", String(i === index));
+    recordPanels.children[i].hidden = i !== index;
+  });
+  statusLine.textContent = "";
+  positionPill(recordTabs, true);
+}
+Array.from(recordTabs.children).forEach((button, i) => {
+  button.addEventListener("click", () => selectSection(i));
+});
+enableSegmentKeys(recordTabs);
+new ResizeObserver(() => positionPill(recordTabs)).observe(recordTabs);
+
+function updateTraining() {
+  renderSkills();
+  showPowerChoices();
+  showInventoryLimits();
+  renderLearnedAbilities();
+  showDefense();
+}
+
+let calculating = false;
+
+function refreshStats() {
+  document.querySelector("#record-attributes").hidden = false;
+  renderAttributes();
+  showResources();
+  showDefense();
+  showInventory();
+  document.querySelector("#add-item").disabled = false;
+  document.querySelector("#edit-nex").disabled = false;
+  document.querySelector("#equip").disabled = false;
+}
+
+async function changeStats(changes, form) {
+  if (calculating) return false;
+  calculating = true;
+  const submit = form.querySelector("button.primary-button");
+  if (submit) submit.disabled = true;
+  let error = form.querySelector(".save-error");
+  if (!error) {
+    error = textNode(form, "p", "");
+    error.className = "save-error";
+    error.setAttribute("role", "alert");
+  }
+  error.hidden = true;
+  try {
+    const draft = { ...agent, ...changes };
+    const load = loadOf(draft.inventory);
+    const capacity = draft.attributes.Força * 5 || 2;
+    // Ao reativar as regras, permita reduzir o excesso em várias etapas.
+    const excess = load + equippedLoad(draft) - 2 * capacity;
+    const previousExcess = calculated ? loadOf(agent.inventory) + equippedLoad(agent) - 2 * calculated.capacity : 0;
+    if (!freeMode() && excess > Math.max(0, previousExcess)) {
+      error.textContent = `A carga com os equipamentos ultrapassa o limite de ${capacity * 2} espaços.`;
+      error.hidden = false;
+      return false;
+    }
+    const stats = await calculateSheet(draft, load, "sheet");
+    if (changes.nex || changes.attributes) {
+      const previous = calculated?.resources || agent.resources || stats.resources;
+      changes.current = adjustResources(previous, agent.current, stats.resources);
+      changes.resources = stats.resources;
+    }
+    if (!saveChanges(changes)) {
+      error.textContent = sheetError.textContent;
+      error.hidden = false;
+      return false;
+    }
+    calculated = stats;
+    if (changes.nex || changes.attributes) updateTraining();
+    refreshStats();
+    if (changes.nex || changes.attributes) renderLearnedRituals();
+    return true;
+  } catch {
+    error.textContent = "Não foi possível calcular a alteração. Confira a conexão com o servidor e os dados da ficha.";
+    error.hidden = false;
+    return false;
+  } finally {
+    calculating = false;
+    if (submit) submit.disabled = false;
+  }
+}
+
+async function displayAgent() {
+  try {
+    agent = readAgents().find((item) => String(item.id) === sheetId);
+  } catch {
+    document.querySelector("h1").textContent = "Não foi possível ler a biblioteca";
+    return;
+  }
+  if (!agent) return;
+  document.title = agent.name + " — CINCO";
+  document.querySelector("h1").textContent = agent.name;
+  document.querySelector(".lead").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
+  showPortrait();
+  document.querySelector("#agent-sheet").hidden = false;
+  if (sampleFor(agent) && !agent.attributes) fillExample(agent);
+  agent.inventory = restoreInventory(agent);
+  selectSection(0);
+  setColumn(0);
+  const openInitialSetup = setupInitialChoices();
+  updateTraining();
+  renderLearnedRituals();
+  const profile = document.querySelector("#profile-editor");
+  for (const field of profile.querySelectorAll("textarea")) field.value = agent[field.name] || "";
+  profile.onsubmit = (event) => {
+    event.preventDefault();
+    saveChanges(Object.fromEntries(new FormData(profile)), "Perfil salvo.");
+  };
+  if (agent.homebrew?.description) textNode(document.querySelector("#profile"), "p", agent.homebrew.description);
+  document.querySelector("#add-item").disabled = true;
+  document.querySelector("#edit-nex").disabled = true;
+  document.querySelector("#equip").disabled = true;
+  if (!agent.attributes) {
+    document.querySelector("#record-attributes").hidden = true;
+    return notifyError("Esta ficha ainda não tem atributos. Use o lápis para informá-los.");
+  }
+  try {
+    calculated = await calculateSheet(agent, loadOf(agent.inventory), "sheet");
+    refreshStats();
+  } catch {
+    notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");
+  }
+  if (agent.initialSetupPending) openInitialSetup?.();
+}
+
+// As nove fichas de demonstração antigas só tinham nome, classe, origem e NEX.
+function fillExample(example) {
+  const type = agentClasses.find((entry) => entry.name === example.className);
+  const origin = origins.find((entry) => entry.name === (example.origin === "Religiosa" ? "Religioso" : example.origin));
+  if (!origin || !type) return;
+  const values = {
+    Especialista: [2, 1, 3, 2, 1], Combatente: [2, 3, 1, 1, 2], Ocultista: [1, 1, 2, 3, 2],
+  }[example.className];
+  example.attributes = Object.fromEntries(attributeNames.map((name, i) => [name, values[i]]));
+  example.originSkills = origin.skills;
+  example.trainedSkills ??= trainingPlan(type, example.attributes.Intelecto, origin.skills).fixed;
+  example.abilities ??= [...type.abilities, origin.ability];
+}
+
+const mobileColumns = document.querySelector("#mobile-columns");
+function setColumn(index) {
+  Array.from(mobileColumns.children).forEach((button, i) => {
+    button.setAttribute("aria-pressed", String(i === index));
+    document.querySelectorAll(".column")[i].classList.toggle("active-column", i === index);
+  });
+  positionPill(mobileColumns, true);
+}
+Array.from(mobileColumns.children).forEach((button, i) => button.onclick = () => setColumn(i));
+enableSegmentKeys(mobileColumns);
+new ResizeObserver(() => positionPill(mobileColumns)).observe(mobileColumns);
+
+document.querySelectorAll("[data-dismiss]").forEach((button) => {
+  const dialog = button.closest("dialog");
+  button.onclick = () => dialog.close();
+  dialog.addEventListener("close", () => {
+    const error = dialog.querySelector(".save-error");
+    if (error) error.hidden = true;
+  });
+});
+displayAgent();

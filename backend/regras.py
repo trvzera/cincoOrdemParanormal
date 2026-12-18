@@ -1,0 +1,78 @@
+"""Cálculos de personagem. Livro básico, pp. 14–36, 53 e 62."""
+
+from typing import NamedTuple
+
+
+class Classe(NamedTuple):
+    vida: int
+    esforco: int
+    sanidade: int
+    ganho_pv: int
+    ganho_pe: int
+    ganho_san: int
+
+
+CLASSES = {
+    "Combatente": Classe(20, 2, 12, 4, 2, 3),
+    "Especialista": Classe(16, 3, 16, 3, 3, 4),
+    "Ocultista": Classe(12, 4, 20, 2, 4, 5),
+}
+ATRIBUTOS = {"Agilidade", "Força", "Intelecto", "Presença", "Vigor"}
+NEX = (*range(5, 100, 5), 99)
+# Bônus na Defesa e espaços ocupados.
+PROTECOES = {"none": (0, 0), "light": (5, 2), "heavy": (10, 5)}
+
+
+def calcular_ficha(dados):
+    """Recebe só dados mecânicos. Não grava a ficha nem o histórico do agente."""
+    if not isinstance(dados, dict):
+        raise ValueError("Dados inválidos.")
+    nex = dados.get("nex")
+    if type(nex) is not int or nex not in NEX:
+        raise ValueError("Nível de exposição inválido.")
+    nivel = NEX.index(nex) + 1
+    nome = dados.get("className")
+    if not isinstance(nome, str) or nome not in CLASSES:
+        raise ValueError("Classe inválida.")
+    classe = CLASSES[nome]
+    origem = dados.get("origin")
+    if not isinstance(origem, str):
+        raise ValueError("Origem inválida.")
+    valores = dados.get("attributes")
+    if not isinstance(valores, dict) or set(valores) != ATRIBUTOS:
+        raise ValueError("Informe os cinco atributos.")
+    pontos = list(valores.values())
+    if any(type(n) is not int or not 0 <= n <= 5 for n in pontos):
+        raise ValueError("Cada atributo deve ser um inteiro entre 0 e 5.")
+    # A compra inicial é restrita. Na ficha, o mestre pode conceder ajustes.
+    if dados.get("mode", "creation") != "sheet":
+        if nex != 5 or max(pontos) > 3 or pontos.count(0) > 1 or sum(pontos) != 9:
+            raise ValueError("Confira o NEX e a distribuição inicial de atributos.")
+    protecao = dados.get("armor", "none")
+    escudo = dados.get("shield", False)
+    if not isinstance(protecao, str) or protecao not in PROTECOES or type(escudo) is not bool:
+        raise ValueError("Proteção inválida.")
+    defesa, espacos = PROTECOES[protecao]
+    carga = dados.get("load", 0)
+    capacidade = 5 * valores["Força"] or 2
+    if type(carga) is not int or carga < 0 or carga + espacos + 2 * escudo > 2 * capacidade:
+        raise ValueError("A carga total não pode exceder o dobro da capacidade.")
+    sobrecarga = carga + espacos + 2 * escudo > capacidade
+    sanidade = classe.sanidade // 2 if origem == "Cultista Arrependido" else classe.sanidade
+    # Os aumentos de Vigor e Presença são retroativos. A redução do
+    # Cultista afeta apenas a Sanidade inicial, antes dos ganhos por NEX.
+    return {
+        "resources": {
+            "PV": classe.vida + (nivel - 1) * classe.ganho_pv
+                  + nivel * (valores["Vigor"] + (origem == "Desgarrado")),
+            "PE": classe.esforco + (nivel - 1) * classe.ganho_pe
+                  + nivel * valores["Presença"] + ((nivel + 1) // 2 if origem == "Universitário" else 0),
+            "SAN": sanidade + (nivel - 1) * classe.ganho_san + (nivel if origem == "Vítima" else 0),
+        },
+        "defense": 10 + valores["Agilidade"] + defesa + 2 * escudo
+                   + (2 if origem == "Policial" else 0) - (5 if sobrecarga else 0),
+        "speed": 6 if sobrecarga else 9,
+        "capacity": capacidade,
+        "overloaded": sobrecarga,
+        "effortLimit": nivel + (origem == "Universitário"),
+    }
