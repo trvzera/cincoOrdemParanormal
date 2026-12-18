@@ -1,0 +1,246 @@
+// Executa a versão estática em uma origem isolada, sem usar dados do navegador do jogador.
+const { chromium, firefox, webkit } = require("playwright");
+const { existsSync } = require("node:fs");
+const { join } = require("node:path");
+const assert = require("node:assert/strict");
+
+const root = join(__dirname, "..");
+const origin = "https://cinco.test";
+const sizes = [
+  [320,568], [360,800], [390,844], [430,932], [568,320], [844,390], [500,700],
+  [744,1133], [768,1024], [820,1180], [834,1194], [1024,1366], [1024,768],
+  [1180,820], [1194,834], [1366,1024], [1090,768], [1091,768], [1280,720],
+  [1440,900], [1920,1080], [2560,1440], [640,360], [320,256], [375,667], [932,430], [1133,744], [1366,768], [1280,720,200], [320,568,200],
+];
+const problems = new Map();
+function report(key, size) {
+  if (!problems.has(key)) problems.set(key, new Set());
+  problems.get(key).add(size);
+}
+async function local(route) {
+  const url = new URL(route.request().url());
+  if (url.origin !== origin || !/^\/(index\.html$|pages\/|frontend\/)/.test(url.pathname)) return route.abort();
+  await route.fulfill({ path: join(root, url.pathname) });
+}
+
+function measure() {
+  const scope = document.querySelector("dialog[open]") || document.body;
+  const issues = new Set();
+  const id = el => el.id || el.classList[0] || el.tagName;
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) issues.add("página");
+  for (const el of [scope, ...scope.querySelectorAll("main,section,form,.segments,.column,.choice,.class-content,.diagram,.step-actions,.sheet-grid,.skill-grid,.resource,.modal-actions,.modal-heading,.metrics,.field,.bottom-nav,#condition-options,#catalog-results,#skill-scroll,.agent-card,.sheet-bar,.record-title,.profile-fields,.class-info,.section-title,button")]) {
+    if (!el.clientWidth || !el.getClientRects().length || el.closest("details:not([open]) > :not(summary)")) continue;
+    if (el.matches(".segments") && el.clientHeight < 32) issues.add("navegação " + id(el));
+    if (el.scrollWidth > el.clientWidth + 2 && !el.matches(".segments")) issues.add("largura " + id(el));
+    if (el.matches(".diagram,.class-content,#skill-scroll,#condition-options,#catalog-results,.column,#creator > section") && el.clientHeight < 72) issues.add("altura " + id(el));
+    if (el.scrollHeight > el.clientHeight + 2 && ["hidden","clip"].includes(getComputedStyle(el).overflowY)) issues.add("corte " + id(el));
+  }
+  return [...issues];
+}
+
+async function run(engine) {
+  const type = { chromium, firefox, webkit }[engine];
+  const browser = await type.launch(type === chromium && !existsSync(type.executablePath()) ? {channel:"chrome"} : {});
+  try {
+    const context = await browser.newContext({reducedMotion:"reduce", hasTouch:true, isMobile: engine !== "firefox"});
+    await context.route("**/*", local);
+    const page = await context.newPage();
+    page.setDefaultTimeout(4500);
+    page.on("pageerror", error => report(engine + " JS " + error.message, page.url()));
+    const click = selector => page.locator(selector).first().click();
+    const go = async path => {
+      await page.goto(origin + "/" + path);
+      await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
+    };
+    async function inspect(state, column = 1) {
+      for (const [width, height, scale = 100] of sizes) {
+        await page.setViewportSize({width,height});
+        await page.evaluate(({scale,column}) => {
+          document.documentElement.style.fontSize = scale + "%";
+          const nav = document.querySelector("#mobile-columns");
+          if (nav?.clientWidth && !document.querySelector("dialog[open]")) {
+            const button = nav.children[column - 1];
+            if (button.getAttribute("aria-pressed") !== "true") button.click();
+          }
+          return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        }, {scale,column});
+        const size = [width,height,scale].join("x");
+        for (const problem of await page.evaluate(measure)) report([engine,state,problem].join(" "),size);
+        if (process.env.CAPTURAS && [320,568,820,1091].includes(width)) {
+          await page.screenshot({path: join(process.env.CAPTURAS, state + "-" + size + ".png")});
+        }
+        if (!process.env.SEM_AXE && scale === 100 && [390,1440].includes(width)) {
+          const violations = await page.evaluate(async () => {
+            const results = await axe.run(document, {runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}});
+            return results.violations.map(v => [v.id,v.nodes.length,v.nodes[0].target,v.nodes[0].failureSummary]);
+          });
+          for (const issue of violations) report([engine,state,"axe",...issue].join(" "),size);
+        }
+      }
+      await page.evaluate(() => document.documentElement.style.fontSize = "");
+      await page.setViewportSize({width:390,height:844});
+      console.log(engine, state, problems.size);
+    }
+    await go("index.html");
+    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    assert(await page.locator(".skip-link:focus").count());
+    await page.keyboard.press("Enter");
+    assert(await page.locator("#fichas:focus").count());
+    await page.locator('[data-filter="Todas"]').press("ArrowRight");
+    assert.equal(await page.locator('[data-filter="Combatente"]').getAttribute("aria-pressed"),"true");
+    await page.locator('[data-filter="Combatente"]').press("Home");
+    await inspect("inicio");
+    await go("pages/nova-ficha.html");
+    await inspect("classes");
+    await page.locator(".class-info").first().press("Enter");
+    await page.locator("#class-dialog .segments button:first-child").press("End");
+    assert(await page.locator(".class-content table").isVisible());
+    await inspect("progressao-classe");
+    await page.keyboard.press("Escape");
+    assert(await page.locator(".class-info:focus").count());
+    await click('[aria-label="Selecionar Ocultista"]');
+    await click("#origins summary");
+    await inspect("origens");
+    await click("#sources button:nth-child(2)");
+    await click("#custom");
+    await inspect("origem-propria");
+    await page.keyboard.press("Escape");
+    await click("#sources button:first-child");
+    await click('[aria-label="Selecionar Investigador"]');
+    await page.locator('[data-stat="Intelecto"] .stat-toggle').tap();
+    await page.locator('[data-stat="Intelecto"] .plus').tap();
+    await page.locator('[data-stat="Intelecto"] .minus').tap();
+    await inspect("atributos");
+    for (const name of ["Força","Agilidade","Intelecto","Presença"]) {
+      await page.locator('[data-stat="' + name + '"] .stat-toggle').press("ArrowUp");
+    }
+    await click("#next");
+    await page.fill("[name=name]", "Vitória de Albuquerque e Silva");
+    await inspect("perfil");
+    await click("#next");
+    await page.waitForSelector("#training-dialog[open]");
+    await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
+    await inspect("treinamento");
+    const count = Number((await page.locator("#skill-count").innerText()).match(/\d+/)[0]);
+    for (let i = 0; i < count; i++) await page.locator("#optional-skills label:not([hidden]) input:enabled:not(:checked)").first().check();
+    await click("#training-editor .primary-button");
+    await page.waitForSelector("#catalog-dialog[open]");
+    await click('[aria-label="Adicionar Cinerária"]');
+    await click('[aria-label="Adicionar Cicatrização"]');
+    await click('#catalog-group button[value="Varia"]');
+    await click('[aria-label="Escolher Amaldiçoar Arma"]');
+    await page.locator(".element-choice button").filter({hasText:"Sangue"}).click();
+    await click('[aria-label="Adicionar Amaldiçoar Arma"]');
+    await inspect("rituais-iniciais");
+    await click("#choice-save");
+    await page.waitForSelector("#catalog-dialog",{state:"hidden"});
+    await inspect("agente");
+    if (engine === "chromium") {
+      await page.emulateMedia({forcedColors:"active"});
+      await page.locator("#mobile-columns button:first-child").press("ArrowRight");
+      assert(await page.locator("#skill-scroll").isVisible());
+      await page.locator("#mobile-columns button:nth-child(2)").press("Home");
+      assert(await page.locator("#record-attributes").isVisible());
+      await page.emulateMedia({forcedColors:"none"});
+    }
+    const desktop = await browser.newContext({
+      storageState: await context.storageState(), viewport:{width:1440,height:900},
+    });
+    await desktop.route("**/*", local);
+    const mouse = await desktop.newPage();
+    mouse.setDefaultTimeout(4500);
+    await mouse.goto(page.url());
+    await mouse.waitForSelector("#skill-rows .skill-row");
+    assert.equal(await mouse.locator(".column:visible").count(), 3);
+    await mouse.click("#manage-effects");
+    await mouse.check('#condition-options input[value="Fatigado"]');
+    await mouse.click("#save-effects");
+    await mouse.locator(".effect-badge").first().hover();
+    await mouse.waitForSelector("#effect-tip");
+    await mouse.hover("#effect-tip");
+    await mouse.keyboard.press("Escape");
+    assert(await mouse.locator("#effect-tip").isHidden());
+    await mouse.addStyleTag({content: `* { line-height: 1.5 !important; letter-spacing: .12em !important;
+      word-spacing: .16em !important; } p { margin-bottom: 2em !important; }`});
+    for (const problem of await mouse.evaluate(measure)) report(engine + " espaçamento " + problem, "1440x900");
+    await desktop.close();
+    await click("#manage-effects");
+    await inspect("efeitos");
+    await page.locator('#condition-options input[value="Atordoado"]').check();
+    await click("#save-effects");
+    const badge = page.locator(".effect-badge").first();
+    await badge.focus();
+    await page.waitForSelector("#effect-tip");
+    assert.match(await badge.ariaSnapshot(), /button/);
+    assert(await badge.evaluate(el => document.getElementById(el.getAttribute("aria-describedby")).textContent.length > 4));
+    const tip = await page.locator("#effect-tip").boundingBox();
+    assert(tip.y >= 0 && tip.y + tip.height <= page.viewportSize().height);
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#effect-tip").isHidden());
+    await badge.tap();
+    await page.waitForSelector("#effect-tip");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-resource="PV"] input').fill("0");
+    await page.locator('[data-resource="PV"] input').press("Enter");
+    await click('[data-counter="PV"] button');
+    await inspect("morrendo");
+    await click('[data-counter="PV"] button:last-child');
+    await click("#edit-attributes");
+    await inspect("editar-atributos");
+    await page.keyboard.press("Escape");
+    await inspect("pericias",2);
+    await click(".skill-name");
+    await inspect("pericia");
+    await click("#roll-skill");
+    await page.waitForSelector("#roll-toast .roll-total");
+    assert.equal(await page.locator("#roll-feedback").getAttribute("data-result"),null);
+    await click("#roll-toast .icon-button");
+    await inspect("habilidades",3);
+    await click("#add-ability");
+    await inspect("catalogo",3);
+    await page.keyboard.press("Escape");
+    await click("#record-tabs button:nth-child(2)");
+    await click("#learned-rituals summary");
+    await inspect("rituais",3);
+    await click("#add-ritual");
+    await page.fill("#catalog-search", "Cicatrização");
+    await click("#catalog-results summary");
+    await inspect("catalogo-rituais",3);
+    await page.keyboard.press("Escape");
+    await click("#record-tabs button:nth-child(3)");
+    await click("#add-item");
+    await inspect("inventario",3);
+    await click("#open-settings");
+    await inspect("configuracoes");
+    await page.keyboard.press("Escape");
+    await click("#mobile-columns button:first-child");
+    await page.selectOption("#edit-nex","20");
+    await click("#start-progress");
+    await inspect("nex");
+    await page.keyboard.press("Escape");
+    await go("index.html");
+    await page.waitForSelector(".card-options");
+    await inspect("biblioteca");
+    await click('[data-view="list"]');
+    await inspect("lista");
+    await click(".card-options");
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#card-menu").isHidden());
+    await click(".card-options");
+    await click('[data-action="share"]');
+    await inspect("compartilhar");
+    await page.keyboard.press("Escape");
+    await click(".card-options");
+    await click('[data-action="delete"]');
+    await inspect("excluir");
+    await page.keyboard.press("Escape");
+  } finally {
+    await browser.close();
+  }
+}
+(async () => {
+  for (const engine of process.argv.slice(2).length ? process.argv.slice(2) : ["chromium"]) await run(engine);
+})().catch(error => {console.error(error);process.exitCode = 1;}).finally(() => {
+  for (const [problem,sizes] of problems) console.error(problem, [...sizes].join(","));
+  if (problems.size) process.exitCode = 1;
+});
