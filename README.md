@@ -45,6 +45,8 @@ Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse mod
 
 ## Como usar
 
+A biblioteca começa vazia. Fichas antigas personalizadas e fotos enviadas continuam no armazenamento local.
+
 1. Selecione **Nova ficha** para começar um agente com **NEX 5%**. Clique no card de um agente existente para abrir sua ficha.
 2. Use **⌘ K** no Mac ou **Ctrl K** nos demais sistemas para buscar por nome, classe, origem ou NEX. A busca ignora acentos.
 3. Alterne entre grade e lista. Nos seletores, use as setas para mudar de opção ou **Home** e **End** para ir aos extremos.
@@ -77,9 +79,21 @@ Em telas largas há três colunas com rolagem independente. Em telas menores, al
 - As setas simples ajustam um ponto e as duplas ajustam cinco. Clique no valor central para digitar. A recuperação para no máximo se o valor estiver abaixo dele. A partir do máximo, as setas somam pontos extras. Cada caixa escurece quando resta metade ou menos do máximo.
 - A Esquiva começa com o valor da Defesa e soma o bônus total de Reflexos, inclusive o valor da coluna Extra. O Bloqueio sempre mostra o bônus de Fortitude, incluindo Extra, com mínimo de zero. Para bloquear é preciso treinamento. O ícone de escudo abre o inventário.
 
+### Progressão de NEX
+
+- Depois de aumentar o NEX, use **Fazer progressão** para revisar os avanços em ordem. De 5% a 20%, por exemplo, o guia passa por 10%, 15% e 20%. As escolhas de cada etapa usam os requisitos daquele nível.
+- Feche a janela para continuar depois. **Fazer manualmente** pula uma etapa e **Ignorar** dispensa o aviso inteiro. A engrenagem oferece **Desativar orientações de progressão**, uma preferência independente das restrições de regras.
+- **Transcender** desconta a Sanidade do avanço e abre a escolha de poder paranormal. **Aprender Ritual** leva ao catálogo. Os custos de uso durante a partida continuam sob controle da mesa.
+
+### Efeitos e rodadas
+
+- Abaixo da Defesa, use **Gerenciar efeitos**. Passe o mouse, toque ou use o teclado sobre um efeito para consultar as consequências. Use o × para removê-lo. Condições derivadas acompanham a condição principal.
+- Os modificadores de Defesa, deslocamento e dados são aplicados na ficha. Efeitos condicionais, ações permitidas e danos por turno dependem da cena. Confira os avisos antes de agir.
+- Com 0 PV ou 0 SAN, marque os inícios de turno na própria caixa. A terceira marca mostra **Morto** ou **Insano** sem bloquear a ficha. **Curar** restaura 1 ponto e preserva as marcas anteriores. Toque em cada marca para desfazer a contagem ou limpar os marcadores ao iniciar outra cena.
+
 ### Perícias e testes
 
-- Na primeira abertura de uma ficha nova, o modal reúne as perícias de classe, as especialidades de Perito e os rituais iniciais, conforme a classe. Depois, ajuste o grau na própria linha. Verde indica treinado, azul indica veterano e laranja indica expert. A coluna **Extra** aceita bônus ou penalidades.
+- Na primeira abertura, escolha as perícias da classe e, para especialista, as duas especialidades de Perito. Para ocultista, a etapa seguinte abre o catálogo. Escolha três rituais de 1º círculo e confirme. Se interromper o processo, use **Concluir escolhas** na aba Perícias. Depois, ajuste o grau na própria linha. Verde indica treinado, azul indica veterano e laranja indica expert. A coluna **Extra** aceita bônus ou penalidades.
 - Em NEX 35% e 70%, o combatente recebe 2 + Intelecto avanços por marco, o especialista recebe 5 + Intelecto e o ocultista recebe 3 + Intelecto. O grau veterano (+10) exige pelo menos 35% e expert (+15) exige 70%.
 - Adicione **Treinamento em Perícia** em **Habilidades** e marque os níveis em que adquiriu o poder. Cada escolha dá um grau a duas perícias distintas. A opção de 50% usa Versatilidade. Reduzir o NEX ou o Intelecto suspende os graus excedentes sem apagar as escolhas.
 - Clique no nome da perícia para consultar a regra ou no d20 para rolar. O teste usa o maior de um d20 por ponto do atributo. Com atributo zero, usa o menor de dois d20. Cada teste toca uma de quatro gravações de dados. Críticos e falhas têm quatro efeitos cada. Cada grupo evita repetir o último som e uma nova rolagem interrompe a anterior. A notificação desaparece gradualmente após seis segundos.
@@ -99,14 +113,14 @@ Os itens ficam em ordem alfabética dentro de **Escudos**, **Itens comuns** e **
 ### Habilidades, rituais e perfil
 
 - Os cards ficam em ordem alfabética dentro de cada grupo. As habilidades são separadas por classe, origem, poder, trilha ou homebrew. Os rituais são agrupados por elemento. A etiqueta **Conhecimento 2**, por exemplo, indica um ritual de Conhecimento do 2º círculo.
-- Abra o card e use **Editar** para personalizar nome, custo em PE, descrição e dados de uso. Rituais também têm campos para círculo e versões Discente e Verdadeiro. As alterações ficam na ficha atual e preservam o catálogo. **Excluir** pede confirmação antes de remover o card.
+- Cada card separa a ambientação da regra. Abra o card e use **Editar** para personalizar nome, custo em PE, ambientação, efeito e dados de uso. Rituais também têm campos para círculo e versões Discente e Verdadeiro. As alterações ficam na ficha atual e preservam o catálogo. **Excluir** pede confirmação antes de remover o card.
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
 - Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. Aplique os efeitos, os custos e as modificações de DT na mesa. A engrenagem também está acessível de dentro do catálogo.
 - Consulte **Progressão da classe** em **Habilidades** e edite a descrição, a história e o objetivo em **Perfil**.
 
-Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 88 e 114–143. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
+Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
 
 ## Onde ficam as fichas
 
@@ -118,7 +132,7 @@ Ainda não há sincronização com servidor, restauração pelo JSON ou importa�
 
 ## Em desenvolvimento
 
-Faltam as escolhas específicas de algumas origens, como a especialização de Profissão e os itens de Engenheiro e Operário. O painel do mestre, o controle de cenas e os efeitos automáticos estão em estudo.
+Faltam as escolhas específicas de algumas origens, como a especialização de Profissão e os itens de Engenheiro e Operário. O painel do mestre, o controle de cenas e a execução automática de rituais estão em estudo.
 
 ## Testes
 

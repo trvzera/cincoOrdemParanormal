@@ -27,3 +27,37 @@ test("não duplica aumentos de atributo e distingue versatilidade do poder de cl
   assert.deepEqual(Array.from(rules.levelActions(character,50), (step) => step.key),["attribute","power"]);
   assert.equal(rules.levelActions(character,25).length,0);
 });
+
+test("um salto até 35% separa o treinamento de poder do avanço de grau de combatente", () => {
+  const agent = {
+    ...hero, nex: 35, className: "Combatente",
+    originSkills: ["Artes", "Enganação"],
+    trainedSkills: ["Artes", "Enganação", "Luta", "Fortitude", "Investigação", "Iniciativa", "Percepção"],
+    trainingPowers: [15], addedAbilities: [
+      { group: "Combatente", learnedNex: 10, nex: 10, name: "A Favorita" },
+      { group: "Combatente", learnedNex: 15, category: "Poderes de combatente", name: "Treinamento em Perícia" },
+    ],
+  };
+  const pending = (level) => Array.from(rules.levelActions(agent, level).filter((item) => !item.done), (item) => item.key);
+  assert.deepEqual(pending(10), []);
+  assert.deepEqual(pending(15), ["training"]);
+  agent.ranks = { Atletismo: 5, Crime: 5 };
+  assert.deepEqual(pending(15), []);
+  assert.deepEqual(pending(20), ["attribute"]);
+  assert.deepEqual(pending(25), []);
+  assert.deepEqual(pending(30), ["power"]);
+  assert.deepEqual(pending(35), ["grades"]);
+  Object.assign(agent.ranks, { Artes: 10, Enganação: 10, Luta: 10, Fortitude: 10 });
+  assert.deepEqual(pending(35), []);
+});
+
+test("retomar Transcender oferece apenas a escolha que ainda falta", () => {
+  const agent = { ...hero, nex: 15, className: "Especialista",
+    addedAbilities: [{ name: "Transcender", category: "Poderes de especialista", learnedNex: 15, group: "Especialista" }] };
+  const pending = () => Array.from(rules.levelActions(agent, 15).filter((item) => !item.done), (item) => item.key);
+  assert.deepEqual(pending(), ["paranormal"]);
+  agent.addedAbilities.push({ name: "Aprender Ritual", learnedNex: 15, group: "Paranormal" });
+  assert.deepEqual(pending(), ["learn"]);
+  agent.rituals = [{ name: "Luz", learnedNex: 15, learnedByPower: true }];
+  assert.deepEqual(pending(), []);
+});
