@@ -34,7 +34,17 @@ function attackProfile(character, item, overload) {
   const ranged = !close && mode !== "Arremesso";
   const firearm = ranged && item.type === gun;
   const skill = item.skill || (close ? "Luta" : "Pontaria");
-  const attribute = item.attribute || (close ? "Força" : "Agilidade");
+  const agileWeapon = mode === melee && item.agile;
+  const agileAttack = skill === "Luta" && Boolean(agileWeapon || item.agileAttack);
+  const canUseAgility = agileAttack && character.attributes.Agilidade > character.attributes.Força;
+  const defaultAttribute = skill === "Luta"
+    ? (canUseAgility ? "Agilidade" : "Força")
+    : (attributeCodes[skillData[skill]?.[0]] ?? (close ? "Força" : "Agilidade"));
+  const selectedAttribute = item.attribute;
+  const agilityBlocked = skill === "Luta" && selectedAttribute === "Agilidade" && !canUseAgility;
+  const attribute = !selectedAttribute || selectedAttribute === "Automático" || agilityBlocked
+    ? defaultAttribute
+    : selectedAttribute;
   const modifiers = skillModifiers(character, skill, overload);
   const power = name => activePower(character, name);
   const work = Boolean(workWeapon(character, item));
@@ -55,8 +65,10 @@ function attackProfile(character, item, overload) {
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [count, faces] = formula.split("d").map(Number);
   const damageType = butt ? "Impacto" : item.damageType;
+  const agileDamage = item.agile && attribute === "Agilidade" &&
+    character.attributes.Agilidade > character.attributes.Força;
   const damageAttribute = (item.damageAttribute !== "Automático" && item.damageAttribute) || (close || mode === "Arremesso" || item.strength
-    ? (item.agile && attribute === "Agilidade" ? "Agilidade" : "Força") : "Nenhum");
+    ? (agileDamage ? "Agilidade" : "Força") : "Nenhum");
   const damageParts = [];
   if (damageAttribute !== "Nenhum") damageParts.push([damageAttribute, character.attributes[damageAttribute]]);
   if (work) damageParts.push(["Ferramenta de Trabalho", 1]);
@@ -71,7 +83,7 @@ function attackProfile(character, item, overload) {
   const extraDice = Number(master) + Number(mode === "Rajada") + Number(close && power("Golpe Pesado"));
   const aimed = firearm && item.sniper && item.aimed && skillModifiers(character, "Pontaria").rank >= 10;
   const threat = Math.max(2, (butt ? 20 : item.threat) - Number(work) - 2 * Number(master) - Number(power("Golpe de Sorte")) - (aimed ? 5 : 0));
-  return { mode, skill, attribute, modifiers, hasTraining, unsupported, penalties, score, bonus, damageParts,
+  return { mode, skill, attribute, defaultAttribute, agileWeapon, canUseAgility, modifiers, hasTraining, unsupported, penalties, score, bonus, damageParts,
     damageBonus, damageAttribute, count, faces, extraDice, damageType, threat, multiplier: butt ? 2 : item.multiplier,
     chainsaw: item.chainsaw, ammo: butt ? null : item.ammo };
 }

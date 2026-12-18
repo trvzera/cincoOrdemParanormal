@@ -76,7 +76,7 @@ test("benefícios escolhidos de origem e trilha ajustam categoria, proficiência
   const worker = r.attackProfile({...agent,origin:"Operário"},item);
   assert.deepEqual([worker.hasTraining,worker.bonus,worker.damageBonus,worker.threat],[true,8,3,19]);
   assert.equal(r.attackProfile({...agent,origin:"Militar"},model("Pistola")).damageBonus,2);
-  assert.equal(r.attackProfile({...agent,origin:"Lutador"},model("Faca")).damageBonus,4);
+  assert.equal(r.attackProfile({...agent,origin:"Lutador"},model("Faca")).damageBonus,5);
   assert.equal(r.effectiveCategory({...agent,origin:"Engenheiro"},{...model("Bandoleira"),tool:true}),0);
   const sniper = {...agent,addedAbilities:[{name:"A Favorita"},{name:"Técnica Secreta"}]};
   assert.equal(r.effectiveCategory(sniper,{...model("Fuzil de precisão"),favorite:true}),1);
@@ -103,4 +103,27 @@ test("motosserra, coronhada e empunhadura alternativa respeitam os dados de cada
   assert.deepEqual([...r.rollWeaponDamage(p,false,()=>values.shift()).dice],[6,1,1,1]);
   assert.equal(r.attackProfile(agent,{...model("Bastão"),twoHands:true}).faces,8);
   assert.equal(r.attackProfile(agent,{...model("Espingarda"),mode:"Coronhada"}).faces,6);
+});
+
+test("Luta usa Agilidade só quando a regra do ataque permite e ela supera Força", () => {
+  const knife = model("Faca");
+  const hammer = model("Martelo");
+  const profile = (forca, agilidade, item) => r.attackProfile({
+    ...agent, attributes: {...agent.attributes, Força:forca, Agilidade:agilidade},
+  }, item);
+  for (const [forca, agilidade, item, expected] of [
+    [2,3,knife,"Agilidade"],
+    [2,2,knife,"Força"],
+    [3,2,{...knife,attribute:"Agilidade"},"Força"],
+    [2,3,{...knife,attribute:"Força"},"Força"],
+    [2,3,{...hammer,attribute:"Agilidade"},"Força"],
+    [2,3,{...hammer,agileAttack:true},"Agilidade"],
+    [2,2,{...hammer,agileAttack:true},"Força"],
+  ]) {
+    const result = profile(forca,agilidade,item);
+    assert.equal(result.skill,"Luta");
+    assert.equal(result.attribute,expected);
+    assert.equal(result.score,expected === "Força" ? forca : agilidade);
+  }
+  assert.equal(profile(3,1,{...knife,mode:"Arremesso"}).attribute,"Agilidade");
 });

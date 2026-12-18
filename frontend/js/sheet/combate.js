@@ -58,6 +58,7 @@ function weaponCard(item, index) {
       delete updated.skill;
       delete updated.attribute;
       delete updated.damageAttribute;
+      delete updated.agileAttack;
     }
     const inventory = [...agent.inventory];
     inventory[index] = updated;
@@ -86,12 +87,13 @@ function weaponCard(item, index) {
     controls[key] = control;
   }
   field(fields,"skill","Perícia",["Luta","Pontaria",...skills.filter(s => !["Luta","Pontaria"].includes(s))]);
-  field(fields,"attribute","Atributo",attributeNames);
+  field(fields,"attribute","Atributo",["Automático", ...attributeNames]);
   if (weaponModes(item).length > 1) field(tweaks,"mode","Modo",weaponModes(item));
   field(tweaks,"damageAttribute","Atributo do dano",["Automático","Nenhum",...attributeNames]);
   field(tweaks,"attackBonus","Extra no ataque");
   field(tweaks,"damageBonus","Extra no dano");
   for (const [key, text, enabled] of [
+    ["agileAttack","Uma regra deste ataque permite usar Agilidade com Luta",true],
     ["supported","Arma apoiada",item.tripod],
     ["aimed","Mirar · Veterano em Pontaria",item.sniper],
   ]) {
@@ -127,11 +129,17 @@ function weaponCard(item, index) {
       else if (key === "damageAttribute") field.value = item[key] || "Automático";
       else field.value = item[key] || p[key];
     }
+    const attribute = controls.attribute;
+    attribute.options[0].textContent = "Automático · " + p.defaultAttribute;
+    const agility = [...attribute.options].find(option => option.value === "Agilidade");
+    agility.disabled = p.skill === "Luta" && !p.canUseAgility;
+    attribute.value = (agility.disabled && item.attribute === "Agilidade") ? "Automático" : item.attribute || "Automático";
+    controls.agileAttack.parentElement.hidden = p.skill !== "Luta" || p.agileWeapon;
     tag.textContent = p.threat + "/×" + p.multiplier;
     description.textContent = [damageFormula(p,false) + " " + p.damageType, p.mode,
       p.mode === "Arremesso" ? shortRange : p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil"].filter(Boolean).join(" · ");
     const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
-    preview.textContent = dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
+    preview.textContent = p.attribute + " · " + dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
     const warnings = p.penalties.map(([name, count]) => name + " −" + count + "d20");
     if (p.unsupported) warnings.push("Sem apoio −5");
     const missingAmmo = p.ammo && !hasSupply(agent.inventory, p.ammo);

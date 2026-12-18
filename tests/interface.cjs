@@ -123,7 +123,7 @@ async function run(engine) {
     await page.locator('[data-stat="Intelecto"] .plus').tap();
     await page.locator('[data-stat="Intelecto"] .minus').tap();
     await inspect("atributos");
-    for (const name of ["Força","Agilidade","Intelecto","Presença"]) {
+    for (const name of ["Força","Agilidade","Agilidade","Intelecto"]) {
       await page.locator('[data-stat="' + name + '"] .stat-toggle').press("ArrowUp");
     }
     await click("#next");
@@ -224,14 +224,17 @@ async function run(engine) {
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     await seeSection(0);
-    await page.locator(".weapon-card select").first().selectOption("Luta");
-    await page.locator(".weapon-card select").nth(1).selectOption("Agilidade");
+    assert.match(await page.locator(".attack-preview").innerText(), /^Agilidade · 3d20/);
+    const attackAttribute = page.locator('.weapon-card select[name="attribute"]');
+    await attackAttribute.selectOption("Força");
+    assert.match(await page.locator(".attack-preview").innerText(), /^Força · 2d20/);
+    await attackAttribute.selectOption("Automático");
     await click(".weapon-card summary");
     const damageExtra = page.getByLabel("Extra no dano", {exact:true});
     assert.equal(await damageExtra.inputValue(), "0");
     await damageExtra.fill("3");
     await damageExtra.press("Tab");
-    assert.match(await page.locator(".attack-preview").innerText(), /2d4\+5/);
+    assert.match(await page.locator(".attack-preview").innerText(), /2d4\+6/);
     await inspect("combate",3);
     await click(".combat-actions button:first-child");
     await page.waitForSelector("#roll-toast .roll-total");
@@ -279,6 +282,13 @@ async function run(engine) {
     await click("#item-editor .primary-button");
     await seeSection(0);
     assert.match(await page.locator(".weapon-card .warning").innerText(), /Arma sem proficiência/);
+    assert.match(await page.locator(".attack-preview").innerText(), /^Força/);
+    assert(await attackAttribute.locator('option[value="Agilidade"]').isDisabled());
+    await click(".weapon-card summary");
+    const agileException = page.getByLabel("Uma regra deste ataque permite usar Agilidade com Luta");
+    await agileException.check();
+    assert.match(await page.locator(".attack-preview").innerText(), /^Agilidade/);
+    await agileException.uncheck();
     await click("#mobile-columns button:first-child");
     await click("#edit-equipment-notes");
     await page.check('#weapon-training input[value="táticas"]');
