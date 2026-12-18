@@ -72,7 +72,7 @@ Em telas largas há três colunas com rolagem independente. Em telas menores, al
 ### Agente
 
 - Clique no espaço ao lado do nome para enviar ou trocar um retrato. A biblioteca exibe a mesma foto em cores nos cards, na lista e nas fichas fixadas. Ela guarda uma cópia quadrada de até 480 pixels. Para removê-la, abra a engrenagem da ficha.
-- Em **Configurações da ficha**, a opção **Desabilitar restrições de ficha** libera a distribuição de atributos, os graus, a carga e as escolhas dos catálogos. A preferência vale para as fichas atuais e futuras no mesmo navegador e endereço. Quando você reativa as regras, as entradas permanecem salvas. Os graus excedentes podem ficar suspensos. Valores além dos limites da API são calculados localmente.
+- Em **Configurações da ficha**, a opção **Desabilitar restrições de ficha** libera a distribuição de atributos, os graus, os limites de carga, categoria e mãos, e as escolhas dos catálogos. A preferência vale para as fichas atuais e futuras no mesmo navegador e endereço. Quando você reativa as regras, as entradas permanecem salvas. Os graus excedentes podem ficar suspensos. Valores além dos limites da API são calculados localmente.
 
 - Clique em um atributo para rolar. O lápis amplia o diagrama e desfoca o restante da ficha. Ajuste os valores nos círculos com **−** e **+** ou com as setas do teclado. Na ficha pronta, o intervalo é de 0 a 5 e o editor informa o total previsto para o NEX atual.
 - Escolha o **NEX** no menu suspenso. A ficha recalcula PV, Sanidade, PE e o limite de PE por turno, preservando os pontos gastos até o mínimo de zero.
@@ -98,17 +98,27 @@ Em telas largas há três colunas com rolagem independente. Em telas menores, al
 - Adicione **Treinamento em Perícia** em **Habilidades** e marque os níveis em que adquiriu o poder. Cada escolha dá um grau a duas perícias distintas. A opção de 50% usa Versatilidade. Reduzir o NEX ou o Intelecto suspende os graus excedentes sem apagar as escolhas.
 - Clique no nome da perícia para consultar a regra ou no d20 para rolar. O teste usa o maior de um d20 por ponto do atributo. Com atributo zero, usa o menor de dois d20. Cada teste toca uma de quatro gravações de dados. Críticos e falhas têm quatro efeitos cada. Cada grupo evita repetir o último som e uma nova rolagem interrompe a anterior. A notificação desaparece gradualmente após seis segundos.
 - O dado escolhido antes da soma do bônus define o efeito. Um 20 ilumina as bordas em verde. Um 1 ilumina as bordas em vermelho e faz a ficha tremer brevemente. Com a redução de movimento do dispositivo ativada, o resultado continua em destaque na notificação sem pulso nem tremor.
-- As penalidades de carga e proteção pesada entram nos testes afetados. Aplique à parte efeitos circunstanciais e penalidades por falta de proficiência.
+- Use **Por grau** para ver as perícias de maior treinamento primeiro e **Por nome** para voltar à ordem alfabética. As marcas **Só treinado**, **Carga** e **Kit** indicam as regras de uso. A marca de carga inclui a penalidade vigente. Alguns usos de perícia exigem kit. Nesses casos, aplique −5 em Extra se o personagem estiver sem o kit.
+- Sem proficiência em uma proteção equipada, os testes de Força e Agilidade perdem dois dados. Escudos exigem a mesma proficiência de uma proteção pesada. Registre concessões da mesa em **Resistências e proficiências**. O campo de anotações é apenas descritivo.
 - Em críticos e falhas, o efeito sonoro começa cerca de 120 ms depois do início dos dados.
 
 ### Inventário
 
-Os itens ficam em ordem alfabética dentro de **Escudos**, **Itens comuns** e **Proteções**. Equipar, editar ou excluir um item conserva a ordem dos demais.
+Os itens aparecem em ordem alfabética por grupo. Em **Adicionar**, escolha uma das 34 armas, uma proteção, um pacote de munição, um equipamento geral ou um item personalizado. O editor mostra a carga e a cota que resultarão da alteração antes de salvar.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau.
-- Em **Adicionar**, escolha um item comum, proteção leve, proteção pesada ou escudo. Para editar um item, clique no nome. As cotas excedidas aparecem em destaque para revisão pela mesa. A categoria 0 consome apenas carga.
+- Selecione o nome de um item para editá-lo. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
+- Quando disponíveis, marque no editor os benefícios **A Favorita**, **Ferramenta de Trabalho**, **Ferramenta Favorita**, **Mochila de Utilidades** ou **Ferramentas Paranormais**. Desmarque a escolha anterior para transferir o benefício a outro item.
 - **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
-- A sobrecarga reduz a Defesa em 5 e o deslocamento em 3 m. O dobro da capacidade é o limite absoluto.
+- A capacidade é de 5 espaços por ponto de Força, ou 2 espaços com Força zero. **Inventário Otimizado** soma o Intelecto à Força para esse cálculo. **Mochila militar** concede 2 espaços adicionais. A sobrecarga reduz em 5 a Defesa e as perícias de carga, e em 3 m o deslocamento. Com as regras ativas, o máximo é o dobro da capacidade.
+
+### Combate
+
+- Em **Detalhes → Combate**, use **Equipar armas** para abrir o inventário. Selecione **Equipar** ou marque **Equipar agora** no editor. Armas e escudo dividem as duas mãos disponíveis. Para bastão e espada, a empunhadura altera o dado de dano.
+- Cada arma equipada tem controles de **Ataque**, **Dano** e **Crítico**. Ajuste a perícia e o atributo separadamente. Com uma faca, por exemplo, é possível usar Luta com Agilidade. Os ajustes ficam salvos por arma. Trocar de modo restaura os padrões de perícia e atributo para aquele ataque.
+- O ataque inclui o grau, o bônus extra da perícia, os ajustes da arma e as penalidades aplicáveis. Sem proficiência na arma, o ataque perde dois dados. Com zero dados, role dois e mantenha o menor. Cada ponto negativo acrescenta mais um dado a essa rolagem.
+- A margem de ameaça é comparada ao dado escolhido. A mesa confere o acerto contra a Defesa do alvo. **Crítico** multiplica os dados básicos, somando os dados adicionais e bônus fixos uma única vez. Por exemplo, um revólver com +3 causa 2d6+3 ou 6d6+3 no crítico.
+- Em **Ajustar ataque e dano**, escolha modos como arremesso, coronhada e rajada e informe bônus circunstanciais. A ficha avisa se faltar munição. A mesa ainda controla gastos, recargas, efeitos de cena e a resistência do alvo. Modificações de armas ficam para outra etapa.
 
 ### Habilidades, rituais e perfil
 
@@ -132,7 +142,7 @@ Ainda não há sincronização com servidor, restauração pelo JSON ou importa�
 
 ## Em desenvolvimento
 
-Faltam as escolhas específicas de algumas origens, como a especialização de Profissão e os itens de Engenheiro e Operário. O painel do mestre, o controle de cenas e a execução automática de rituais estão em estudo.
+Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. O painel do mestre, o controle de cenas e a execução automática de rituais estão em estudo.
 
 ## Testes
 
@@ -155,7 +165,7 @@ npm run test:interface -- chromium webkit firefox
 
 Para executar em um único motor, passe apenas o nome dele. Sem argumentos, o teste usa Chromium ou o Chrome instalado. Para guardar capturas, defina `CAPTURAS=.work/telas` antes do comando e execute um motor por vez.
 
-- O roteiro percorre a biblioteca, a criação, os modais iniciais, a ficha, os catálogos, o inventário, as condições e a progressão. Ele verifica a largura do conteúdo e o espaço disponível para listas e painéis em 30 combinações de janela e tamanho de fonte, incluindo paisagem, tablet em tela dividida e texto a 200%.
+- O roteiro percorre a biblioteca, a criação, os modais iniciais, a ficha, os catálogos, o inventário, a proficiência, as rolagens de combate, as condições e a progressão. Ele verifica a largura do conteúdo e o espaço disponível para listas e painéis em 30 combinações de janela e tamanho de fonte, incluindo paisagem, tablet em tela dividida e texto a 200%.
 - O axe-core verifica critérios automatizáveis das [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nos níveis A e AA a 390 e 1440 pixels de largura. O roteiro também testa atalhos de teclado, foco, toque e mouse. No Chromium, a navegação da ficha é exercitada com cores forçadas.
 - Antes de uma versão pública, confira em aparelhos reais a abertura do teclado virtual, a mudança de orientação e o zoom. Com VoiceOver ou TalkBack, confira a leitura dos atributos, o anúncio de resultados e condições e o retorno do foco ao fechar cada diálogo. A automação não certifica conformidade integral.
 
