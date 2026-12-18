@@ -1,7 +1,8 @@
 .sheet-bar {
+  min-width: 0; flex-wrap: wrap;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 0 20px;
   padding: calc(14px + var(--safe-top)) max(var(--gutter), var(--safe-right)) 14px max(var(--gutter), var(--safe-left));
   border-bottom: 1px solid var(--line);
   background: var(--sidebar);
@@ -39,7 +40,7 @@ details[open] > :not(summary) { animation: appear .26s var(--ease); }
   }
 }
 .field { display: grid; gap: 8px; min-width: 0; font-size: .9375rem; font-weight: 500; text-align: left; }
-.field :is(input,textarea,select) { padding: 12px 14px; width: 100%; min-width: 0; background: var(--surface); color: var(--primary); border-radius: var(--radius); border: 1px solid var(--line); font: 400 1rem/1.4 var(--sans); resize: vertical; }
+.field :is(input,textarea,select) { padding: 12px 14px; width: 100%; min-width: 0; background: var(--surface); color: var(--primary); border-radius: var(--radius); border: 1px solid var(--input-line); font: 400 1rem/1.4 var(--sans); resize: vertical; }
 @media (max-width: 760px) {
   .sheet-bar { padding-block: calc(8px + var(--safe-top)) 8px; }
   .sheet-bar > span { display: none; }
@@ -93,7 +94,6 @@ details[open] > :not(summary) { animation: appear .26s var(--ease); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: clamp(116px, 27cqw, 146px);
   min-height: 48px;
   left: 0;
   top: 0;
@@ -116,6 +116,14 @@ details[open] > :not(summary) { animation: appear .26s var(--ease); }
 @container (width < 370px) {
   .stat-toggle[aria-expanded=true] .stat-value, .score-actions { margin-top: -6px; }
 }
-@container (width < 292px) {
-  .diagram [data-stat="Intelecto"] .score-actions { margin-left: -4px; }
+
+/* Mantém o valor centralizado entre os dois alvos, mesmo com texto ampliado. */
+.diagram [data-stat] { --stepper: clamp(116px, max(27cqw, 92px + 1.25rem), 170px); --shift: 0px; }
+.diagram [data-stat="Intelecto"] { --shift: min(0px, 20.65cqw - var(--stepper) / 2 - 3px); }
+.diagram [data-stat="Força"] { --shift: max(0px, var(--stepper) / 2 + 3px - 25.3cqw); }
+.diagram [data-stat] .score-actions { width: var(--stepper); margin-left: var(--shift); }
+.stat-toggle[aria-expanded=true] .stat-value { margin-left: var(--shift); }
+@media (forced-colors: active) {
+  .diagram { forced-color-adjust: none; }
+  .diagram button:focus-visible { outline-color: white !important; }
 }

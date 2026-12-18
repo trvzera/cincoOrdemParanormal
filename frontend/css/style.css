@@ -8,6 +8,7 @@
   --selected: #3b3b3e;
   --elevated: #252527;
   --line: #323234;
+  --input-line: #797980;
   --primary: #f5f5f7;
   --secondary: #b8b8bd;
   --muted: #a1a1a8;
@@ -45,6 +46,7 @@ h1, .modal-heading h2, .empty-state h2, .agent-name {
   letter-spacing: -.025em;
 }
 .icon-button {
+  flex: none;
   display: grid;
   place-items: center;
   width: var(--hit);
@@ -187,12 +189,15 @@ h1 { font-size: clamp(2.125rem, 4cqw, 2.75rem); letter-spacing: -.038em; }
 .search-field svg { width: 18px; height: 18px; stroke-width: 2; }
 .search-field input { width: 100%; min-height: var(--hit); font-size: .9375rem; color: var(--primary); outline: none; }
 input::placeholder { color: var(--muted); opacity: 1; }
+.search-field { box-shadow: inset 0 0 0 1px var(--input-line); }
 .search-field:focus-within { outline: 2px solid var(--secondary); outline-offset: 2px; }
 kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75rem/1.25 var(--sans); background: var(--line); color: var(--secondary); }
 .search-field:has(input:not(:placeholder-shown)) kbd { display: none; }
 
 /* O realce é compartilhado pelos botões de cada seletor. */
 .segments {
+  overflow-x: auto;
+  scrollbar-width: thin;
   position: relative;
   display: flex;
   padding: 4px;
@@ -215,7 +220,8 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 }
 .segments button {
   position: relative;
-  min-width: var(--hit);
+  min-width: max-content;
+  white-space: nowrap;
   min-height: 36px;
   display: grid;
   place-items: center;
@@ -230,7 +236,7 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 .segments button:focus-visible { outline-offset: -1px; }
 .segments [aria-pressed="true"] { color: var(--primary); }
 .segments:not([style]) [aria-pressed="true"] { background: var(--selected); }
-.view-switch button { padding-inline: 0; }
+.view-switch button { padding-inline: 0; min-width: var(--hit); }
 .view-switch svg { width: 18px; height: 18px; stroke-width: 1.9; }
 /* Fichas e retratos. */
 .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -349,6 +355,8 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 
 /* Painéis e feedback */
 dialog {
+  overflow-wrap: anywhere;
+  scroll-padding-block: 12px;
   color: var(--primary);
   background: var(--elevated);
   width: min(460px, 100% - 32px);
@@ -364,10 +372,10 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
 dialog[open] { animation: appear .22s var(--ease); }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
 .modal-heading, .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.modal-heading { margin: -4px -4px 20px 0; }
+.modal-heading { margin: -4px 0 20px; }
 .modal-heading h2 { font-size: 1.75rem; }
 .modal-heading .icon-button { background: var(--line); }
-.modal-actions { justify-content: flex-end; margin-top: 8px; }
+.modal-actions { flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
 #mobile-menu > button { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 52px; }
 #mobile-menu > button + button { border-top: 1px solid var(--selected); }
 #toast {
@@ -431,7 +439,9 @@ dialog[open] { animation: appear .22s var(--ease); }
     background: var(--sidebar);
     border-top: 1px solid var(--line);
   }
+  html:has(.bottom-nav) { scroll-padding-bottom: calc(var(--bottom-nav) + var(--safe-bottom) + 16px); }
   .bottom-nav > * {
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -508,7 +518,7 @@ dialog[open] { animation: appear .22s var(--ease); }
     border-radius: 24px 24px 0 0;
     padding: 20px calc(var(--gutter) + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
   }
-  .modal-actions > button { flex: 1; padding-inline: 10px; }
+  .modal-actions > button { flex: 1 0 min(100%, 7rem); padding-inline: 10px; }
 }
 @media (max-width: 24rem) {
   :root { --gutter: 16px; }
@@ -537,3 +547,26 @@ dialog[open] { animation: appear .22s var(--ease); }
 .site-credits strong, .site-credits nav { color: var(--primary); }
 .site-credits nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
 .site-credits nav a { text-decoration: underline; text-underline-offset: 3px; padding-block: 5px; }
+
+.skip-link {
+  position: fixed; top: max(8px, var(--safe-top)); left: max(8px, var(--safe-left));
+  padding: 12px 16px; background: var(--primary); color: var(--canvas); border-radius: var(--radius);
+  z-index: 10;
+}
+.skip-link:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+.segments button:is([aria-pressed=true], [aria-current=step]) {
+  box-shadow: inset 0 0 0 1px #96969e;
+}
+:is(.primary-button,.secondary-button) { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .search-field input { font-size: max(1rem, 16px); }
+}
+@media (forced-colors: active) {
+  .segments button:is([aria-pressed=true], [aria-current=step]), button[aria-pressed=true] {
+    outline: 2px solid Highlight; outline-offset: -3px;
+  }
+  :focus-visible { outline: 3px dashed Highlight !important; }
+  .search-field, .primary-button, .secondary-button, .icon-button { border: 1px solid ButtonText; }
+  .search-field:focus-within { outline-color: Highlight; }
+  .segments button:disabled { color: GrayText; }
+}
