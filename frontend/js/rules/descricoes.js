@@ -96,7 +96,7 @@ const abilityDescriptions = {
   "Saber Ampliado": "Aprenda um ritual de 1º círculo e um de cada novo círculo que liberar. Eles ficam fora do limite de rituais conhecidos.",
   "Grimório Ritualístico": "Guarde no grimório tantos rituais de 1º ou 2º círculo quanto seu Intelecto e mais um por novo círculo. Eles não ocupam vagas comuns. Empunhe o livro e consulte-o com ação completa antes de conjurar. Ocupa um espaço e pode ser refeito em dois interlúdios.",
   "Rituais Eficientes": "Aumente a DT de resistência a todos os seus rituais em 5.",
-  "Mente Sã": "Ganhe +5 nos testes de resistência contra efeitos paranormais.",
+  "Mente Sã": "Você recebe resistência paranormal +5. Some esse bônus aos testes de resistência contra efeitos paranormais.",
   "Presença Poderosa": "Some Presença ao limite de PE por turno para conjurar rituais. A DT permanece igual.",
   "Inabalável": "Ganhe resistência 10 a dano mental e paranormal. Quando Vontade reduziria o dano paranormal pela metade, um sucesso evita todo o dano.",
   "Lâmina Maldita": "Aprenda Amaldiçoar Arma. Se já o conhece, pode lançá-lo com movimento por mais 1 PE. A arma amaldiçoada permite atacar com Ocultismo.",
@@ -140,7 +140,7 @@ const ritualDescriptions = {
     details: ["reação", "pessoal", "você", "instantânea"],
     effect: "Ganhe +15 na Defesa contra um ataque ou em um teste de resistência.",
     upgrades: [
-      "Verdadeiro (+5 PE) · Proteja um aliado próximo.",
+      "Verdadeiro (+5 PE) · Aplique o bônus a um aliado à sua escolha em alcance curto.",
     ],
   },
   "Alterar Memória": {
@@ -217,7 +217,7 @@ const ritualDescriptions = {
     details: ["padrão", "curto", "arma, objeto ou chama", "cena"],
     effect: "Escolha como manipular o fogo ao conjurar.\n\nChamejar: a arma corpo a corpo causa +1d6 de fogo.\nEsquentar: o objeto e quem o usa sofrem 1d6 de fogo por rodada. Uma ação completa para resfriá-lo encerra o efeito.\nExtinguir: apague uma chama Grande ou menor. A fumaça concede camuflagem leve num raio de 3 m.\nModelar: desloque chamas até 9 m por rodada para causar 3d6 de fogo.",
     upgrades: [
-      "Discente (+3 PE) · Sustente e use um movimento por rodada para causar 4d6 de Energia, com Reflexos para reduzir à metade.",
+      "Discente (+3 PE) · A duração passa a ser sustentada. Uma vez por rodada, use uma ação de movimento para atingir um alvo em alcance curto com uma labareda de 4d6 de Energia. Reflexos reduz o dano à metade.",
       "Verdadeiro (+7 PE, 3º) · A labareda passa a 8d6.",
     ],
   },
@@ -225,8 +225,8 @@ const ritualDescriptions = {
     details: ["padrão", "toque", "1 ser", "instantânea"],
     effect: "Recupere 3d8+3 PV do alvo. Ele envelhece um ano.",
     upgrades: [
-      "Discente (+2 PE, 2º) · Cura 5d8+5.",
-      "Verdadeiro (+9 PE, 4º e afinidade) · Cura 7d8+7 dos seres escolhidos em alcance curto.",
+      "Discente (+2 PE, 2º) · Recupere 5d8+5 PV.",
+      "Verdadeiro (+9 PE, 4º e afinidade) · Cada ser escolhido em alcance curto recupera 7d8+7 PV.",
     ],
   },
   "Cinerária": {
@@ -247,10 +247,10 @@ const ritualDescriptions = {
   },
   "Compreensão Paranormal": {
     details: ["padrão", "toque", "1 ser ou objeto", "cena", "Vontade anula"],
-    effect: "Entenda idiomas humanos em registros, comunique-se com uma pessoa ou perceba emoções simples de um animal. Um alvo involuntário pode resistir.",
+    effect: "Entenda idiomas humanos em registros, comunique-se com uma pessoa ou perceba emoções simples de um animal. Um alvo involuntário pode resistir com Vontade.",
     upgrades: [
       "Discente (+2 PE, 2º) · Vários alvos em alcance curto.",
-      "Verdadeiro (+5 PE, 3º) · Você fala, entende e escreve qualquer idioma humano.",
+      "Verdadeiro (+5 PE, 3º) · Com alcance pessoal, você passa a falar, compreender e escrever qualquer idioma humano.",
     ],
   },
   "Conhecendo o Medo": {
@@ -291,21 +291,21 @@ const ritualDescriptions = {
   },
   "Convocação Instantânea": {
     details: ["padrão", "ilimitado", "1 objeto de até 2 espaços", "instantânea", "Vontade anula"],
-    effect: "Traga à mão um item marcado. Se o portador resistir, descubra quem está com ele e onde. Por uma hora, um movimento pode devolvê-lo.",
+    effect: "Traga à mão um item marcado. O portador pode impedir a convocação com Vontade. Nesse caso, você descobre onde está o item e quem o carrega. Por uma hora, um movimento pode devolvê-lo.",
     upgrades: [
       "Discente (+4 PE) · Até 10 espaços.",
-      "Verdadeiro (+9 PE) · Sacrifique 1 PE permanente para guardar um recipiente de até 10 espaços no Outro Lado e convocá-lo com uma miniatura e ação padrão.",
+      "Verdadeiro (+9 PE) · Sacrifique 1 PE permanente para guardar um recipiente Médio com até 10 espaços em itens no Outro Lado e convocá-lo com uma miniatura e ação padrão.",
     ],
   },
   "Convocar o Algoz": {
     details: ["padrão", "1,5 m", "1 pessoa", "sustentada", "Vontade parcial, Fortitude parcial"],
-    effect: "O algoz surge ao seu lado e percorre 12 m na direção do alvo ao fim de cada turno seu. Em alcance curto, uma falha em Vontade deixa o alvo abalado. Se estiver adjacente, o alvo testa Fortitude. Falha reduz seus PV a 0. Sucesso causa 6d6 de Morte sem reduzir a menos de 1 PV.\n\nO algoz é incorpóreo e imune a dano. Continua a perseguição fora do alcance e desaparece quando o alvo fica morrendo ou o ritual é dissipado.",
+    effect: "O algoz surge ao seu lado e percorre 12 m na direção do alvo ao fim de cada turno seu. Em alcance curto, uma falha em Vontade deixa o alvo abalado. Se estiver adjacente, o alvo testa Fortitude. Em caso de falha, o alvo fica com 0 PV. Sucesso causa 6d6 de Morte sem reduzir a menos de 1 PV.\n\nO algoz é incorpóreo e imune a dano. Continua a perseguição fora do alcance e desaparece quando o alvo fica morrendo ou o ritual é dissipado.",
   },
   "Corpo Adaptado": {
     details: ["padrão", "toque", "1 pessoa ou animal", "cena"],
     effect: "Proteja o alvo de temperaturas extremas e sufocamento por fumaça. Ele pode respirar tanto no ar quanto na água.",
     upgrades: [
-      "Discente (+2 PE) · Dura um dia.",
+      "Discente (+2 PE) · A duração passa a 1 dia.",
       "Verdadeiro (+5 PE) · Pessoas ou animais escolhidos em alcance curto.",
     ],
   },
@@ -314,7 +314,7 @@ const ritualDescriptions = {
     effect: "Cause 2d8+2 de Morte pelo toque.",
     upgrades: [
       "Discente (+2 PE) · Ataque corpo a corpo na conjuração. Se acertar, some 3d8+3 ao dano da arma, sem resistência.",
-      "Verdadeiro (+5 PE, 3º) · Atinja todos em um raio de 6 m com 8d8+8.",
+      "Verdadeiro (+5 PE, 3º) · O alcance passa a pessoal. A explosão de 6 m de raio causa 8d8+8 de Morte.",
     ],
   },
   "Definhar": {
@@ -327,7 +327,7 @@ const ritualDescriptions = {
   },
   "Deflagração de Energia": {
     details: ["completa", "pessoal", "explosão de 15 m de raio", "instantânea", "Fortitude parcial"],
-    effect: "Cause 3d10 × 10 de Energia e quebre itens tecnológicos na área, sem atingir você. Sucesso reduz o dano à metade e restaura os itens em 1d4 rodadas.",
+    effect: "Cause 3d10 × 10 de Energia e quebre itens tecnológicos na área, sem atingir você. Quem passar em Fortitude sofre metade do dano e recupera o uso dos itens após 1d4 rodadas.",
     upgrades: [
       "Verdadeiro (+5 PE) · Escolha quem será atingido.",
     ],
@@ -344,7 +344,7 @@ const ritualDescriptions = {
     effect: "Cause 6d8 divididos entre corte e Sangue. A hemorragia causa mais 2d8 de Sangue por falha em Fortitude no início do turno e cessa após dois sucessos seguidos. Sucesso inicial reduz à metade e evita hemorragia.",
     upgrades: [
       "Discente (+3 PE, 3º) · 10d8 e hemorragia de 4d8.",
-      "Verdadeiro (+7 PE, 3º e afinidade) · Sustente para somar 4d8 e hemorragia aos golpes corpo a corpo.",
+      "Verdadeiro (+7 PE, 3º e afinidade) · O alvo passa a ser você e a duração, sustentada. Seus golpes corpo a corpo causam mais 4d8 de Sangue e provocam hemorragia automaticamente. O alvo ainda testa Fortitude no início de cada turno.",
     ],
   },
   "Detecção de Ameaças": {
@@ -352,7 +352,7 @@ const ritualDescriptions = {
     effect: "Sinta a presença de armadilhas e seres hostis. Com movimento e Percepção contra DT 20, descubra distância e direção.",
     upgrades: [
       "Discente (+3 PE, 3º) · Evite ficar desprevenido contra perigos detectados e ganhe +5 para resistir a armadilhas.",
-      "Verdadeiro (+5 PE, 4º) · Os benefícios de Discente duram um dia.",
+      "Verdadeiro (+5 PE, 4º) · Os benefícios de Discente duram 1 dia.",
     ],
   },
   "Dissipar Ritual": {
@@ -375,16 +375,16 @@ const ritualDescriptions = {
     details: ["padrão", "pessoal", "você", "cena", "Vontade desacredita"],
     effect: "Mude seus traços físicos e sua voz para imitar outra pessoa. Receba +10 em Enganação para disfarces, mantendo suas estatísticas.",
     upgrades: [
-      "Discente (+2 PE) · Altere um ser próximo. Vontade pode impedir.",
-      "Verdadeiro (+5 PE, 3º) · Escolha vários seres próximos.",
+      "Discente (+2 PE) · Altere 1 ser em alcance curto. Se não quiser a mudança, ele pode anulá-la com Vontade.",
+      "Verdadeiro (+5 PE, 3º) · Aplique o efeito de Discente aos seres escolhidos em alcance curto.",
     ],
   },
   "Eco Espiral": {
     details: ["padrão", "curto", "1 ser", "2 rodadas", "Fortitude reduz à metade"],
-    effect: "No próximo turno use uma ação padrão para concentrar-se. No seguinte, use outra para causar dano de Morte igual ao dano sofrido pelo alvo na rodada de concentração. Interromper desfaz o ritual.",
+    effect: "No próximo turno use uma ação padrão para concentrar-se. No seguinte, use outra para causar dano de Morte igual ao dano sofrido pelo alvo na rodada de concentração. Fortitude reduz o dano à metade. Interromper a concentração desfaz o ritual.",
     upgrades: [
       "Discente (+3 PE) · Até cinco seres.",
-      "Verdadeiro (+7 PE, 4º e afinidade) · Concentre-se por até duas rodadas e descarregue na terceira.",
+      "Verdadeiro (+7 PE, 4º e afinidade) · O efeito dura até 3 rodadas. Concentre-se por até duas e descarregue na terceira.",
     ],
   },
   "Eletrocussão": {
@@ -415,8 +415,8 @@ const ritualDescriptions = {
     details: ["livre", "pessoal", "você", "1 rodada"],
     effect: "Você e seus equipamentos ficam invisíveis. Ganhe camuflagem total e +15 em Furtividade até atacar ou agir de forma hostil.",
     upgrades: [
-      "Discente (+3 PE, 3º) · Sustente uma esfera móvel que inclui aliados até 3 m.",
-      "Verdadeiro (+7 PE, 4º e afinidade) · Ação padrão e toque. Sustente a invisibilidade de um ser mesmo quando ele atacar.",
+      "Discente (+3 PE, 3º) · Com duração sustentada, a invisibilidade se estende aos aliados até 3 m de você. Quem sair dessa esfera móvel ou realizar uma ação hostil volta a ficar visível.",
+      "Verdadeiro (+7 PE, 4º e afinidade) · Use uma ação padrão para tocar 1 ser. A duração é sustentada e atacar não encerra a invisibilidade.",
     ],
   },
   "Espirais da Perdição": {
@@ -429,7 +429,7 @@ const ritualDescriptions = {
   },
   "Ferver Sangue": {
     details: ["padrão", "curto", "1 ser", "sustentada", "Fortitude parcial"],
-    effect: "Na conjuração e em cada início de turno, cause 4d8 de Sangue e deixe o alvo fraco. Sucesso reduz à metade e evita a condição naquela rodada. Dois sucessos seguidos encerram o efeito.",
+    effect: "Na conjuração e em cada início de turno, cause 4d8 de Sangue e deixe o alvo fraco. Um sucesso em Fortitude reduz o dano à metade e evita a condição naquela rodada. Dois sucessos seguidos encerram o efeito.",
     upgrades: [
       "Verdadeiro (+4 PE, 4º e afinidade) · Afete os seres escolhidos.",
     ],
@@ -438,16 +438,16 @@ const ritualDescriptions = {
     details: ["completa", "extremo", "buraco negro com 1,5 m de diâmetro", "4 rodadas", "Fortitude parcial"],
     effect: "Por rodada, falhar em Fortitude a até 90 m derruba e puxa 30 m. Segurar-se com movimento dá +5 no teste. Começar o turno tocando o vácuo causa 100 de Morte.",
     upgrades: [
-      "Discente (+5 PE e afinidade) · Cinco rodadas e você fica imune.",
-      "Verdadeiro (+10 PE e afinidade) · Seis rodadas e imunidade para os escolhidos.",
+      "Discente (+5 PE e afinidade) · Dura 5 rodadas e não afeta você.",
+      "Verdadeiro (+10 PE e afinidade) · Dura 6 rodadas e poupa os seres escolhidos no alcance.",
     ],
   },
   "Flagelo de Sangue": {
     details: ["padrão", "toque", "1 pessoa", "cena", "Fortitude parcial"],
-    effect: "Marque a pessoa com uma ordem. Desobedecer causa 10d6 de Sangue e deixa o alvo enjoado nessa rodada. Sucesso reduz à metade e evita a condição. Dois sucessos seguidos apagam a marca.",
+    effect: "Marque a pessoa com uma ordem. Desobedecer causa 10d6 de Sangue e deixa o alvo enjoado nessa rodada. Passar em Fortitude evita a condição e reduz o dano à metade. Dois sucessos seguidos apagam a marca.",
     upgrades: [
       "Discente (+3 PE, 3º) · Qualquer ser, exceto criatura de Sangue.",
-      "Verdadeiro (+7 PE, 4º e afinidade) · Discente por um dia.",
+      "Verdadeiro (+7 PE, 4º e afinidade) · Aplique os efeitos de Discente por 1 dia.",
     ],
   },
   "Forma Monstruosa": {
@@ -471,7 +471,7 @@ const ritualDescriptions = {
     effect: "Cause 6d6 de Sangue e recupere PV iguais à metade do dano causado.",
     upgrades: [
       "Discente (+3 PE) · Some o dano a um acerto corpo a corpo sem resistência e cure metade do total.",
-      "Verdadeiro (+7 PE, 4º) · Pela cena, use uma ação padrão por rodada para drenar 4d6 por toque e curar metade.",
+      "Verdadeiro (+7 PE, 4º) · O alcance passa a pessoal. Até o fim da cena, use uma ação padrão por rodada para drenar 4d6 por toque e recuperar metade do dano em PV.",
     ],
   },
   "Inexistir": {
@@ -492,7 +492,7 @@ const ritualDescriptions = {
   },
   "Invólucro de Carne": {
     details: ["padrão", "curto", "1 clone seu", "cena"],
-    effect: "Crie uma cópia sua com equipamento mundano e sem vontade própria. Use movimento para dar uma ordem ou assuma o controle em transe. Percepção identifica o clone, que se desfaz ao sair do alcance ou perder todos os PV.",
+    effect: "Crie uma cópia sua com equipamento mundano e sem vontade própria. Use movimento para dar uma ordem ou assuma o controle em transe. Percepção identifica o clone, que se desfaz ao sair do alcance ou chegar a 0 PV.",
   },
   "Lâmina do Medo": {
     details: ["padrão", "toque", "1 ser", "instantânea", "Fortitude parcial"],
@@ -502,7 +502,7 @@ const ritualDescriptions = {
     details: ["padrão", "pessoal", "círculo com 90 m de raio", "cena"],
     effect: "Descubra direção e distância da pessoa ou objeto mais próximo que corresponda à busca. Alvos específicos exigem uma imagem mental precisa. Chumbo bloqueia a busca.",
     upgrades: [
-      "Discente (+3 PE) · Por toque, revele por uma hora o caminho mais direto para entrar ou sair de um lugar.",
+      "Discente (+3 PE) · Toque 1 pessoa. Por 1 hora, ela saberá o caminho mais direto para entrar ou sair de um lugar.",
       "Verdadeiro (+7 PE, 4º) · Raio de 1 km.",
     ],
   },
@@ -522,20 +522,20 @@ const ritualDescriptions = {
     details: ["padrão", "toque", "1 pessoa", "sustentada", "Vontade parcial"],
     effect: "Você fica desprevenido. A cada turno em contato, uma falha em Vontade obriga o alvo a responder honestamente uma pergunta de sim ou não.",
     upgrades: [
-      "Verdadeiro (+4 PE, 4º) · Execução de um dia a qualquer distância. Exige máscara, cuba de ouro com água, dados do alvo e uma foto ou pertence.",
+      "Verdadeiro (+4 PE, 4º) · A execução leva 1 dia e o alcance é ilimitado. Use uma máscara de categoria II, uma cuba de ouro com água, uma informação sobre o alvo e um objeto pessoal dele ou uma foto.",
     ],
   },
   "Miasma Entrópico": {
     details: ["padrão", "médio", "nuvem com 6 m de raio", "instantânea", "Fortitude parcial"],
-    effect: "Cause 4d8 de dano químico e enjoo por uma rodada. Sucesso reduz o dano à metade e evita o enjoo.",
+    effect: "Cada ser na área sofre 4d8 de dano químico e fica enjoado por 1 rodada. Passar em Fortitude reduz o dano à metade e evita a condição.",
     upgrades: [
       "Discente (+3 PE) · 6d8 de Morte.",
-      "Verdadeiro (+7 PE, 3º) · A nuvem Discente dura três rodadas e repete o dano para quem iniciar o turno dentro dela.",
+      "Verdadeiro (+7 PE, 3º) · A nuvem Discente dura 3 rodadas e repete o dano para quem iniciar o turno dentro dela.",
     ],
   },
   "Nuvem de Cinzas": {
     details: ["padrão", "curto", "nuvem com 6 m de raio e 6 m de altura", "cena"],
-    effect: "Conceda camuflagem leve até 1,5 m e total a partir de 3 m. Vento forte dispersa em quatro rodadas, vendaval em uma. Não funciona debaixo d’água.",
+    effect: "Conceda camuflagem leve até 1,5 m e total a partir de 3 m. Vento forte dispersa as cinzas em 4 rodadas. Um vendaval faz isso em 1 rodada. Não funciona debaixo d’água.",
     upgrades: [
       "Discente (+2 PE, 2º) · Seres escolhidos enxergam através das cinzas.",
       "Verdadeiro (+5 PE, 3º) · Dentro da nuvem, deslocamento de 3 m e −2 nos ataques.",
@@ -543,7 +543,7 @@ const ritualDescriptions = {
   },
   "Ódio Incontrolável": {
     details: ["padrão", "toque", "1 pessoa", "cena"],
-    effect: "O alvo ganha +2 no ataque e dano corpo a corpo e resistência 5 a balístico, corte, impacto e perfuração. Precisa atacar a cada rodada e não pode se concentrar ou agir com calma.",
+    effect: "O alvo ganha +2 no ataque e dano corpo a corpo e resistência 5 a balístico, corte, impacto e perfuração. Precisa atacar a cada rodada, mesmo que só haja um aliado ao alcance. Não pode realizar ações que exijam calma e concentração, como conjurar rituais.",
     upgrades: [
       "Discente (+2 PE) · Ao agredir, pode repetir um ataque corpo a corpo contra o mesmo alvo.",
       "Verdadeiro (+5 PE, 3º e afinidade) · Bônus de +5 e metade do dano dos tipos indicados.",
@@ -554,7 +554,7 @@ const ritualDescriptions = {
     effect: "Pergunte sobre uma ação iminente na cena. O mestre rola 1d6 oculto. Em 1 a resposta é negativa, mesmo quando incorreta. Repetir a pergunta mantém o resultado.",
     upgrades: [
       "Discente (+2 PE, 2º) · Em um minuto, obtenha uma pista sobre até um dia no futuro.",
-      "Verdadeiro (+5 PE, 3º) · Após dez minutos, faça uma pergunta por rodada durante cinco rodadas.",
+      "Verdadeiro (+5 PE, 3º) · Após 10 minutos de execução, faça uma pergunta por rodada durante 5 rodadas. As respostas possíveis são “sim”, “não” e “ninguém sabe”. O mestre rola 1d6 para cada pergunta e responde “ninguém sabe” em caso de falha.",
     ],
   },
   "Paradoxo": {
@@ -570,7 +570,7 @@ const ritualDescriptions = {
     effect: "Se o alvo ouvir e falhar em Vontade, dê uma ordem para o turno dele. Você pode fazê-lo se aproximar, fugir, soltar o que segura, sentar ou parar. Com a ordem Pare, fica pasmo e só pode usar reações.",
     upgrades: [
       "Discente (+2 PE) · O alvo passa a ser 1 ser. A nova ordem Sofra causa 3d8 de Conhecimento e deixa o alvo abalado por 1 rodada.",
-      "Verdadeiro (+5 PE, 3º e afinidade) · Até cinco seres ou a ordem de atacar outro alvo.",
+      "Verdadeiro (+5 PE, 3º e afinidade) · Escolha até 5 seres ou ganhe o comando Ataque, que obriga o alvo a usar a ação agredir com todas as suas capacidades contra outro alvo à sua escolha em alcance médio.",
     ],
   },
   "Poeira da Podridão": {
@@ -636,7 +636,7 @@ const ritualDescriptions = {
     details: ["padrão", "médio", "ilusão que se estende a até 4 cubos de 1,5 m", "cena", "Vontade desacredita"],
     effect: "Crie uma imagem ou som simples e intangível. O efeito termina se você sair do alcance.",
     upgrades: [
-      "Discente (+2 PE, 2º) · Sustente até oito cubos, combinando imagem, sons complexos, odores, temperatura, toque e movimento.",
+      "Discente (+2 PE, 2º) · Com duração sustentada, use até 8 cubos de 1,5 m de lado, combinando imagem, sons complexos, odores, temperatura, toque e movimento.",
       "Verdadeiro (+5 PE, 3º) · Simule perigo mortal. Falhas em Vontade causam 6d6 de Conhecimento. Dois sucessos seguidos libertam o alvo.",
     ],
   },
@@ -645,7 +645,7 @@ const ritualDescriptions = {
     effect: "Ganhe 30 PV temporários contra balístico, corte, impacto e perfuração. Como alternativa, reaja ao sofrer dano e ganhe resistência 15 contra aquele dano.",
     upgrades: [
       "Discente (+3 PE) · 60 PV temporários ou resistência 30.",
-      "Verdadeiro (+7 PE, 4º) · Isole um ser ou objeto até Enorme em esfera imóvel próxima. Reflexos evita a prisão.",
+      "Verdadeiro (+7 PE, 4º) · Em alcance curto, envolva um ser ou objeto de tamanho Enorme ou menor em uma esfera imóvel. Reflexos evita a prisão. A esfera permite respirar, mas impede a passagem de seres, objetos e efeitos de dano.",
     ],
   },
   "Teletransporte": {
@@ -664,9 +664,9 @@ const ritualDescriptions = {
   },
   "Terceiro Olho": {
     details: ["padrão", "pessoal", "você", "cena"],
-    effect: "Veja auras em alcance longo, distinguindo elemento e intensidade. Com movimento, identifique poderes e elementos de conjuração de um ser visível em alcance médio.",
+    effect: "Em alcance longo, reconheça o elemento e a intensidade das auras. A aura é fraca para rituais de 1º círculo ou criaturas de VD até 80, moderada para 2º e 3º círculos ou VD 81 a 280 e poderosa para 4º círculo ou VD a partir de 281. Com movimento, identifique poderes e elementos de conjuração de um ser visível em alcance médio.",
     upgrades: [
-      "Discente (+2 PE) · Dura um dia.",
+      "Discente (+2 PE) · A duração passa a 1 dia.",
       "Verdadeiro (+5 PE) · Veja também seres e objetos invisíveis.",
     ],
   },
@@ -679,9 +679,9 @@ const ritualDescriptions = {
   },
   "Transfigurar Terra": {
     details: ["padrão", "longo", "9 cubos com 1,5 m de lado", "instantânea"],
-    effect: "Amoleça o terreno, provoque desabamento de 10d6 de impacto, molde estruturas simples ou solidifique lama e areia para prender quem estiver sobre elas. Reflexos reduz o dano à metade e Atletismo permite escapar.",
+    effect: "Amoleça o terreno, provoque desabamento de 10d6 de impacto, molde estruturas simples ou solidifique lama e areia para prender quem estiver sobre elas. Reflexos reduz o dano à metade e Atletismo permite escapar. Paredes moldadas oferecem cobertura total, com RD 8 e 50 PV a cada 3 m.",
     upgrades: [
-      "Discente (+3 PE) · Quinze cubos.",
+      "Discente (+3 PE) · A área aumenta para 15 cubos de 1,5 m de lado.",
       "Verdadeiro (+7 PE, 4º) · Afete também minerais e metais.",
     ],
   },

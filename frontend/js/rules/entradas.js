@@ -2,7 +2,8 @@
 const compareNames = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true }).compare;
 const circleCost = [0, 1, 3, 6, 10];
 const abilityCosts = {
-  Improvisar: "2 PE + 2 PE por categoria",
+  Improvisar: "2 PE + 2 PE por categoria", Estrategista: "1 PE por aliado",
+  "Criar Selo": "PE do ritual", "Anular Ritual": "PE do ritual",
   "Ataque Especial": "2 a 5", Perito: "2 a 5", "Engenhosidade": "+2 ou +4",
   "Técnica Secreta": "2 PE por efeito", "Na Trilha Certa": "1 PE por sucesso",
   "Discurso Motivador": "4 ou 8", "Segurar o Gatilho": "2 PE por ataque já feito",
@@ -10,7 +11,7 @@ const abilityCosts = {
   "Preparado para Tudo": "3 PE por categoria", "Força Opressora": "1 PE por manobra",
 };
 const fixedCosts = {
-  1: "Faro para Pistas|Espírito Cívico|Ataque de Oportunidade|Golpe Demolidor|Presteza Atlética|Tiro de Cobertura|Estrategista|Cai Dentro|Mãos Rápidas|Movimento Tático|Disparo Letal|Ataque Furtivo|Eloquência|Remendão|Campo Protetor",
+  1: "Faro para Pistas|Espírito Cívico|Ataque de Oportunidade|Golpe Demolidor|Presteza Atlética|Tiro de Cobertura|Cai Dentro|Mãos Rápidas|Movimento Tático|Disparo Letal|Ataque Furtivo|Eloquência|Remendão|Campo Protetor",
   2: "Eclético|Saber é Poder|110%|Processo Otimizado|Posição de Combate|Motor de Busca|Desbravador|Impostor|Incansável|Sentido Tático|Inspirar Confiança|Brecha na Guarda|Revidar|Ataque Extra|Duro de Matar|Conhecimento Aplicado|Nerd|Pensamento Ágil|Disparo Impactante|Paramédico|Equipe de Trauma|Camuflar Ocultismo|Guiado pelo Paranormal|Abraçar a Dor|Gladiador Paranormal|Conjuração Marcial|Manipular Entropia",
   3: "Assassinar|Sombra Fugaz|Surto Temporal",
   5: "Oficial Comandante|Surto de Adrenalina|Truque de Mestre",
