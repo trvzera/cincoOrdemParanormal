@@ -37,12 +37,14 @@ function saveChanges(changes, message = "") {
 }
 
 function selectSection(index) {
+  const changed = recordPanels.children[index].hidden;
   Array.from(recordTabs.children).forEach((button, i) => {
     button.setAttribute("aria-pressed", String(i === index));
     recordPanels.children[i].hidden = i !== index;
   });
   statusLine.textContent = "";
   positionPill(recordTabs, true);
+  if (changed) revealSection(recordPanels.children[index]);
 }
 Array.from(recordTabs.children).forEach((button, i) => {
   button.addEventListener("click", () => selectSection(i));
@@ -182,7 +184,10 @@ const mobileColumns = document.querySelector("#mobile-columns");
 function setColumn(index) {
   Array.from(mobileColumns.children).forEach((button, i) => {
     button.setAttribute("aria-pressed", String(i === index));
-    document.querySelectorAll(".column")[i].classList.toggle("active-column", i === index);
+    const column = document.querySelectorAll(".column")[i];
+    const changed = i === index && !column.classList.contains("active-column");
+    column.classList.toggle("active-column", i === index);
+    if (changed && mobileColumns.clientWidth) revealSection(column);
   });
   positionPill(mobileColumns, true);
 }

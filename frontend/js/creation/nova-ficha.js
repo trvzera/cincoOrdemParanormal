@@ -7,6 +7,7 @@ const next = document.querySelector("#next");
 const back = document.querySelector("#back");
 const error = document.querySelector("#creator-error");
 const originList = document.querySelector("#origins");
+const empty = document.querySelector("#no-origin");
 const originSearch = document.querySelector("#find-origin");
 const custom = document.querySelector("#custom");
 const diagram = document.querySelector(".diagram");
@@ -68,6 +69,7 @@ function updateControls() {
 
 function goTo(index) {
   if (saving || !steps[index] || steps[index].disabled) return;
+  const changed = step !== index;
   step = index;
   error.hidden = true;
   activateScore(null);
@@ -88,6 +90,7 @@ function goTo(index) {
   positionPill(tabs, true);
   if (!tabs.contains(document.activeElement)) panels[step].querySelector("h1").focus({ preventScroll: true });
   panels[step].scrollTop = 0;
+  if (changed) revealSection(panels[step]);
 }
 
 steps.forEach((button, i) => button.addEventListener("click", () => goTo(i)));
@@ -160,7 +163,6 @@ function filterOrigins() {
     if (!option.hidden) matches++;
   }
   originList.scrollTop = 0;
-  const empty = document.querySelector("#no-origin");
   empty.hidden = matches > 0;
   empty.textContent = homebrewMode && !originList.children.length
     ? "Crie sua primeira origem em “Nova origem” para usá-la nesta ficha."
@@ -178,6 +180,7 @@ function readHomebrews() {
 }
 
 function showOrigins(useHomebrews) {
+  const changed = homebrewMode !== useHomebrews;
   homebrewMode = useHomebrews;
   custom.hidden = !homebrewMode;
   originSearch.value = "";
@@ -194,6 +197,7 @@ function showOrigins(useHomebrews) {
   }
   manualSkills.hidden = selectedOrigin?.name !== "Amnésico";
   filterOrigins();
+  if (changed) revealSection(originList.children.length ? originList : empty);
 }
 
 originSearch.addEventListener("input", filterOrigins);

@@ -49,6 +49,7 @@ function setCatalogNav(nav, label, choices) {
     button.value = value;
     button.setAttribute("aria-pressed", String(value === nav.dataset.value));
     button.onclick = () => {
+      if (nav.dataset.value === value) return;
       nav.dataset.value = value;
       for (const sibling of nav.children) sibling.setAttribute("aria-pressed", String(sibling === button));
       positionPill(nav, true);
@@ -58,6 +59,7 @@ function setCatalogNav(nav, label, choices) {
       }
       if (nav === catalogGroup && isAbility()) updateSubgroup();
       renderCatalog();
+      revealSection(catalogResults);
     };
   }
   nav.scrollLeft = 0;
@@ -286,6 +288,7 @@ function renderCatalog() {
 }
 
 function changeCatalogSource(homebrews) {
+  const changed = usingHomebrews !== homebrews;
   usingHomebrews = homebrews;
   catalogSource.children[0].setAttribute("aria-pressed", String(!homebrews));
   catalogSource.children[1].setAttribute("aria-pressed", String(homebrews));
@@ -296,6 +299,7 @@ function changeCatalogSource(homebrews) {
   document.querySelector(".catalog-filters").hidden = false;
   updateCatalogFilters();
   renderCatalog();
+  if (changed) revealSection(catalogResults);
 }
 
 function openCatalog(type) {
@@ -321,6 +325,7 @@ newHomebrew.onclick = () => {
   catalogResults.hidden = true;
   document.querySelector(".catalog-filters").hidden = true;
   homebrewForm.hidden = false;
+  revealSection(homebrewForm);
   homebrewForm.elements.title.focus();
 };
 
@@ -328,6 +333,7 @@ document.querySelector("#cancel-homebrew").onclick = () => {
   homebrewForm.hidden = true;
   catalogResults.hidden = false;
   document.querySelector(".catalog-filters").hidden = false;
+  revealSection(catalogResults);
   newHomebrew.focus();
 };
 

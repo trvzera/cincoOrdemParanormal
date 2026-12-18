@@ -11,6 +11,7 @@ function classTab(index, animate = true) {
   });
   positionPill(classTabs, animate);
   classContent.scrollTop = 0;
+  if (animate) revealSection(classContent);
 }
 Array.from(classTabs.children).forEach((button, index) => {
   button.addEventListener("click", () => classTab(index));

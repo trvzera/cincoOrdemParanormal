@@ -39,3 +39,15 @@ function enableSegmentKeys(group) {
     buttons[to].click();
   });
 }
+
+// Só anima o painel de destino. Busca, rolagem e digitação não reiniciam a transição.
+function revealSection(panel) {
+  if (!panel.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const animation of panel.getAnimations()) {
+    if (animation.id === "section-in") animation.cancel();
+  }
+  panel.animate([
+    { opacity: .45, filter: "blur(5px)" },
+    { opacity: 1, filter: "blur(0)" },
+  ], { id: "section-in", duration: 220, easing: "cubic-bezier(.2,.7,.2,1)" });
+}

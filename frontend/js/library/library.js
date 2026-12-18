@@ -282,13 +282,16 @@ function selectSegment(buttons, key, value) {
 }
 
 function setFilter(value) {
+  const changed = state.filter !== value;
   state.filter = value;
   selectSegment(filters, "filter", value);
   renderAgents();
+  if (changed) revealSection(agentsContainer.hidden ? emptyState : agentsContainer);
 }
 
 function setView(value) {
   closeCardMenu();
+  if (state.view !== value) revealSection(agentsContainer);
   state.view = value;
   agentsContainer.classList.toggle("is-list", value === "list");
   selectSegment(viewButtons, "view", value);

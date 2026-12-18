@@ -55,7 +55,7 @@
 #creator { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 #creator > section {
   flex: 1; min-height: 0; text-align: center; overflow-y: auto; overscroll-behavior: contain;
-  padding: 4px 5px 12px; animation: appear .25s var(--ease);
+  padding: 4px 5px 12px;
 }
 #creator > section, #origins, .class-content { scrollbar-color: var(--selected) transparent; scrollbar-width: thin; }
 #creator .lead { max-width: 680px; margin-bottom: clamp(14px, 3vh, 30px); }
@@ -81,7 +81,6 @@
 #class-dialog .segments button { flex: 1; padding-inline: 6px; }
 #class-dialog footer { padding-top: 16px; border-top: 1px solid var(--line); text-align: right; }
 .class-content { overflow: auto; margin: 16px 0; padding: 0 6px 4px 0; }
-.class-content > * { animation: appear .23s var(--ease); }
 .class-content p { color: var(--secondary); line-height: 1.55; white-space: pre-wrap; }
 .class-content h3 { margin: 20px 0 6px; font-size: 1rem; font-weight: 600; }
 .class-content dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px; color: var(--secondary); font-size: .9375rem; }
