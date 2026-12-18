@@ -47,12 +47,35 @@ function switchGear(items, index) {
   const target = items[index];
   return items.map((item, i) => {
     if (i === index) return { ...item, equipped: !item.equipped };
-    if (!item.equipped || (target.kind === "shield") !== (item.kind === "shield")) return item;
+    if (!item.equipped || !gear[item.kind] || !gear[target.kind] ||
+        (target.kind === "shield") !== (item.kind === "shield")) return item;
     return { ...item, equipped: false };
   });
 }
 
 function loadOf(items = []) {
   // Os cálculos de defesa já somam os espaços da proteção e do escudo equipados.
-  return items.reduce((sum, item) => sum + (item.equipped ? 0 : item.size), 0);
+  return items.reduce((sum, item) => sum + (item.equipped && gear[item.kind] ? 0 : item.size), 0);
+}
+
+function handsUsed(items) {
+  return items.reduce((total, item) => {
+    if (!item.equipped) return total;
+    if (item.kind === "shield") return total + 1;
+    if (item.kind !== "weapon") return total;
+    return total + ((item.grip === "Duas mãos" && !item.oneHand) || item.twoHands ? 2 : 1);
+  }, 0);
+}
+
+// Uma ficha importada ou criada em modo livre pode ter excessos anteriores.
+// Permita corrigir esses itens, mas nunca aumentar o excesso com as regras ativas.
+function inventoryIssue(character, items, professionRank) {
+  const current = inventoryLimits(character, professionRank);
+  const next = inventoryLimits({ ...character, inventory: items }, professionRank);
+  const i = next.counts.findIndex((n, i) => n > Math.max(current.counts[i], next.limits[i]));
+  if (i !== -1) return `Categoria ${categories[i + 1]} · ${next.counts[i]} de ${next.limits[i]} itens. Sua patente é ${next.patent}.`;
+  if (handsUsed(items) > Math.max(2, handsUsed(character.inventory))) {
+    return "Você só tem duas mãos livres para armas e escudo. Guarde um equipamento antes de empunhar outro.";
+  }
+  return "";
 }

@@ -4,6 +4,23 @@ const armorOptions = {
   heavy: { name: "Proteção pesada", defense: 10, spaces: 5 },
 };
 
+function activePower(character, name) {
+  return character.addedAbilities?.some(power => !power.homebrew && power.name === name &&
+    (!power.learnedNex || power.learnedNex <= character.nex)) || false;
+}
+
+function capacityOptions(character) {
+  return {
+    optimized: activePower(character, "Inventário Otimizado"),
+    backpack: character.inventory?.some(item => item.model === "Mochila militar") || false,
+  };
+}
+
+function loadCapacity({ attributes, optimized, backpack }) {
+  const strength = attributes.Força + (optimized ? attributes.Intelecto : 0);
+  return (5 * strength || 2) + (backpack ? 2 : 0);
+}
+
 function equippedLoad({ armor = "none", shield }) {
   return armorOptions[armor].spaces + (shield ? 2 : 0);
 }
@@ -29,7 +46,7 @@ function stepResource(current, maximum, delta) {
 function localSheetStats(data) {
   const { className, attributes, origin, load, nex, armor = "none", shield } = data;
   const type = agentClasses.find((entry) => entry.name === className);
-  const capacity = 5 * attributes.Força || 2;
+  const capacity = loadCapacity(data);
   const total = load + equippedLoad(data);
   if (!Number.isInteger(load) || load < 0 || (!data.unrestricted && total > 2 * capacity)) {
     throw new Error("A carga total não pode exceder o dobro da capacidade.");
@@ -56,10 +73,11 @@ async function baseSheetStats(agent, load = 0, mode = "creation") {
   const data = {
     className: agent.className, attributes: agent.attributes, nex: agent.nex,
     origin: agent.homebrew ? "" : agent.origin, load, mode, armor: agent.armor, shield: agent.shield,
+    ...capacityOptions(agent),
   };
   // As fichas salvas em modo livre devem continuar legíveis ao restaurar as regras.
   if (mode === "sheet" && (Object.values(data.attributes).some((n) => n > 5) ||
-      load + equippedLoad(data) > 2 * (5 * data.attributes.Força || 2))) {
+      load + equippedLoad(data) > 2 * loadCapacity(data))) {
     return localSheetStats({ ...data, unrestricted: true });
   }
   const url = document.querySelector('meta[name="cinco-api"]').content;

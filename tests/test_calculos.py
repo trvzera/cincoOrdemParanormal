@@ -19,6 +19,15 @@ class TestCalculos(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
 
+    def test_beneficios_de_carga(self):
+        dados = agente(mode="sheet", optimized=True, backpack=True, load=7)
+        self.assertEqual(calcular_ficha(dados)["capacity"], 7)
+        self.assertFalse(calcular_ficha(dados)["overloaded"])
+        self.assertTrue(calcular_ficha({**dados, "load": 14})["overloaded"])
+        for alteracao in ({"load": 15}, {"backpack": "sim"}, {"optimized": 1}):
+            with self.assertRaises(ValueError):
+                calcular_ficha({**dados, **alteracao})
+
     def test_inicio_e_carga(self):
         data = self.client.post("/api/calcular", json=agente(load=2)).get_json()
         self.assertEqual(data, {

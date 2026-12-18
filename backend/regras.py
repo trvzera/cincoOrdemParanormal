@@ -54,7 +54,12 @@ def calcular_ficha(dados):
         raise ValueError("Proteção inválida.")
     defesa, espacos = PROTECOES[protecao]
     carga = dados.get("load", 0)
-    capacidade = 5 * valores["Força"] or 2
+    otimizado = dados.get("optimized", False)
+    mochila = dados.get("backpack", False)
+    if type(otimizado) is not bool or type(mochila) is not bool:
+        raise ValueError("Benefícios de carga inválidos.")
+    forca = valores["Força"] + (valores["Intelecto"] if otimizado else 0)
+    capacidade = (5 * forca or 2) + 2 * mochila
     if type(carga) is not int or carga < 0 or carga + espacos + 2 * escudo > 2 * capacidade:
         raise ValueError("A carga total não pode exceder o dobro da capacidade.")
     sobrecarga = carga + espacos + 2 * escudo > capacidade
