@@ -28,6 +28,13 @@ function measure() {
   const issues = new Set();
   const id = el => el.id || el.classList[0] || el.tagName;
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) issues.add("página");
+  const mobileNav = document.querySelector("#sheet-nav");
+  if (mobileNav?.matches("[data-combat]") && matchMedia("(max-width: 760px)").matches) {
+    const tabs = document.querySelector("#record-tabs").getBoundingClientRect();
+    const bottomNav = document.querySelector("#mobile-columns").getBoundingClientRect();
+    if (!tabs.height || Math.abs(tabs.bottom - bottomNav.top) > 1) issues.add("abas de combate longe da barra inferior");
+    if (Math.abs(bottomNav.bottom - innerHeight) > 1) issues.add("barra inferior fora do rodapé");
+  }
   for (const el of [scope, ...scope.querySelectorAll("main,section,form,.segments,.column,.choice,.class-content,.diagram,.step-actions,.sheet-grid,.skill-grid,.resource,.modal-actions,.modal-heading,.metrics,.field,.bottom-nav,#condition-options,#catalog-results,#skill-scroll,.agent-card,.sheet-bar,.record-title,.profile-fields,.class-info,.section-title,button")]) {
     if (!el.clientWidth || !el.getClientRects().length || el.closest("details:not([open]) > :not(summary)")) continue;
     if (el.matches(".segments") && el.clientHeight < 32) issues.add("navegação " + id(el));
@@ -148,6 +155,7 @@ async function run(engine) {
     await click("#choice-save");
     await page.waitForSelector("#catalog-dialog",{state:"hidden"});
     await inspect("agente");
+    assert(await page.locator("#resource-reference").isHidden());
     if (engine === "chromium") {
       await page.emulateMedia({forcedColors:"active"});
       await page.locator("#mobile-columns button:first-child").press("ArrowRight");
@@ -198,10 +206,17 @@ async function run(engine) {
     await click('[data-counter="PV"] button');
     await inspect("morrendo");
     await click('[data-counter="PV"] button:last-child');
+    const expectedResources = [];
+    for (const key of ["PV","SAN","PE"]) {
+      expectedResources.push(await page.locator(`[data-resource="${key}"] input`).inputValue());
+    }
+    assert.equal(expectedResources[0],"1");
     await click("#edit-attributes");
     await inspect("editar-atributos");
     await page.keyboard.press("Escape");
     await inspect("pericias",2);
+    assert(await page.locator("#resource-reference").isVisible());
+    assert.deepEqual(await page.locator("#resource-reference strong").allTextContents(),expectedResources);
     await click("#skill-order");
     assert(await page.locator(".skill-name").filter({hasText:"Só treinado · Carga · Kit"}).count());
     await click("#skill-order");
@@ -248,6 +263,7 @@ async function run(engine) {
     assert.match(await page.locator("#roll-toast").innerText(),/2d4/);
     await click("#roll-toast .icon-button");
     await seeSection(1);
+    assert.deepEqual(await page.locator("#resource-reference strong").allTextContents(),expectedResources);
     assert.equal(await page.locator("#mobile-columns button:nth-child(3)").getAttribute("aria-pressed"), "true");
     assert.equal(await page.getByRole("navigation", {name:"Seções de combate"}).locator("button:visible").count(),3);
     await inspect("habilidades",3);

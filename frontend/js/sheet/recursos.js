@@ -6,6 +6,7 @@ const armorForm = document.querySelector("#equipment-editor");
 function showResources() {
   const group = document.querySelector("#resources");
   group.replaceChildren();
+  const reference = document.querySelector("#resource-reference");
   for (const [key, label] of Object.entries(resourceNames)) {
     const max = calculated.resources[key];
     const card = textNode(group, "div", "");
@@ -22,6 +23,7 @@ function showResources() {
     function refresh() {
       const value = current();
       field.value = value;
+      reference.querySelector("#reference-" + key).textContent = value;
       card.style.setProperty("--fill", (100 * Math.min(value / max, 1)) + "%");
       field.style.width = Math.min(5, String(value).length) + ".35ch";
       card.classList.toggle("low", value * 2 <= max);
@@ -57,6 +59,7 @@ function showResources() {
     };
     refresh();
   }
+  reference.hidden = false;
 }
 
 function showDefense() {
