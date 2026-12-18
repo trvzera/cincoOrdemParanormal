@@ -24,7 +24,10 @@ class TestCalculos(unittest.TestCase):
         self.assertEqual(calcular_ficha(dados)["capacity"], 7)
         self.assertFalse(calcular_ficha(dados)["overloaded"])
         self.assertTrue(calcular_ficha({**dados, "load": 14})["overloaded"])
-        for alteracao in ({"load": 15}, {"backpack": "sim"}, {"optimized": 1}):
+        leve = {**dados, "armor": "light", "load": 6}
+        self.assertTrue(calcular_ficha(leve)["overloaded"])
+        self.assertFalse(calcular_ficha({**leve, "reducedGear": True})["overloaded"])
+        for alteracao in ({"load": 15}, {"backpack": "sim"}, {"optimized": 1}, {"reducedGear": True}):
             with self.assertRaises(ValueError):
                 calcular_ficha({**dados, **alteracao})
 
@@ -96,6 +99,7 @@ for (const type of agentClasses) for (const entry of origins) for (const load of
   for (let level = 1; level <= 20; level++) {
     const input = { className: type.name, origin: entry.name, nex: Math.min(99, level * 5), load, mode: "sheet",
       armor: load ? "light" : "heavy", shield: level % 2 === 0,
+      optimized: level % 5 === 0, backpack: level % 4 === 0, reducedGear: level % 3 === 0,
       attributes: { Agilidade: 1, Força: 1, Intelecto: 3, Presença: 2, Vigor: 2 } };
     samples.push([input, localSheetStats(input)]);
   }

@@ -106,6 +106,7 @@ function setConditions(selected) {
   if (!saveChanges({ conditions: selected })) return false;
   showDefense();
   renderSkills();
+  showCombat();
   renderLearnedAbilities();
   renderLearnedRituals();
   return true;
@@ -163,6 +164,7 @@ function showRounds() {
           showResources();
           showDefense();
           renderSkills();
+          showCombat();
           document.querySelector('[data-resource="' + key + '"] input').focus();
         }
       };

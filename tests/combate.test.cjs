@@ -6,7 +6,7 @@ const source = ["regras-criacao","calculos","pericias","treinamento","inventario
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
   ({equipmentModels, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,
-    loadCapacity, capacityOptions, switchGear, protectionPenalty, proficient, rollD20})`);
+    loadCapacity, capacityOptions, switchGear, equippedLoad, effectiveCategory, protectionPenalty, proficient, rollD20})`);
 const model = name => ({ ...r.equipmentModels.get(name), model: name });
 const agent = { className:"Especialista", nex:5, inventory:[], attributes:{ Força:2, Intelecto:2, Agilidade:3 },
   trainedSkills:["Luta","Pontaria"], bonuses:{ Luta:2, Pontaria:1 } };
@@ -69,4 +69,38 @@ test("proficiência, condições e armadura podem reduzir os dados abaixo de zer
   assert.equal(r.attackProfile(trained,model("Espingarda")).damageBonus,2);
   assert.equal(r.proficient(trained,model("Bazuca")),false);
   assert.equal(r.proficient({...agent,extraProficiencies:["pesadas"]},model("Bazuca")),true);
+});
+
+test("benefícios escolhidos de origem e trilha ajustam categoria, proficiência e dano", () => {
+  const item = {...model("Marreta"),workTool:true};
+  const worker = r.attackProfile({...agent,origin:"Operário"},item);
+  assert.deepEqual([worker.hasTraining,worker.bonus,worker.damageBonus,worker.threat],[true,8,3,19]);
+  assert.equal(r.attackProfile({...agent,origin:"Militar"},model("Pistola")).damageBonus,2);
+  assert.equal(r.attackProfile({...agent,origin:"Lutador"},model("Faca")).damageBonus,4);
+  assert.equal(r.effectiveCategory({...agent,origin:"Engenheiro"},{...model("Bandoleira"),tool:true}),0);
+  const sniper = {...agent,addedAbilities:[{name:"A Favorita"},{name:"Técnica Secreta"}]};
+  assert.equal(r.effectiveCategory(sniper,{...model("Fuzil de precisão"),favorite:true}),1);
+});
+
+test("Mochila de Utilidades desconta um espaço antes e depois de equipar a proteção", () => {
+  const armor = {kind:"heavy",utility:true,category:2,size:5};
+  const character = {...agent,addedAbilities:[{name:"Mochila de Utilidades"}],inventory:[armor]};
+  assert.equal(r.effectiveCategory(character,armor),1);
+  assert.equal(r.loadOf([armor],character),4);
+  armor.equipped = true;
+  character.armor = "heavy";
+  assert.equal(r.loadOf([armor],character) + r.equippedLoad(character),4);
+});
+
+test("um ataque com Ocultismo também recebe as penalidades de ataque", () => {
+  const item = {...model("Faca"),skill:"Ocultismo",attribute:"Intelecto"};
+  assert.equal(r.attackProfile({...agent,conditions:["Ofuscado"]},item).score,1);
+});
+
+test("motosserra, coronhada e empunhadura alternativa respeitam os dados de cada modo", () => {
+  const p = r.attackProfile(agent,model("Motosserra"));
+  const values = [.999,0,0,0];
+  assert.deepEqual([...r.rollWeaponDamage(p,false,()=>values.shift()).dice],[6,1,1,1]);
+  assert.equal(r.attackProfile(agent,{...model("Bastão"),twoHands:true}).faces,8);
+  assert.equal(r.attackProfile(agent,{...model("Espingarda"),mode:"Coronhada"}).faces,6);
 });

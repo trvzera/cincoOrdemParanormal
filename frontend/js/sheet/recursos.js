@@ -35,7 +35,10 @@ function showResources() {
         const limited = Math.max(0, value);
         if (limited !== current() && saveChanges({ current: { ...agent.current, [key]: limited } })) {
           showDefense();
-          if (key === "PV") renderSkills();
+          if (key === "PV") {
+            renderSkills();
+            showCombat();
+          }
         }
       }
       refresh();
@@ -69,12 +72,26 @@ function showDefense() {
   const summary = document.querySelector("#equipment-summary");
   summary.replaceChildren();
   const type = agentClasses.find((entry) => entry.name === agent.className);
+  const proficiencies = [type.proficiencies];
+  for (const [power, group] of [
+    ["Armamento Pesado","Armas pesadas"], ["Ninja Urbano","Armas táticas corpo a corpo e de disparo, exceto de fogo"],
+    ["Balística Avançada","Armas de fogo táticas"], ["Mira de Elite","Armas de fogo de balas longas"],
+    ["Proteção Pesada","Proteções pesadas e escudos"],
+  ]) {
+    if (activePower(agent, power)) proficiencies.push(group + ".");
+  }
+  for (const box of proficiencyBoxes) {
+    if (agent.extraProficiencies?.includes(box.value)) proficiencies.push(box.parentElement.textContent + ".");
+  }
+  const tool = agent.inventory.find(item => workWeapon(agent, item));
+  if (tool) proficiencies.push(tool.name + " (Ferramenta de Trabalho).");
+  if (agent.proficiencies) proficiencies.push(agent.proficiencies);
   const equipped = agent.inventory.filter((item) => gear[item.kind] && item.equipped).map((item) => item.name);
   const resistance = agent.armor === "heavy" ? "Balístico, corte, impacto e perfuração 2." : "";
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
     ["Resistências", [resistance, active.has("Petrificado") && "Resistência a dano 10.", agent.resistances].filter(Boolean).join(" ") || "Nenhuma"],
-    ["Proficiências", [type.proficiencies, ...[...proficiencyBoxes].filter(box => agent.extraProficiencies?.includes(box.value)).map(box => box.parentElement.textContent + "."), agent.proficiencies].filter(Boolean).join(" ")],
+    ["Proficiências", [...new Set(proficiencies)].join(" ")],
   ]) {
     textNode(summary, "h3", name);
     textNode(summary, "p", value);

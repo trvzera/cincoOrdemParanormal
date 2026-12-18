@@ -55,9 +55,9 @@ function conditionStats(active, defense, speed) {
   return { defense: defense - penalty, speed: active.has("Imóvel") ? 0 : speed };
 }
 
-function testPenalty(active, attribute, skill) {
+function testPenalty(active, attribute, skill, weaponAttack = false) {
   const physical = ["Agilidade", "Força", "Vigor"].includes(attribute);
-  const attack = skill === "Luta" || skill === "Pontaria";
+  const attack = weaponAttack || skill === "Luta" || skill === "Pontaria";
   const has = (key) => active.has(key);
   // Penalidades de condições sobre o mesmo teste usam a mais severa.
   if ((skill && has("Apavorado")) || (physical ? has("Debilitado") : has("Esmorecido")) ||

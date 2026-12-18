@@ -45,6 +45,11 @@ function weaponCard(item, index) {
   let profile;
   function change(key, value) {
     const updated = { ...item, [key]: value };
+    if (key === "mode") {
+      delete updated.skill;
+      delete updated.attribute;
+      delete updated.damageAttribute;
+    }
     const inventory = [...agent.inventory];
     inventory[index] = updated;
     if (saveChanges({inventory})) item = updated;
@@ -87,6 +92,7 @@ function weaponCard(item, index) {
     check.checked = Boolean(item[key]);
     check.onchange = () => change(key,check.checked);
     label.append(check,text);
+    controls[key] = check;
   }
   const attack = combatButton(actions, "Ataque", item.name, () => rollTest(profile.attribute, profile.skill, {item,profile}));
   attack.className = "primary-button";
@@ -106,13 +112,14 @@ function weaponCard(item, index) {
     profile = attackProfile(agent,item,calculated.overloaded);
     const p = profile;
     for (const [key, field] of Object.entries(controls)) {
-      if (field.type === "number") field.value = item[key] ?? 0;
+      if (field.type === "checkbox") field.checked = Boolean(item[key]);
+      else if (field.type === "number") field.value = item[key] ?? 0;
       else if (key === "damageAttribute") field.value = item[key] || "Automático";
       else field.value = item[key] || p[key];
     }
     tag.textContent = p.threat + "/×" + p.multiplier;
     description.textContent = [damageFormula(p,false) + " " + p.damageType, p.mode,
-      p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil", p.ammo].filter(Boolean).join(" · ");
+      p.mode === "Arremesso" ? shortRange : p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil", p.ammo].filter(Boolean).join(" · ");
     const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
     preview.textContent = dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
     const warnings = p.penalties.map(([name, count]) => name + " −" + count + "d20");
@@ -126,6 +133,7 @@ function weaponCard(item, index) {
         (p.modifiers.penalty ? ", carga −" + p.modifiers.penalty : "") + ".",
       "Dano · " + p.count + "d" + p.faces + (p.extraDice ? " + " + p.extraDice + "d" + p.faces + " adicional" : "") +
         p.damageParts.map(([name,value]) => ", " + name + " " + signed(value)).join("") + ".",
+      item.group + " · " + (p.hasTraining ? "Com proficiência" : "Sem proficiência") + ".",
       item.note, item.notes,
     ].filter(Boolean).join("\n");
   }

@@ -44,7 +44,7 @@ function showInventory() {
   showInventoryLimits();
   showCombat();
   const items = agent.inventory;
-  const load = loadOf(items) + equippedLoad(agent);
+  const load = loadOf(items, agent) + equippedLoad(agent);
   const { capacity, overloaded } = calculated;
   document.querySelector("#load").textContent = `${load} / ${capacity} espaços`;
   const bar = document.querySelector("#load-bar");
@@ -76,7 +76,11 @@ function showInventory() {
     info.title = "Editar " + item.name;
     info.onclick = () => editItem(index);
     textNode(info, "strong", item.name);
-    textNode(info, "span", `Cat. ${categories[item.category]} · ${item.size} ${item.size === 1 ? "espaço" : "espaços"}`);
+    const size = itemSize(item, agent);
+    const category = effectiveCategory(agent, item);
+    textNode(info, "span", `Cat. ${categories[category]} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
+    const benefits = itemBenefits(agent,item).filter(([key]) => item[key]).map(([, title]) => title);
+    if (benefits.length) textNode(info, "span", benefits.join(" · "));
     if (item.damage) textNode(info, "span", itemSummary(item));
     if (item.notes) textNode(info, "span", item.notes);
     if (gear[item.kind] || item.kind === "weapon") {
@@ -155,11 +159,11 @@ function previewItem() {
   const item = itemDraft();
   const items = draftInventory(item);
   const draft = { ...agent, ...gearChanges(items) };
-  const load = loadOf(items) + equippedLoad(draft);
+  const load = loadOf(items, draft) + equippedLoad(draft);
   const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
   const rank = skillModifiers(agent, "Profissão").rank;
   const { counts, limits } = inventoryLimits(draft, rank);
-  const i = item.category - 1;
+  const i = effectiveCategory(draft, item) - 1;
   const category = i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
   const issue = inventoryIssue(agent, items, rank);
   const loadWarning = load > 2 * capacity ? "Acima da carga máxima." : load > capacity ? "Sobrecarga · −5 na Defesa e em perícias de carga, −3 m de deslocamento." : "";
@@ -191,6 +195,10 @@ function loadItemFields(item) {
   if (model?.kind === "weapon" || gear[value]) option("equipped", "Equipar agora");
   if (model?.twoHandDamage) option("twoHands", "Usar com duas mãos · " + model.twoHandDamage);
   if (model?.veteranGrip && (skillModifiers(agent,"Luta").rank >= 10 || freeMode())) option("oneHand", "Empunhar com uma mão · Veterano em Luta");
+  for (const [key, title, reduction] of itemBenefits(agent, itemDraft())) {
+    const inUse = agent.inventory.some((other,i) => i !== editingItem && other[key]);
+    if (!inUse) option(key, title + (reduction ? " · −" + reduction + " categoria" + (reduction > 1 ? "s" : "") : " · com aval do mestre"));
+  }
   previewItem();
 }
 

@@ -41,7 +41,7 @@ function saveChanges(changes, message = "") {
     }
     if (calculated && changes.addedAbilities) {
       const stats = localSheetStats({ ...agent, ...capacityOptions(agent), origin: agent.homebrew ? "" : agent.origin,
-        load: loadOf(agent.inventory), unrestricted: true });
+        load: loadOf(agent.inventory, agent), unrestricted: true });
       for (const key of ["capacity", "defense", "speed", "overloaded"]) calculated[key] = stats[key];
       showDefense();
       renderSkills();
@@ -109,11 +109,11 @@ async function changeStats(changes, form) {
   error.hidden = true;
   try {
     const draft = { ...agent, ...changes };
-    const load = loadOf(draft.inventory);
+    const load = loadOf(draft.inventory, draft);
     const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
     // Ao reativar as regras, permita reduzir o excesso em várias etapas.
     const excess = load + equippedLoad(draft) - 2 * capacity;
-    const previousExcess = calculated ? loadOf(agent.inventory) + equippedLoad(agent) - 2 * calculated.capacity : 0;
+    const previousExcess = calculated ? loadOf(agent.inventory, agent) + equippedLoad(agent) - 2 * calculated.capacity : 0;
     if (!freeMode() && excess > Math.max(0, previousExcess)) {
       error.textContent = `A carga com os equipamentos ultrapassa o limite de ${capacity * 2} espaços.`;
       error.hidden = false;
@@ -179,7 +179,7 @@ async function displayAgent() {
     return notifyError("Esta ficha ainda não tem atributos. Use o lápis para informá-los.");
   }
   try {
-    calculated = await calculateSheet(agent, loadOf(agent.inventory), "sheet");
+    calculated = await calculateSheet(agent, loadOf(agent.inventory, agent), "sheet");
     refreshStats();
   } catch {
     notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");

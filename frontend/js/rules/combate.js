@@ -1,9 +1,13 @@
 // Ataque e dano usam dados separados. Somente os dados básicos entram no multiplicador.
+function workWeapon(character, item) {
+  return !character.homebrew && character.origin === "Operário" && item.workTool && item.proficiency !== "pesadas";
+}
+
 function proficient(character, item) {
   const extra = character.extraProficiencies || [];
   if (item.kind === "light") return character.className !== "Ocultista" || extra.includes("light");
   if (item.kind === "heavy" || item.kind === "shield") return activePower(character, "Proteção Pesada") || extra.includes("heavy");
-  if (item.proficiency === "simples" || extra.includes(item.proficiency)) return true;
+  if (item.proficiency === "simples" || extra.includes(item.proficiency) || workWeapon(character, item)) return true;
   if (item.type === gun && item.ammo === "Balas longas" && activePower(character, "Mira de Elite")) return true;
   if (item.proficiency === "pesadas") return activePower(character, "Armamento Pesado");
   return character.className === "Combatente" ||
@@ -17,7 +21,7 @@ function protectionPenalty(character, attribute) {
 
 function weaponModes(item) {
   const modes = [item.type];
-  if (item.throwable) modes.push("Arremesso");
+  if (item.type === melee) modes.push("Arremesso");
   if (item.automatic) modes.push("Rajada");
   if (item.type === gun) modes.push("Coronhada");
   return modes;
@@ -33,17 +37,20 @@ function attackProfile(character, item, overload) {
   const attribute = item.attribute || (close ? "Força" : "Agilidade");
   const modifiers = skillModifiers(character, skill, overload);
   const power = name => activePower(character, name);
+  const work = Boolean(workWeapon(character, item));
+  const master = Boolean(item.favorite && power("A Favorita") && power("Máquina de Matar"));
   const hasTraining = butt || proficient(character, item);
   const penalties = [];
-  const conditions = testPenalty(activeConditions(character), attribute, skill);
+  const conditions = testPenalty(activeConditions(character), attribute, skill, true);
   if (conditions) penalties.push(["Condições", conditions]);
   if (protectionPenalty(character, attribute)) penalties.push(["Proteção sem proficiência", 2]);
   if (!hasTraining) penalties.push(["Arma sem proficiência", 2]);
   if (mode === "Rajada") penalties.push(["Rajada", 1]);
+  if (mode === "Arremesso" && !item.throwable) penalties.push(["Arremesso improvisado", 1]);
   if (item.chainsaw) penalties.push(["Motosserra", 1]);
   const score = character.attributes[attribute] - penalties.reduce((sum, [, n]) => sum + n, 0);
   const unsupported = firearm && item.tripod && !item.supported && character.attributes.Força < 4;
-  const bonus = modifiers.total + (item.attackBonus || 0) - (unsupported ? 5 : 0);
+  const bonus = modifiers.total + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
   const formula = butt ? (item.grip === doubleGrip ? "1d6" : "1d4") :
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [count, faces] = formula.split("d").map(Number);
@@ -52,15 +59,18 @@ function attackProfile(character, item, overload) {
     ? (item.agile && attribute === "Agilidade" ? "Agilidade" : "Força") : "Nenhum");
   const damageParts = [];
   if (damageAttribute !== "Nenhum") damageParts.push([damageAttribute, character.attributes[damageAttribute]]);
+  if (work) damageParts.push(["Ferramenta de Trabalho", 1]);
+  if (close && !character.homebrew && character.origin === "Lutador") damageParts.push(["Mão Pesada", 2]);
+  if (firearm && !character.homebrew && character.origin === "Militar") damageParts.push(["Para Bellum", 2]);
   if (firearm && power("Balística Avançada")) damageParts.push(["Balística Avançada", 2]);
   if (firearm && item.ammo === "Balas longas" && power("Mira de Elite")) damageParts.push(["Mira de Elite", character.attributes.Intelecto]);
   if (!firearm && mode !== "Arremesso" && power("Ninja Urbano")) damageParts.push(["Ninja Urbano", 2]);
   if (ranged && power("Tiro Certeiro")) damageParts.push(["Tiro Certeiro", character.attributes.Agilidade]);
   if (item.damageBonus) damageParts.push(["Extra", item.damageBonus]);
   const damageBonus = damageParts.reduce((sum, [, value]) => sum + value, 0);
-  const extraDice = Number(mode === "Rajada") + Number(close && power("Golpe Pesado"));
+  const extraDice = Number(master) + Number(mode === "Rajada") + Number(close && power("Golpe Pesado"));
   const aimed = firearm && item.sniper && item.aimed && skillModifiers(character, "Pontaria").rank >= 10;
-  const threat = Math.max(2, (butt ? 20 : item.threat) - Number(power("Golpe de Sorte")) - (aimed ? 5 : 0));
+  const threat = Math.max(2, (butt ? 20 : item.threat) - Number(work) - 2 * Number(master) - Number(power("Golpe de Sorte")) - (aimed ? 5 : 0));
   return { mode, skill, attribute, modifiers, hasTraining, unsupported, penalties, score, bonus, damageParts,
     damageBonus, damageAttribute, count, faces, extraDice, damageType, threat, multiplier: butt ? 2 : item.multiplier,
     chainsaw: item.chainsaw, ammo: butt ? null : item.ammo };

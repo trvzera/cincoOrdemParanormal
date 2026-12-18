@@ -13,13 +13,48 @@ const gear = {
   shield: { name: "Escudo", category: 1, size: 2 },
 };
 
+function itemBenefits(character, item) {
+  const benefits = [];
+  if (item.kind === "weapon") {
+    if (!character.homebrew && character.origin === "Operário" && item.proficiency !== "pesadas") {
+      benefits.push(["workTool", "Ferramenta de Trabalho", 0]);
+    }
+    if (activePower(character, "A Favorita")) {
+      const levels = activePower(character, "Máquina de Matar") ? 3 : activePower(character, "Técnica Secreta") ? 2 : 1;
+      benefits.push(["favorite", "A Favorita", levels]);
+    }
+  } else {
+    if (!character.homebrew && character.origin === "Engenheiro") benefits.push(["tool", "Ferramenta Favorita", 1]);
+    if (activePower(character, "Mochila de Utilidades")) benefits.push(["utility", "Mochila de Utilidades", 1]);
+    if (item.group === "Paranormais" && activePower(character, "Ferramentas Paranormais")) {
+      benefits.push(["paranormalTool", "Ferramentas Paranormais", 1]);
+    }
+  }
+  return benefits;
+}
+
+function effectiveCategory(character, item) {
+  const general = ["Operacionais", "Acessórios", "Explosivos", "Paranormais"].includes(item.group);
+  let category = item.category || 0;
+  if (general && activePower(character, "Remendão")) category--;
+  for (const [key, , reduction] of itemBenefits(character, item)) if (item[key]) category -= reduction;
+  return Math.max(0, category);
+}
+
+function itemSize(item, character) {
+  return Math.max(0, item.size - Number(Boolean(item.utility && activePower(character, "Mochila de Utilidades"))));
+}
+
 function inventoryLimits(character, professionRank) {
   const patent = patents.findLast((entry) => entry.pp <= (character.prestige || 0)) || patents[0];
   const credit = patent.credit + Number(!character.homebrew && character.origin === "Magnata");
   const limits = [...patent.limits];
   if (professionRank) limits[professionRank / 5 - 1]++;
   const counts = [0, 0, 0, 0];
-  for (const item of character.inventory || []) if (item.category) counts[item.category - 1]++;
+  for (const item of character.inventory || []) {
+    const category = effectiveCategory(character, item);
+    if (category) counts[category - 1]++;
+  }
   return { patent: patent.name, credit: ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits, counts };
 }
 
@@ -53,9 +88,9 @@ function switchGear(items, index) {
   });
 }
 
-function loadOf(items = []) {
+function loadOf(items = [], character = {}) {
   // Os cálculos de defesa já somam os espaços da proteção e do escudo equipados.
-  return items.reduce((sum, item) => sum + (item.equipped && gear[item.kind] ? 0 : item.size), 0);
+  return items.reduce((sum, item) => sum + (item.equipped && gear[item.kind] ? 0 : itemSize(item, character)), 0);
 }
 
 function handsUsed(items) {

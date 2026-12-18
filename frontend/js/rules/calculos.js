@@ -9,8 +9,14 @@ function activePower(character, name) {
     (!power.learnedNex || power.learnedNex <= character.nex)) || false;
 }
 
+function lighterGear(character) {
+  return activePower(character, "Mochila de Utilidades") &&
+    character.inventory?.some(item => item.utility && item.equipped && ["light","heavy","shield"].includes(item.kind)) || false;
+}
+
 function capacityOptions(character) {
   return {
+    reducedGear: lighterGear(character),
     optimized: activePower(character, "Inventário Otimizado"),
     backpack: character.inventory?.some(item => item.model === "Mochila militar") || false,
   };
@@ -21,8 +27,9 @@ function loadCapacity({ attributes, optimized, backpack }) {
   return (5 * strength || 2) + (backpack ? 2 : 0);
 }
 
-function equippedLoad({ armor = "none", shield }) {
-  return armorOptions[armor].spaces + (shield ? 2 : 0);
+function equippedLoad(character) {
+  const { armor = "none", shield, reducedGear = lighterGear(character) } = character;
+  return armorOptions[armor].spaces + (shield ? 2 : 0) - Number(reducedGear);
 }
 
 // Ao mudar o NEX ou os atributos, preserve o gasto de cada recurso.
