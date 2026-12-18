@@ -42,6 +42,7 @@ function cardDetails(body, data) {
       textNode(row, "dd", value);
     }
   }
+  if (data.intro) textNode(body, "p", data.intro).className = "entry-intro";
   for (const paragraph of (data.description || "Sem descrição.").split(/\n\n+/)) {
     appendHighlighted(textNode(body, "p", ""), paragraph);
   }

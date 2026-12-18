@@ -47,9 +47,10 @@ function cardData(entry, ritual) {
     cost: ritual ? String(circleCost[entry.circle] ?? "") : entry.homebrew ? "" : abilityCosts[entry.name] || "",
     execution: action && (action === "reação" ? "Reação" : "Ação " + action),
     range, target, targetLabel: ritualTarget(entry.name, target), duration, resistance,
+    intro: entry.homebrew ? "" : (ritual ? ritualIntros : abilityIntros)[entry.name],
     description: book ? book.effect : entry.homebrew || ritual ? entry.description : abilityDescription(entry),
   };
-  if (!ritual && entry.group === "Paranormal" && !entry.element && entry.category !== "Varia") {
+  if (!ritual && entry.group === "Paranormal" && !entry.element && (entry.category !== "Varia" || entry.name === "Aprender Ritual")) {
     base.element = entry.category;
   }
   for (const version of book?.upgrades || []) {

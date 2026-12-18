@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["regras-criacao", "habilidades", "rituais", "descricoes", "entradas"]
+const source = ["regras-criacao", "habilidades", "rituais", "descricoes", "narrativas", "entradas"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 const { cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges } = runInNewContext(source +
@@ -60,4 +60,12 @@ test("personalizar uma versão de Varia preserva o catálogo e atualiza o ID da 
   assert.equal(result.rituals[0].custom.name, "Criação da mesa");
   assert.equal(result.rituals[0].custom.description, undefined);
   assert.equal(ritualCatalog.find((item) => item.variable).element, "Varia");
+});
+
+test("ambientação separada das regras em todas as entradas e identificação de Aprender Ritual", () => {
+  for (const entry of [...abilityCatalog, ...ritualCatalog]) {
+    const data = cardData(entry, Boolean(entry.circle));
+    assert.ok(data.intro?.length > 30 && data.intro !== data.description, entry.name);
+    if (entry.name === "Aprender Ritual") assert.equal(data.element, "Varia");
+  }
 });

@@ -145,3 +145,5 @@
   #entry-editor { grid-template-columns: minmax(0, 1fr); }
   #entry-editor .modal-actions { gap: 8px; }
 }
+.entry-intro { font-style: italic; line-height: 1.5; color: var(--secondary); }
+:is(.owned-entry, .catalog-entry)[data-element="Varia"] { --accent: #e7e7ec; --tag-ink: #19191c; }
