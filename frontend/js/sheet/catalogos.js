@@ -372,6 +372,7 @@ function changeCatalogSource(homebrews) {
 function openCatalog(type, task = null) {
   catalogChoice = task && { ...task, selected: new Map() };
   choiceBar.hidden = !task;
+  document.querySelector("#manual-rituals").hidden = !task?.initial;
   catalogSource.hidden = Boolean(task?.bookOnly);
   if (task) updateChoice();
   catalogType = type;

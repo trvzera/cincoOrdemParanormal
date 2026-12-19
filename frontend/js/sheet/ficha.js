@@ -179,7 +179,7 @@ async function displayAgent() {
     notifyError("Não foi possível recalcular a ficha. Os dados salvos foram mantidos.");
   }
   showProgressNotice();
-  if (agent.initialSetupPending && !manualProgress()) openInitialSetup?.();
+  if (agent.initialSetupPending && !agent.manualSetup && !manualProgress()) openInitialSetup?.();
 }
 
 const sheetNav = document.querySelector("#sheet-nav");

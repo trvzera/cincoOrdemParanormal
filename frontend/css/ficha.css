@@ -10,6 +10,7 @@
 #optional-skills input { accent-color: white; width: 18px; height: 18px; margin: 0; }
 #optional-skills label:has(:disabled) { color: var(--muted); cursor: default; }
 #training-editor .modal-actions { position: sticky; bottom: 0; padding-top: 12px; background: var(--elevated); }
+#training-editor .modal-actions button, #manual-rituals { padding-inline: 14px; font-size: .875rem; }
 #training-editor .modal-actions::after { content: ""; position: absolute; inset: 100% 0 -64px; background: inherit; }
 
 /* A ficha usa três áreas independentes. Em telas menores a navegação alterna as áreas. */

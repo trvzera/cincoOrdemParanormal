@@ -374,6 +374,7 @@
         </div>
         <p class="hint">Você pode desativar estas orientações nas <button type="button" class="guide-settings">configurações da ficha</button>.</p>
         <h3>Perícias de classe</h3>
+        <p class="hint">Está copiando uma ficha? Preencha direto na ficha ou retome em Perícias → Concluir escolhas. O modo manual sai sem salvar esta etapa.</p>
         <p id="initial-granted" class="hint"></p>
         <div id="class-options"></div>
         <p id="skill-count" role="status"></p>
@@ -385,7 +386,7 @@
         </fieldset>
         <p class="save-error" role="alert" hidden></p>
         <div class="modal-actions">
-          <button type="button" class="secondary-button" data-dismiss>Depois</button>
+          <button type="button" id="manual-setup" class="secondary-button">Preencher manualmente</button>
           <button class="primary-button">Salvar escolhas</button>
         </div>
       </form>
@@ -397,6 +398,7 @@
       </div>
       <div id="catalog-choice" hidden>
         <strong id="choice-count" role="status"></strong>
+        <button id="manual-rituals" class="secondary-button" hidden>Preencher manualmente</button>
         <button class="primary-button" id="choice-save">Confirmar</button>
         <div id="choice-chips"></div>
       </div>

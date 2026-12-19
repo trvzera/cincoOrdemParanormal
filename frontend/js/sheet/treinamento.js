@@ -90,6 +90,17 @@ function setupInitialChoices() {
   const occultist = type.name === "Ocultista";
   if (occultist) submit.textContent = "Escolher rituais";
 
+  function continueManually(currentDialog, error) {
+    if (!saveChanges({ manualSetup: true }, "Preencha direto na ficha. Para retomar, abra Perícias e escolha Concluir escolhas.")) {
+      error.textContent = "Não foi possível salvar a preferência desta ficha.";
+      error.hidden = false;
+      return;
+    }
+    currentDialog.close();
+  }
+  document.querySelector("#manual-setup").onclick = () => continueManually(dialog, message);
+  document.querySelector("#manual-rituals").onclick = () => continueManually(catalogDialog, catalogStatus);
+
   function openRituals() {
     const known = (agent.rituals || []).map(savedRitual).filter((item) => item?.circle === 1);
     const count = Math.max(0, 3 - known.length);
