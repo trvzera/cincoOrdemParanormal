@@ -95,7 +95,9 @@ damageForm.onsubmit = event => {
   if (!preview) return;
   const before = currentLife();
   const after = Math.max(0, before - preview.final);
-  if (after !== before && !saveChanges({ current: { ...agent.current, PV: after } })) {
+  const changes = { current: { ...agent.current, PV: after } };
+  if (equippedWith(agent,"Sádica")) changes.sadismDamage = (agent.sadismDamage || 0) + preview.final;
+  if (after !== before && !saveChanges(changes)) {
     const error = damageForm.querySelector(".save-error");
     error.textContent = sheetError.textContent;
     error.hidden = false;

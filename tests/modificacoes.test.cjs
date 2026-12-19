@@ -83,3 +83,41 @@ test("bônus de um dia dependem do uso e Disposição afeta PV sem editar o Vigo
   assert.equal(stats(character({...item,fullDay:true})).resources.PV,pv+17);
   assert.equal(stats(character({...item,fullDay:true,equipped:false})).resources.PV,pv);
 });
+
+test("Predadora dobra antes de Perigosa e Lancinante multiplica no crítico", () => {
+  const p = r.attackProfile(agent,model("Espada",{Predadora:true,Perigosa:true,Lancinante:true,Cruel:true,Certeira:true}));
+  assert.equal(p.threat,15);
+  assert.equal(p.bonus,2);
+  assert.equal(r.damageFormula(p,true),"2d8+2d8+4");
+  assert.equal(r.rollWeaponDamage(p,true,()=>0).total,8);
+});
+
+test("munição respeita calibre e não mistura pacotes ou multiplica Explosiva", () => {
+  const a = character(model("Balas curtas"), {...model("Balas curtas",{Explosiva:true,"Dum Dum":true}),thickAmmo:true});
+  const weapon = {...model("Revólver",{"Calibre Grosso":true,"Ferrolho Automático":true,Compensador:true,"Mira Laser":true,Alongada:true}), mode:"Rajada"};
+  const p = r.attackProfile(a,weapon);
+  assert.equal(p.supplies.length,1);
+  assert.equal(p.score,2);
+  assert.equal(p.threat,17);
+  assert.equal(p.bonus,2);
+  assert.equal(r.damageFormula(p,true),"13d6+2d6");
+  assert.equal(r.damageFormula(r.attackProfile(a,model("Revólver")),true),"6d6");
+  assert.equal(r.damageFormula(r.attackProfile(a,{...weapon,mode:"Coronhada"}),false),"1d4+2");
+});
+
+test("Empuxo só aumenta o dano do arremesso e Energética depende da ativação", () => {
+  const item = model("Faca",{Empuxo:true,Energética:true});
+  assert.equal(r.damageFormula(r.attackProfile(agent,item),false),"1d4+2");
+  const p = r.attackProfile(agent,{...item,mode:"Arremesso"},false,{energy:true});
+  assert.equal(p.bonus,5);
+  assert.equal(p.damageType,"Energia");
+  assert.match(p.range,/Médio/);
+  assert.equal(r.damageFormula(p,false),"2d4+2");
+});
+
+test("soqueira usa os dados de Artista Marcial com bônus e maldições", () => {
+  const a = {...agent, nex:35, addedAbilities:[{name:"Artista Marcial"}]};
+  const p = r.attackProfile(a,model("Soqueira",{Erosiva:true}));
+  assert.equal(r.damageFormula(p,true),"2d8+1d8+3");
+  assert.equal(r.rollWeaponDamage(p,true,()=>0).groups[1].type,"Morte");
+});

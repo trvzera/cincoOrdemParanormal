@@ -16,6 +16,12 @@ function damageRoll(item, profile, critical) {
   presentRoll({
     title: item.name, subtitle: title + " · " + profile.damageType,
     dice: result.dice, total: result.total, detail: damageFormula(profile, critical),
+    notes: [
+      result.groups.length > 1 && result.groups.map(g => g.value + " " + g.type).join(" · "),
+      profile.energized && "Ignora resistência a dano.",
+      item.mods?.Sanguinária && "Sangramento +1d6 por rodada." + (critical ? " Alvo fraco. Receba 2d10 PV temporários." : ""),
+      item.mods?.Consumidora && "Alvo lento pela cena.",
+    ].filter(Boolean),
     result: critical ? "critical" : "normal", label: "Dano total",
   });
 }
@@ -54,7 +60,28 @@ function weaponCard(item, index) {
   addAmmo.className = "secondary-button";
   addAmmo.setAttribute("aria-haspopup", "dialog");
   addAmmo.onclick = () => editItem(-1, profile.ammo, () =>
-    combatWeapons.querySelector(`[data-index="${index}"] .combat-actions .primary-button`));
+    combatWeapons.querySelector(`[data-index="${index}"] .combat-actions .primary-button`), Boolean(item.mods?.["Calibre Grosso"]));
+  const ammoChoice = document.createElement("select");
+  ammoChoice.setAttribute("aria-label", "Munição de " + item.name);
+  ammoChoice.onchange = () => { choices.pack = Number(ammoChoice.value); refresh(); };
+  ammo.append(ammoChoice);
+  const choices = {};
+  const triggers = textNode(card, "div", "");
+  triggers.className = "combat-fields";
+  const m = item.mods || {};
+  for (const [key, label] of [["energy", m.Energética && "Energética"], ["anti", m.Antielemento && "Antielemento · " + m.Antielemento],
+    ["erosion", m.Erosiva && "Erosiva · dano contínuo"], ["drain", m.Consumidora && "Consumidora · imobilizar"]]) {
+    if (!label) continue;
+    const field = textNode(triggers, "label", "");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.onchange = () => { choices[key] = input.checked; refresh(); };
+    field.append(input, label + " · 2 PE ao atacar");
+  }
+  triggers.hidden = !triggers.children.length;
+  function effortCost() {
+    return ["energy","anti","erosion","drain"].filter(key => choices[key]).length * 2;
+  }
   const actions = textNode(card,"div","");
   actions.className = "combat-actions";
   const options = textNode(card,"details","");
@@ -118,7 +145,12 @@ function weaponCard(item, index) {
     label.append(check,text);
     controls[key] = check;
   }
-  const attack = combatButton(actions, "Ataque", item.name, () => rollTest(profile.attribute, profile.skill, {item,profile}));
+  const attack = combatButton(actions, "Ataque", item.name, () => {
+    const cost = effortCost();
+    if (cost && !spendEquipmentEffort(cost)) return;
+    rollTest(profile.attribute, profile.skill, {item,profile});
+    refresh();
+  });
   attack.className = "primary-button";
   attack.setAttribute("aria-describedby", attackRule.id);
   attack.insertAdjacentHTML("afterbegin", icon("d20"));
@@ -134,7 +166,7 @@ function weaponCard(item, index) {
   });
 
   function refresh() {
-    profile = attackProfile(agent,item,calculated.overloaded);
+    profile = attackProfile(agent,item,calculated.overloaded,choices);
     const p = profile;
     attackRule.textContent = p.skill + " · " + p.attribute;
     for (const [key, field] of Object.entries(controls)) {
@@ -151,30 +183,58 @@ function weaponCard(item, index) {
     controls.agileAttack.parentElement.hidden = p.skill !== "Luta" || p.agileWeapon;
     tag.textContent = p.threat + "/×" + p.multiplier;
     description.textContent = [damageFormula(p,false) + " " + p.damageType, p.mode,
-      p.mode === "Arremesso" ? shortRange : p.mode === "Coronhada" || p.mode === melee ? "" : item.range, item.agile && "Ágil"].filter(Boolean).join(" · ");
+      p.range === melee ? "" : p.range, combatWeapon(agent,item).agile && "Ágil",
+      ...p.additional.filter(g => g.type !== p.damageType).map(g => "+" + g.count + "d" + g.faces + " " + g.type + " incluso")].filter(Boolean).join(" · ");
     const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
     preview.textContent = p.attribute + " · " + dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
     const warnings = p.penalties.map(([name, count]) => name + " −" + count + "d20");
     if (p.unsupported) warnings.push("Sem apoio −5");
-    const missingAmmo = p.ammo && !hasSupply(agent.inventory, p.ammo);
+    const missingAmmo = p.ammo && !p.supplies.length;
+    ammoChoice.hidden = p.supplies.length < 2;
+    ammoChoice.replaceChildren();
+    p.supplies.forEach((pack, i) => {
+      const label = [pack.name, ...Object.keys(pack.mods || {})].join(" · ");
+      ammoChoice.add(new Option(label, i));
+    });
+    ammoChoice.value = String(choices.pack || 0);
     ammo.hidden = !p.ammo;
     addAmmo.hidden = !missingAmmo;
-    ammoStatus.textContent = p.ammo ? p.ammo + (missingAmmo ? " · faltando" : " · no inventário") : "";
+    const ammoName = p.ammo + (m["Calibre Grosso"] ? " de calibre grosso" : "");
+    ammoStatus.textContent = p.ammo ? ammoName + (missingAmmo ? " · faltando" : " · no inventário") : "";
+    if (p.supplies.length === 1) {
+      for (const name of Object.keys(p.supplies[0].mods || {})) ammoStatus.textContent += " · " + name;
+    }
     ammoStatus.classList.toggle("warning", Boolean(missingAmmo));
     attack.disabled = Boolean(missingAmmo && !freeMode());
+    if (effortCost()) warnings.push("Cada ataque marcado gasta " + effortCost() + " PE.");
+    if (p.energized) warnings.push("Ignora resistência a dano");
     if (trainedOnly.has(p.skill) && !p.modifiers.rank) warnings.push("Esta perícia exige treinamento");
     notes.textContent = warnings.join(" · ");
     notes.hidden = !warnings.length;
     breakdown.textContent = [
       "Ataque · " + ranks[p.modifiers.rank / 5] + " " + signed(p.modifiers.rank) + ", extra da perícia " + signed(p.modifiers.extra) +
+        (p.modifiers.equipment ? ", equipamento +" + p.modifiers.equipment : "") +
+        (p.accuracy ? ", precisão +" + p.accuracy : "") +
         (p.modifiers.penalty ? ", carga −" + p.modifiers.penalty : "") + ".",
       "Dano · " + p.count + "d" + p.faces + (p.extraDice ? " + " + p.extraDice + "d" + p.faces + " adicional" : "") +
         p.damageParts.map(([name,value]) => ", " + name + " " + signed(value)).join("") + ".",
       item.group + " · " + (p.hasTraining ? "Com proficiência" : "Sem proficiência") + ".",
+      ...selectedUpgrades(item).map(entry => entry.name + " · " + entry.effect),
       item.note, item.notes,
     ].filter(Boolean).join("\n");
   }
   refresh();
+}
+
+function spendEquipmentEffort(cost) {
+  const pe = agent.current?.PE ?? calculated.resources.PE;
+  if (!freeMode() && (cost > pe || cost > calculated.effortLimit)) {
+    presentRoll({title:"Maldição", label:"PE insuficientes", detail:cost + " PE necessários · " + pe + " disponíveis · limite " + calculated.effortLimit, sound:false});
+    return false;
+  }
+  if (!saveChanges({current:{...agent.current, PE:Math.max(0, pe - cost)}})) return false;
+  showResources();
+  return true;
 }
 
 function showCombat() {
@@ -183,10 +243,17 @@ function showCombat() {
   combatItems.replaceChildren();
   const items = agent.inventory.map((item,index) => ({item,index})).sort((a,b) => compareNames(a.item.name,b.item.name));
   for (const {item,index} of items) {
-    if (item.kind === "weapon" && item.equipped) weaponCard(item,index);
+    if ((item.kind === "weapon" || item.model === "Soqueira") && item.equipped) weaponCard(item,index);
   }
   if (!combatWeapons.children.length) {
     textNode(combatWeapons,"p","Nenhuma arma equipada. Equipe uma arma no inventário para rolar ataques e dano.").className = "combat-empty";
+  }
+  if (equippedWith(agent,"Sádica")) {
+    const damage = agent.sadismDamage || 0;
+    textNode(combatItems, "p", "Sádica · bônus atual +" + (agent.sadismBonus || 0) + " · " + damage + " de dano recebido");
+    combatButton(combatItems, "Iniciar turno · +" + Math.floor(damage / 10), "Sádica", () => {
+      if (saveChanges({sadismDamage:0, sadismBonus:Math.floor(damage / 10)})) showCombat();
+    });
   }
   const tools = items.filter(({item}) => item.kind === "item" && item.damage);
   if (tools.length) textNode(combatItems,"h3","Itens de combate").className = "entry-section";
