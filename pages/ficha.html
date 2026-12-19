@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101011">
     <meta name="cinco-api" content="{{ url_for('calcular') }}">
-    <title>Ficha — CINCO</title>
+    <title>Ficha de agente de Ordem Paranormal RPG — CINCO</title>
+    <meta name="description" content="Acompanhe vida, sanidade e esforço do seu agente. Faça testes de perícia, role ataques e gerencie o inventário na ficha de Ordem Paranormal RPG.">
+    <link rel="canonical" href="https://trvzera.github.io/cincoOrdemParanormal/pages/ficha.html">
+    <link rel="icon" type="image/svg+xml" href="../frontend/assets/cinco.svg">
     <link rel="preload" as="image" href="../frontend/assets/atributos-700.webp" fetchpriority="high">
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
@@ -60,7 +63,7 @@
       <header class="record-title">
         <button type="button" id="portrait" hidden aria-label="Adicionar retrato"></button>
         <input type="file" id="portrait-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
-        <div><h1>Ficha não encontrada</h1><p class="lead">Confira se você abriu a biblioteca no mesmo navegador e endereço.</p></div>
+        <div><h1>Ficha do agente</h1><p class="lead">Escolha um agente em Minhas fichas ou <a href="nova-ficha.html">crie uma ficha</a>.</p></div>
         <button type="button" id="open-settings" class="icon-button" hidden aria-label="Configurações da ficha" title="Configurações da ficha" aria-haspopup="dialog"><i data-icon="settings"></i></button>
       </header>
       <p id="record-error" role="alert" hidden></p>

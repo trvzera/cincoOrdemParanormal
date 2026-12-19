@@ -29,6 +29,7 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 #portrait img { width: 100%; height: 100%; object-fit: cover; }
 .record-title h1 { font-size: clamp(1.7rem, 2.35vw, 2.125rem); }
 .record-title .lead { margin: 3px 0 0; font-size: .9375rem; }
+.record-title .lead a { text-decoration: underline; text-underline-offset: 3px; }
 #agent-sheet { flex: 1; min-height: 0; }
 #mobile-columns { display: none; }
 .sheet-grid { height: 100%; display: grid; grid-template-columns: minmax(318px, .95fr) minmax(350px, 1.05fr) minmax(370px, 1.18fr); border-top: 1px solid var(--line); }

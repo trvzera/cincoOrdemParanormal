@@ -156,7 +156,13 @@ async function displayAgent() {
     document.querySelector("h1").textContent = "Não foi possível ler a biblioteca";
     return;
   }
-  if (!agent) return;
+  if (!agent) {
+    if (sheetId) {
+      document.querySelector("h1").textContent = "Ficha não encontrada";
+      document.querySelector(".lead").textContent = "Confira se você abriu a biblioteca no mesmo navegador e endereço.";
+    }
+    return;
+  }
   document.title = agent.name + " — CINCO";
   document.querySelector("h1").textContent = agent.name;
   document.querySelector(".lead").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
