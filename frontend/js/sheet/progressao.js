@@ -18,9 +18,11 @@ function showProgressNotice() {
   if (guideToast.hidden) return;
   const count = agent.pendingNex.length;
   const more = count > 1 ? " · " + count + " avanços" : "";
+  const track = agent.addedAbilities?.find(a => !a.homebrew && a.group === agent.className && a.nex === step.nex);
+  const feature = track ? step.feature.replace(/habilidade de trilha/i, track.custom?.name || track.name) : step.feature;
   document.querySelector("#progress-notice-title").textContent = "NEX " + agent.nex + "%" + more;
   document.querySelector("#progress-notice-text").textContent = (count > 1 ? "Comece em " + step.nex + "% · " : "") +
-    step.feature + (agent.className === "Ocultista" ? " e novo ritual" : "") + ".";
+    feature + (agent.className === "Ocultista" ? " e novo ritual" : "") + ".";
 }
 
 function completed(action) {
@@ -99,6 +101,9 @@ function chooseProgress(action, nex) {
       commit([entry]) {
         learned = { ...entry, learnedNex: nex };
         const changes = { ...completed(action), addedAbilities: [...(agent.addedAbilities || []), learned] };
+        if (action.key === "track") {
+          changes.addedAbilities.push(...trackGains({ ...agent, ...changes }, nex, agent.nex));
+        }
         if (entry.name === "Treinamento em Perícia") changes.trainingPowers = [...new Set([...(agent.trainingPowers || []), nex])];
         if (!saveChanges(changes)) return false;
         updateTraining();

@@ -52,6 +52,28 @@ function atLevel(character, nex) {
     rituals: (character.rituals || []).filter(available) };
 }
 
+// Versatilidade concede só a habilidade de 10% de uma segunda trilha.
+// Se uma ficha livre tiver duas trilhas indistinguíveis, deixe a decisão para o jogador.
+function trackGains(character, after, target) {
+  if (target <= after) return [];
+  const owned = knownPowers(character).filter(a => a.group === character.className && a.nex);
+  const main = owned.filter(a => a.nex > 10 || a.learnedNex === 10);
+  const candidates = main.length ? main : owned.filter(a => a.learnedNex !== 50);
+  const tracks = new Set(candidates.map(a => a.category));
+  if (tracks.size !== 1) return [];
+  const [category] = tracks;
+  const gains = [];
+  for (const nex of [40, 65, 99]) {
+    if (nex <= after || nex > target || owned.some(a => a.nex === nex)) continue;
+    const entry = abilityCatalog.find(a => a.group === character.className && a.category === category && a.nex === nex);
+    if (!entry || character.abilities?.includes(entry.name)) continue;
+    const current = atLevel({ ...character, addedAbilities: [...character.addedAbilities, ...gains] }, nex);
+    if (abilityIssues(current, entry).length) continue;
+    gains.push({ ...entry, learnedNex: nex });
+  }
+  return gains;
+}
+
 function levelActions(character, nex) {
   const current = atLevel(character, nex);
   const { className, addedAbilities, rituals } = current;
@@ -63,7 +85,9 @@ function levelActions(character, nex) {
   }
   const fromLevel = addedAbilities.filter((entry) => entry.learnedNex === nex && !entry.homebrew);
   if ([10, 40, 65, 99].includes(nex)) {
-    add("track", nex === 10 ? "Escolher trilha" : "Habilidade de trilha", addedAbilities.some((a) => a.group === className && a.nex === nex));
+    const learned = addedAbilities.find(a => !a.homebrew && a.group === className && a.nex === nex);
+    const label = learned ? learned.custom?.name || learned.name : nex === 10 ? "Escolher trilha" : "Habilidade de trilha";
+    add("track", label, Boolean(learned));
   }
   if ([20, 50, 80, 95].includes(nex)) {
     const expected = 9 + [20, 50, 80, 95].filter((n) => n <= nex).length;

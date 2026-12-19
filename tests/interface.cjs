@@ -783,6 +783,22 @@ async function run(engine) {
     await page.reload();
     await page.waitForSelector("#record-attributes .stat-value");
     assert.equal(await page.locator("#reference-PE").textContent(),"3");
+    await page.selectOption("#edit-nex","40");
+    await click("#start-progress");
+    await click('[data-step="track"]');
+    await click('[aria-label="Adicionar Técnica Letal"]');
+    await click("#choice-save");
+    await page.waitForSelector("#progress-dialog[open]");
+    const learnedLevels = () => page.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0].addedAbilities.map(a => a.learnedNex));
+    assert.deepEqual(await learnedLevels(),[10,40]);
+    await page.keyboard.press("Escape");
+    await click("#skip-progress");
+    await page.selectOption("#edit-nex","99");
+    await page.waitForSelector("#start-progress");
+    assert.deepEqual(await learnedLevels(),[10,40,65,99]);
+    await page.reload();
+    await seeSection(1);
+    assert.match(await page.textContent("#powers"),/Potência Máxima/);
   } finally {
     await browser.close();
   }

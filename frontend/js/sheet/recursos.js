@@ -213,7 +213,10 @@ nexSelect.onchange = async () => {
   const nex = Number(nexSelect.value);
   nexSelect.disabled = true;
   const pendingNex = manualProgress() ? [] : pendingLevels(agent, nex);
-  if (!await changeStats({ nex, pendingNex }, document.querySelector("#nex-message"))) nexSelect.value = agent.nex;
+  const changes = { nex, pendingNex };
+  const gains = trackGains(agent, agent.nex, nex);
+  if (gains.length) changes.addedAbilities = [...agent.addedAbilities, ...gains];
+  if (!await changeStats(changes, document.querySelector("#nex-message"))) nexSelect.value = agent.nex;
   else showProgressNotice();
   nexSelect.disabled = false;
 };

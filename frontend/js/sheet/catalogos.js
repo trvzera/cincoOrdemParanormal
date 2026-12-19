@@ -218,7 +218,14 @@ function addCatalogEntry(entry, repeat = false) {
     entry = { ...entry, learnedByPower: true };
   }
   if (isAbility()) entry = { ...entry, learnedNex: acquisitionLevel(entry, agent) };
-  if (!saveChanges({ [field]: [...(agent[field] || []), entry] })) {
+  const entries = [...(agent[field] || []), entry];
+  if (isAbility() && !entry.homebrew && entry.group === agent.className && entry.nex === 10 &&
+      agent.nex >= 10 && !knownPowers(agent).some(a => a.group === agent.className && a.nex)) {
+    // Ao preencher manualmente uma ficha avançada, a primeira trilha vem do NEX 10%.
+    entry.learnedNex = 10;
+    entries.push(...trackGains({ ...agent, addedAbilities: entries }, 10, agent.nex));
+  }
+  if (!saveChanges({ [field]: entries })) {
     catalogStatus.textContent = "Não foi possível adicionar à ficha. Tente novamente.";
     return;
   }
