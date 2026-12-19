@@ -84,3 +84,17 @@ test("Transcender só troca o ganho de SAN do avanço correspondente e respeita 
   assert.equal(cost({ ...agent, nex: 10 }), 0);
   assert.equal(cost({ ...agent, className: "Combatente", origin: "Vítima" }), 8);
 });
+
+test("ajustes de PV e SAN acompanham o NEX e o custo de Transcender sem alterar PE", async () => {
+  const calculate = runInNewContext(source + "\ncalculateSheet", {
+    document:{querySelector:() => ({content:""})},
+  });
+  const agent = {className:"Combatente",origin:"Investigador",nex:5,
+    attributes:{Força:2, Agilidade:1, Vigor:2, Presença:2, Intelecto:2},
+    resourceAdjustments:{PV:7,SAN:-2}};
+  const low = await calculate(agent,0,"sheet");
+  assert.deepEqual({...low.resources},{PV:29,SAN:10,PE:4});
+  const high = await calculate({...agent,nex:15,addedAbilities:[{name:"Transcender",learnedNex:15}]},0,"sheet");
+  assert.deepEqual({...high.resources},{PV:41,SAN:13,PE:12});
+  assert.equal(high.baseResources.SAN,15);
+});

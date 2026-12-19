@@ -8,21 +8,32 @@ function showResources() {
   group.replaceChildren();
   const reference = document.querySelector("#resource-reference");
   for (const [key, label] of Object.entries(resourceNames)) {
-    const max = calculated.resources[key];
+    let max = calculated.resources[key];
     const card = textNode(group, "div", "");
     card.className = "resource";
     card.dataset.resource = key;
     card.innerHTML = `
       <button data-add="-5">${icon("chevrons-left")}</button>
       <button data-add="-1">${icon("chevron-left")}</button>
-      <label><strong>${label}</strong><span><input type="number" min="0" step="1" aria-label="${label} atual"> / ${max}</span></label>
+      <div class="resource-values">
+        <strong>${label}</strong>
+        <span><input type="number" data-current min="0" step="1" aria-label="${label} atual"> /
+          ${key === "PE" ? max : `<input type="number" data-maximum min="1" step="1" aria-label="${label} máxima">`}
+        </span>
+      </div>
       <button data-add="1">${icon("chevron-right")}</button>
       <button data-add="5">${icon("chevrons-right")}</button>`;
-    const field = card.querySelector("input");
+    const field = card.querySelector("[data-current]");
+    const maximum = card.querySelector("[data-maximum]");
     const current = () => agent.current?.[key] ?? max;
     function refresh() {
       const value = current();
       field.value = value;
+      if (maximum) {
+        maximum.value = max;
+        maximum.style.width = Math.min(5, String(max).length) + ".35ch";
+        maximum.title = label + " máxima · Valor calculado " + calculated.baseResources[key];
+      }
       reference.querySelector("#reference-" + key).textContent = value;
       card.style.setProperty("--fill", (100 * Math.min(value / max, 1)) + "%");
       field.style.width = Math.min(5, String(value).length) + ".35ch";
@@ -51,11 +62,31 @@ function showResources() {
       button.title = button.getAttribute("aria-label");
       button.onclick = () => setValue(stepResource(current(), max, delta));
     }
-    field.onfocus = () => field.select();
+    for (const input of card.querySelectorAll("input")) {
+      input.onfocus = () => input.select();
+      input.onkeydown = (event) => {
+        if (event.key === "Enter") input.blur();
+        if (event.key === "Escape") { refresh(); input.blur(); }
+      };
+    }
     field.onchange = () => setValue(field.valueAsNumber);
-    field.onkeydown = (event) => {
-      if (event.key === "Enter") field.blur();
-      if (event.key === "Escape") { refresh(); field.blur(); }
+    if (maximum) maximum.onchange = () => {
+      const value = maximum.valueAsNumber;
+      if (!Number.isSafeInteger(value) || value < 1) {
+        notifyError("O máximo deve ser um número inteiro a partir de 1.");
+      } else if (value !== max) {
+        const resources = { ...calculated.resources, [key]: value };
+        const resourceAdjustments = { ...agent.resourceAdjustments, [key]: value - calculated.baseResources[key] };
+        const balances = { ...agent.current, [key]: current() };
+        if (saveChanges({ resources, resourceAdjustments, current: balances }, label + " máxima alterada para " + value + ".")) {
+          calculated.resources = resources;
+          max = value;
+          showDefense();
+          renderSkills();
+          showCombat();
+        }
+      }
+      refresh();
     };
     refresh();
   }

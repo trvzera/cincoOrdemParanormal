@@ -83,11 +83,14 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 .resource button svg { width: 24px; height: 24px; stroke-width: 2.3; }
 .resource button:disabled { opacity: .45; cursor: default; }
 .resource button:focus-visible { outline-offset: -4px; outline-color: currentColor; }
-.resource label { display: grid; justify-items: center; align-content: center; line-height: 1.1; cursor: text; }
+.resource-values { display: grid; justify-items: center; align-content: center; line-height: 1.1; cursor: text; }
 .resource strong { font-weight: 600; font-size: .8125rem; }
-.resource label span { font-size: .9375rem; font-weight: 550; white-space: nowrap; }
+.resource-values span { font-size: .9375rem; font-weight: 550; white-space: nowrap; }
 .resource input { font-size: 1.125rem; font-weight: 650; line-height: 1.15; height: 21px; text-align: right; border-radius: 5px; }
-.resource input:focus { min-width: 3.4ch; text-align: center; outline-color: currentColor; background: #0001; }
+.resource-values input { min-width: 24px; min-height: 24px; max-width: calc(50% - 8px); }
+.resource-values span { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; }
+.resource-values [data-maximum] { text-align: left; text-decoration: underline dotted #ffffffa6; text-underline-offset: 3px; }
+.resource input:focus { min-width: min(3.4ch, 42%); text-align: center; outline-color: currentColor; background: #0001; }
 .resource input:focus-visible { outline-offset: 0; }
 .record input[type=number] { appearance: textfield; }
 .record input[type=number]::-webkit-inner-spin-button, .record input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
@@ -259,7 +262,7 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
   #training-dialog { width: 100%; }
   .skill-grid { gap: 5px; grid-template-columns: minmax(0,1fr) 29px 42px 42px 38px; }
   .skill-name { font-size: .875rem; }
-  .resource { grid-template-columns: 40px 40px minmax(0,1fr) 40px 40px; }
+  .resource { grid-template-columns: repeat(2, min(40px, 17%)) minmax(0,1fr) repeat(2, min(40px, 17%)); }
   .metrics span { font-size: .75rem; }
 }
 @media (max-height: 480px) {
@@ -380,7 +383,7 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
 .skill-row :is(select,input), #prestige { border: 1px solid var(--input-line); }
 .skill-row input, .skill-row select { min-height: 1.5em; }
 .resource input { height: 1.2em; }
-.resource label { min-width: 0; text-align: center; }
+.resource-values { min-width: 0; text-align: center; }
 #progress-toast, #roll-toast, #effect-tip { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 42px); overflow-y: auto; }
 #roll-toast, #progress-toast { overflow-wrap: anywhere; }
 @container (width < 17rem) {
@@ -392,7 +395,7 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
   .metrics b { margin: 0; }
   .metrics .icon-button { justify-self: end; width: 44px; height: 44px; }
   #resources .resource { grid-template-columns: repeat(4, 1fr); }
-  .resource label { grid-area: 1 / 1 / 2 / -1; padding: 6px 0; }
+  .resource-values { grid-area: 1 / 1 / 2 / -1; padding: 6px 0; }
   .resource button { min-height: 44px; }
   .skill-grid { grid-template-columns: 1fr 1.15fr 1.25fr 44px; gap: 5px; padding: 6px 0; }
   .skill-grid > :first-child { grid-column: 1 / -1; }

@@ -15,15 +15,16 @@ function saveChanges(changes, message = "") {
     const current = agents.find((item) => item.id === agent.id);
     if (!current) throw new Error("Ficha removida");
     // Adicionar ou excluir Transcender precisa alterar o máximo e o saldo na mesma gravação.
-    if (calculated && changes.addedAbilities && !changes.resources) {
-      const delta = transcendenceCost(agent) - transcendenceCost({ ...agent, ...changes });
-      if (delta) {
-        changes.resources = { ...calculated.resources, SAN: calculated.resources.SAN + delta };
-        changes.current = adjustResources(calculated.resources, agent.current, changes.resources);
-      }
+    const delta = calculated && changes.addedAbilities
+      ? transcendenceCost(agent) - transcendenceCost({ ...agent, ...changes }) : 0;
+    if (delta && !changes.resources) {
+      const SAN = resourceMaximum(calculated.baseResources.SAN + delta, agent.resourceAdjustments?.SAN);
+      changes.resources = { ...calculated.resources, SAN };
+      changes.current = adjustResources(calculated.resources, agent.current, changes.resources);
     }
     Object.assign(current, changes);
     writeAgents(agents);
+    if (delta) calculated.baseResources.SAN += delta;
     Object.assign(agent, changes);
     if (calculated && changes.addedAbilities && changes.resources) {
       calculated.resources = changes.resources;

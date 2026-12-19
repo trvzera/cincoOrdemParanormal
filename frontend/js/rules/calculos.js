@@ -122,8 +122,17 @@ function transcendenceCost(character) {
   return Math.min(increases, powers.length) * gain;
 }
 
+// O ajuste é relativo à base, para que o agente continue ganhando recursos por NEX.
+function resourceMaximum(base, adjustment = 0) {
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, base + adjustment));
+}
+
 async function calculateSheet(character, load = 0, mode = "creation") {
   const stats = await baseSheetStats(character, load, mode);
   stats.resources.SAN -= transcendenceCost(character);
+  stats.baseResources = { ...stats.resources };
+  for (const key of ["PV", "SAN"]) {
+    stats.resources[key] = resourceMaximum(stats.baseResources[key], character.resourceAdjustments?.[key]);
+  }
   return stats;
 }

@@ -250,6 +250,21 @@ async function run(engine) {
       word-spacing: .16em !important; } p { margin-bottom: 2em !important; }`});
     for (const problem of await mouse.evaluate(measure)) report(engine + " espaçamento " + problem, "1440x900");
     await desktop.close();
+    for (const key of ["PV","SAN"]) {
+      const max = page.locator(`[data-resource="${key}"] [data-maximum]`);
+      const current = page.locator(`[data-resource="${key}"] [data-current]`);
+      const old = Number(await max.inputValue());
+      const balance = await current.inputValue();
+      await max.fill(String(old + 7));
+      await max.press("Enter");
+      assert.equal(await current.inputValue(), balance);
+      await page.reload();
+      assert.equal(await max.inputValue(), String(old + 7));
+      assert.equal(await current.inputValue(), balance);
+      await max.fill(String(old));
+      await max.press("Enter");
+    }
+    await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
     await click("#manage-effects");
     await inspect("efeitos");
     await page.locator('#condition-options input[value="Atordoado"]').check();
@@ -266,14 +281,14 @@ async function run(engine) {
     await badge.tap();
     await page.waitForSelector("#effect-tip");
     await page.keyboard.press("Escape");
-    await page.locator('[data-resource="PV"] input').fill("0");
-    await page.locator('[data-resource="PV"] input').press("Enter");
+    await page.locator('[data-resource="PV"] [data-current]').fill("0");
+    await page.locator('[data-resource="PV"] [data-current]').press("Enter");
     await click('[data-counter="PV"] button');
     await inspect("morrendo");
     await click('[data-counter="PV"] button:last-child');
     const expectedResources = [];
     for (const key of ["PV","SAN","PE"]) {
-      expectedResources.push(await page.locator(`[data-resource="${key}"] input`).inputValue());
+      expectedResources.push(await page.locator(`[data-resource="${key}"] [data-current]`).inputValue());
     }
     assert.equal(expectedResources[0],"1");
     await click("#edit-attributes");
@@ -547,8 +562,8 @@ async function run(engine) {
     await click('[aria-label="Remover Fuzil de assalto"]');
 
     await click("#mobile-columns button:first-child");
-    await page.locator('[data-resource="PV"] input').fill("12");
-    await page.locator('[data-resource="PV"] input').press("Enter");
+    await page.locator('[data-resource="PV"] [data-current]').fill("12");
+    await page.locator('[data-resource="PV"] [data-current]').press("Enter");
     await click("#edit-equipment-notes");
     await click(".typed-resistances summary");
     await page.locator("#typed-resistances").getByLabel("Corte",{exact:true}).fill("2");
