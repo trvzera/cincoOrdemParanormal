@@ -53,7 +53,7 @@ details[open] > :not(summary) { animation: appear .26s var(--ease); }
   width: min(100%, 560px, max(400px, 56dvh));
   aspect-ratio: 1848 / 1628;
   margin: auto;
-  background: #111 url(../assets/atributos.png) center/100% 100% no-repeat;
+  background: #111 url(../assets/atributos-1200.webp) center/100% 100% no-repeat;
   border-radius: 18px;
   isolation: isolate;
 }

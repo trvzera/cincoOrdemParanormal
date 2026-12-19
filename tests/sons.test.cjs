@@ -8,10 +8,11 @@ const code = readFileSync(require.resolve("../frontend/js/sheet/sons.js"), "utf8
 function setup() {
   const timers = new Set();
   const played = [];
+  const loaded = [];
   let ready;
   let storedVolume = null;
   class Audio {
-    constructor(src) { this.name = src.split("/").pop(); }
+    constructor(src) { this.name = src.split("/").pop(); loaded.push(this.name); }
     play() {
       this.paused = false;
       played.push(this);
@@ -31,7 +32,7 @@ function setup() {
     clearTimeout(fn) { timers.delete(fn); },
   });
   return {
-    play, played, timers,
+    play, played, loaded, timers,
     loading(promise) { ready = promise; },
     volume(value) { storedVolume = String(value); },
     tick() {
@@ -92,4 +93,19 @@ test("volume ajusta os dados e o som do resultado, e zero silencia os dois", asy
   bank.tick();
   assert.equal(bank.played.length,2);
   assert.ok(bank.played.every(audio => audio.paused));
+});
+
+test("carrega só os sons sorteados, sob demanda, e reaproveita os já tocados", async () => {
+  const bank = setup();
+  assert.deepEqual(bank.loaded, []);
+  bank.volume(0);
+  await bank.play(20);
+  assert.deepEqual(bank.loaded, []);
+  bank.volume(100);
+  await bank.play(10);
+  assert.deepEqual(bank.loaded, ["dados-1.mp3"]);
+  await bank.play(20);
+  bank.tick();
+  await bank.play(10);
+  assert.deepEqual(bank.loaded, ["dados-1.mp3", "dados-2.mp3", "critico-1.mp3"]);
 });

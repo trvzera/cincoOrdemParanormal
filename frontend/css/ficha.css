@@ -47,7 +47,10 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 #record-error { margin: 0 0 8px; }
 
 /* Diagrama e recursos */
-#record-attributes { width: min(100%, 350px, max(242px, 35dvh)); margin: -10px auto 8px; }
+#record-attributes {
+  width: min(100%, 350px, max(242px, 35dvh)); margin: -10px auto 8px;
+  background-image: url(../assets/atributos-700.webp);
+}
 #record-attributes .stat-toggle:active { transform: none; }
 #record-attributes .stat-toggle:focus-visible { outline: 3px solid white; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -153,7 +156,7 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 #attribute-inputs { width: min(95%, 600px, max(244px, 100dvh - 165px)); background: transparent; }
 #attribute-inputs::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: url(../assets/atributos.png) center/100% 100% no-repeat;
+  background: url(../assets/atributos-1200.webp) center/100% 100% no-repeat;
   mask-image: radial-gradient(ellipse closest-side at 52% 50%, #000 88%, transparent 104%);
 }
 #attribute-inputs::after { display: none; }

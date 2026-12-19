@@ -1,14 +1,13 @@
 // Cada grupo guarda sua última escolha, inclusive entre rolagens de resultados diferentes.
 function soundBank(name, variants) {
-  const clips = variants.map(({ start = 0, volume = 1 }, index) => {
-    const audio = new Audio(`../frontend/assets/sons/${name}-${index + 1}.mp3`);
-    audio.preload = "auto";
-    return { audio, start, volume };
-  });
+  const clips = variants.map(({ start = 0, volume = 1 }, index) => ({
+    src: `../frontend/assets/sons/${name}-${index + 1}.mp3`, start, volume,
+  }));
   let last;
   return () => {
     const choices = clips.filter((clip) => clip !== last);
     last = choices[Math.floor(Math.random() * choices.length)] || clips[0];
+    last.audio ??= new Audio(last.src);
     return last;
   };
 }
