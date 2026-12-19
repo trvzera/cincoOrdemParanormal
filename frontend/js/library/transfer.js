@@ -52,7 +52,7 @@ function importJSON(text) {
     }
     for (const key of ["trainingPowers","pendingNex"]) check(key, v => array(v, validNex));
     for (const key of ["resources","current","damageResistance"]) check(key, v => map(v, natural));
-    for (const key of ["description","objective","history","resistances","proficiencies"]) check(key, string);
+    for (const key of ["description","objective","history","notes","resistances","proficiencies"]) check(key, string);
     check("armor", v => ["none","light","heavy"].includes(v));
     check("resourceAdjustments", v => map(v, Number.isSafeInteger));
     check("bonuses", v => map(v, Number.isSafeInteger));

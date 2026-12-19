@@ -544,6 +544,8 @@ async function run(engine) {
     await seeSection(4);
     assert(await page.locator("#record-tabs").isHidden());
     assert.equal(await page.locator("#mobile-profile").getAttribute("aria-pressed"),"true");
+    await page.fill("#profile-editor [name=notes]","Pista 1\nVoltar à estação");
+    await click("#profile-editor button");
     await inspect("perfil-na-ficha",3);
     assert.match(await page.locator("#created-at").getAttribute("datetime"), /^\d{4}-\d\d-\d\dT/);
     await click("#open-settings");
@@ -668,6 +670,7 @@ async function run(engine) {
     const savedAgent = tab => tab.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0]);
     const saved = await savedAgent(page);
     const recovered = await savedAgent(library);
+    assert.equal(await library.inputValue("#profile-editor [name=notes]"),"Pista 1\nVoltar à estação");
     assert.notEqual(saved.id,recovered.id);
     assert.deepEqual({...recovered, id:saved.id}, saved);
     await restored.close();
