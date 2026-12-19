@@ -181,8 +181,8 @@ npm run test:interface -- chromium webkit firefox
 
 Para executar em um único motor, passe apenas o nome dele. Sem argumentos, o teste usa Chromium ou o Chrome instalado. Para guardar capturas, defina `CAPTURAS=.work/telas` antes do comando e execute um motor por vez.
 
-- O roteiro percorre a biblioteca, a criação, os modais iniciais, a ficha, os catálogos, o inventário, a proficiência, as rolagens de combate, as condições e a progressão. Ele verifica a largura do conteúdo e o espaço disponível para listas e painéis em 30 combinações de janela e tamanho de fonte, incluindo paisagem, tablet em tela dividida e texto a 200%.
-- O axe-core verifica critérios automatizáveis das [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nos níveis A e AA a 390 e 1440 pixels de largura. O roteiro também testa atalhos de teclado, foco, toque e mouse. No Chromium, a navegação da ficha é exercitada com cores forçadas.
+- O roteiro percorre a biblioteca, a criação, os modais iniciais, a ficha, os catálogos, o inventário, a proficiência, as rolagens de combate, as condições e a progressão. Ele verifica a largura do conteúdo e o espaço disponível para listas e painéis em 38 combinações de janela e tamanho de fonte, de 280 a 3840 pixels de largura, incluindo paisagem, tablet em tela dividida e texto a 150% e 200%.
+- O axe-core verifica critérios automatizáveis das [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nos níveis A e AA a 390, 820, 1091 e 1440 pixels de largura. O roteiro também testa atalhos de teclado, foco, toque e mouse. No Chromium, a navegação da ficha é exercitada com cores forçadas.
 - Antes de uma versão pública, confira em aparelhos reais a abertura do teclado virtual, a mudança de orientação e o zoom. Com VoiceOver ou TalkBack, confira a leitura dos atributos, o anúncio de resultados e condições e o retorno do foco ao fechar cada diálogo. A automação não certifica conformidade integral.
 
 ## Créditos e direitos

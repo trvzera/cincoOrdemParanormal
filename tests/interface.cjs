@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = join(__dirname, "..");
 const origin = "https://cinco.test";
 const sizes = [
+  [280,653], [320,480], [375,812,150], [760,1024], [761,1024], [1024,600], [1280,800,150], [3840,2160],
   [320,568], [360,800], [390,844], [430,932], [568,320], [844,390], [500,700],
   [744,1133], [768,1024], [820,1180], [834,1194], [1024,1366], [1024,768],
   [1180,820], [1194,834], [1366,1024], [1090,768], [1091,768], [1280,720],
@@ -58,6 +59,10 @@ async function run(engine) {
     const context = await browser.newContext({reducedMotion:"reduce", hasTouch:true, isMobile: engine !== "firefox"});
     await context.route("**/*", local);
     const page = await context.newPage();
+    const soundRequests = [];
+    page.on("request", request => {
+      if (request.url().endsWith(".mp3")) soundRequests.push(request.url());
+    });
     page.setDefaultTimeout(4500);
     page.on("pageerror", error => report(engine + " JS " + error.message, page.url()));
     const click = selector => page.locator(selector).first().click();
@@ -93,7 +98,7 @@ async function run(engine) {
         if (process.env.CAPTURAS && [320,568,820,1091].includes(width)) {
           await page.screenshot({path: join(process.env.CAPTURAS, state + "-" + size + ".png")});
         }
-        if (!process.env.SEM_AXE && scale === 100 && [390,1440].includes(width)) {
+        if (!process.env.SEM_AXE && scale === 100 && [390,820,1091,1440].includes(width)) {
           const violations = await page.evaluate(async () => {
             const results = await axe.run(document, {runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}});
             return results.violations.map(v => [v.id,v.nodes.length,v.nodes[0].target,v.nodes[0].failureSummary]);
@@ -105,11 +110,14 @@ async function run(engine) {
       await page.setViewportSize({width:390,height:844});
       console.log(engine, state, problems.size);
     }
+    async function checkSkipLink(tab) {
+      await tab.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+      assert(await tab.locator(".skip-link:focus").count());
+      await tab.keyboard.press("Enter");
+      assert(await tab.locator("main:focus").count());
+    }
     await go("index.html");
-    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
-    assert(await page.locator(".skip-link:focus").count());
-    await page.keyboard.press("Enter");
-    assert(await page.locator("#fichas:focus").count());
+    await checkSkipLink(page);
     await page.locator('[data-filter="Todas"]').press("ArrowRight");
     assert.equal(await page.locator('[data-filter="Combatente"]').getAttribute("aria-pressed"),"true");
     await page.locator('[data-filter="Combatente"]').press("Home");
@@ -117,6 +125,7 @@ async function run(engine) {
     await click(".mobile-create");
     await page.waitForURL("**/pages/nova-ficha.html");
     await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
+    await checkSkipLink(page);
     await inspect("classes");
     await page.locator(".class-info").first().press("Enter");
     await page.locator("#class-dialog .segments button:first-child").press("End");
@@ -161,6 +170,23 @@ async function run(engine) {
     await click("#choice-save");
     await page.waitForSelector("#catalog-dialog",{state:"hidden"});
     await inspect("agente");
+    await page.setViewportSize({width:320,height:568});
+    await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+    await click("#mobile-columns button:nth-child(3)");
+    assert(await page.locator("#mobile-columns svg").first().isHidden());
+    await page.waitForFunction(() => {
+      const nav = document.querySelector("#sheet-nav");
+      const area = document.querySelector(".active-column");
+      return nav.getBoundingClientRect().top - area.getBoundingClientRect().top >= 150;
+    });
+    await page.locator("#record-tabs button:first-child").press("End");
+    assert(await page.locator("#record-tabs button[aria-pressed=true]").evaluate(tab => {
+      const {left, right} = tab.getBoundingClientRect();
+      return left >= 0 && right <= innerWidth;
+    }));
+    await page.evaluate(() => document.documentElement.style.fontSize = "");
+    await page.setViewportSize({width:390,height:844});
+    await click("#mobile-columns button:first-child");
     assert(await page.locator("#resource-reference").isHidden());
     if (engine === "chromium") {
       await page.emulateMedia({forcedColors:"active"});
@@ -177,6 +203,7 @@ async function run(engine) {
     const mouse = await desktop.newPage();
     mouse.setDefaultTimeout(4500);
     await mouse.goto(page.url());
+    await checkSkipLink(mouse);
     await mouse.waitForSelector("#skill-rows .skill-row");
     assert.equal(await mouse.locator(".column:visible").count(), 3);
     await mouse.click("#manage-effects");
@@ -228,7 +255,12 @@ async function run(engine) {
     await click("#skill-order");
     await click(".skill-name");
     await inspect("pericia");
+    assert.deepEqual(soundRequests, []);
     await click("#roll-skill");
+    if (engine === "chromium") {
+      await page.waitForFunction(() => activeRoll?.sounds[0].audio.currentTime > activeRoll.sounds[0].start);
+      assert.match(soundRequests[0], /dados-[1-4]\.mp3$/);
+    }
     await page.waitForSelector("#roll-toast .roll-total");
     assert.equal(await page.locator("#roll-feedback").getAttribute("data-result"),null);
     await click("#roll-toast .icon-button");
