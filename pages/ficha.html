@@ -249,6 +249,14 @@
         <div id="item-panels">
         <div id="item-base">
         <input type="hidden" name="kind" value="item">
+        <div class="item-photo-tools">
+          <input type="file" id="item-photo-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+          <button type="button" id="item-photo-button">
+            <i data-icon="camera"></i><img alt="" hidden><span>Adicionar foto</span>
+          </button>
+          <button type="button" id="remove-item-photo" class="icon-button" aria-label="Remover foto do item" title="Remover foto"><i data-icon="trash-2"></i></button>
+        </div>
+        <p id="item-photo-error" role="alert" hidden></p>
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
         <div class="item-fields">
           <label class="field">Categoria<select name="category">

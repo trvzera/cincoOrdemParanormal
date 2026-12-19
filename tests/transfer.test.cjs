@@ -32,6 +32,7 @@ test("biblioteca restaura cada ficha separadamente e valida o lote todo", () => 
 });
 test("rejeita JSON alheio, versão incompatível e dados inválidos antes da gravação", () => {
   for (const patch of [{cincoVersion:2},{className:"Outro"},{nex:100},{attributes:{}},{photo:"https://example.org/x"},
+    {inventory:[{name:"Item",size:1,photo:"https://example.org/x"}]},{notes:[]},
     {training:{}},{inventory:[{kind:"weapon",name:"teste",size:1,damage:"10000000d4"}]},{abilities:[{}]}, {current:{PV:-2}}]) {
     assert.throws(() => importJSON(JSON.stringify({...agent,...patch})));
   }

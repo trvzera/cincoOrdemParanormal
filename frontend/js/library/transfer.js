@@ -30,7 +30,9 @@ function importJSON(text) {
   const entry = x => record(x) && named(x.name) && (x.description == null || string(x.description)) &&
     (x.custom == null || custom(x.custom)) && (x.id == null || string(x.id) || natural(x.id));
   const dice = formula => string(formula) && /^[1-9]\d?d[1-9]\d{0,2}$/.test(formula);
+  const photo = v => string(v) && /^data:image\/(jpeg|png|webp|avif|gif);base64,[a-z0-9+/]+=*$/i.test(v);
   const equipment = item => record(item) && named(item.name) && natural(item.size) &&
+    (item.photo == null || photo(item.photo)) &&
     (item.category == null || natural(item.category)) &&
     (item.mods == null || map(item.mods, v => string(v) || typeof v === "boolean")) &&
     (item.kind !== "weapon" || (dice(item.damage) && (!item.twoHandDamage || dice(item.twoHandDamage)) &&
@@ -66,7 +68,7 @@ function importJSON(text) {
     check("initialEdits", v => array(v, edit => edit === null || custom(edit)));
     check("rituals", v => array(v, item => named(item) || entry(item)));
     check("homebrew", v => record(v) && named(v.ability) && string(v.effect));
-    check("photo", v => string(v) && /^data:image\/(jpeg|png|webp|avif|gif);base64,[a-z0-9+/]+=*$/i.test(v));
+    check("photo", photo);
     return a;
   }
 

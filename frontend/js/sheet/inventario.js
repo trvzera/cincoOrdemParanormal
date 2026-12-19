@@ -111,6 +111,7 @@ function showInventory() {
     details.className = "owned-entry";
     const info = textNode(details, "summary", "");
     info.className = "item-info";
+    appendPortrait(info, item);
     const heading = textNode(info, "div", "");
     textNode(heading, "strong", item.name);
     const size = itemSize(item, agent);
@@ -122,6 +123,7 @@ function showInventory() {
     details.dataset.element = mods.find(entry => entry.element)?.element || item.paranormalElement || "";
     const body = textNode(details, "div", "");
     body.className = "entry-body";
+    if (item.photo) appendPortrait(body, item);
     const benefits = itemBenefits(agent,item).filter(([key]) => item[key]).map(([, title]) => title);
     const summary = itemSummary(item);
     if (summary) textNode(body, "p", summary);
@@ -168,6 +170,52 @@ const itemPreview = document.querySelector("#item-preview");
 const itemError = itemForm.querySelector(".save-error");
 const inventoryStatus = document.querySelector("#inventory-status");
 
+const itemPhotoFile = document.querySelector("#item-photo-file");
+const itemPhotoButton = document.querySelector("#item-photo-button");
+const itemPhotoError = document.querySelector("#item-photo-error");
+const removeItemPhoto = document.querySelector("#remove-item-photo");
+let draftPhoto;
+let photoRequest = 0;
+
+function showItemPhoto(photo) {
+  draftPhoto = photo;
+  const image = itemPhotoButton.querySelector("img");
+  if (photo) image.src = photo;
+  else image.removeAttribute("src");
+  image.hidden = removeItemPhoto.hidden = !photo;
+  itemPhotoButton.querySelector("svg").toggleAttribute("hidden", Boolean(photo));
+  itemPhotoButton.querySelector("span").textContent = photo ? "Trocar foto" : "Adicionar foto";
+  itemPhotoError.hidden = true;
+}
+
+itemPhotoButton.onclick = () => itemPhotoFile.click();
+removeItemPhoto.onclick = () => {
+  showItemPhoto(null);
+  itemPhotoButton.focus();
+};
+function loadingPhoto(loading) {
+  itemForm.querySelector(".primary-button").disabled = loading;
+  itemPhotoButton.disabled = removeItemPhoto.disabled = loading;
+  itemPhotoButton.setAttribute("aria-busy", String(loading));
+}
+itemPhotoFile.onchange = async () => {
+  const file = itemPhotoFile.files[0];
+  itemPhotoFile.value = "";
+  if (!file) return;
+  const request = ++photoRequest;
+  loadingPhoto(true);
+  try {
+    const photo = await photoThumbnail(file, false);
+    if (request === photoRequest) showItemPhoto(photo);
+  } catch (error) {
+    if (request !== photoRequest) return;
+    itemPhotoError.textContent = error.message;
+    itemPhotoError.hidden = false;
+  } finally {
+    if (request === photoRequest) loadingPhoto(false);
+  }
+};
+
 function canEquip(item) {
   return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat"].includes(item.model);
 }
@@ -204,6 +252,8 @@ function itemDraft() {
     name: itemFields.namedItem("item").value.trim(), notes: itemFields.notes.value.trim(),
     size: itemFields.size.valueAsNumber, category: Number(itemFields.category.value),
   };
+  if (draftPhoto) item.photo = draftPhoto;
+  else delete item.photo;
   if (model) item.model = value;
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
@@ -274,6 +324,9 @@ function editItem(index, modelChoice, returnFocus, thickAmmo = false) {
   const item = agent.inventory[index];
   const model = modelChoice ?? item?.model ?? item?.kind;
   itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
+  photoRequest++;
+  loadingPhoto(false);
+  showItemPhoto(item?.photo);
   itemFields.notes.value = item?.notes || "";
   loadItemFields(item || (thickAmmo ? {thickAmmo:true} : null));
   document.querySelector("#item-heading").textContent = item ? item.name : "Adicionar item";
@@ -329,6 +382,7 @@ document.querySelector("#cancel-item").onclick = () => itemDialog.close();
 itemForm.oninput = previewItem;
 itemForm.onsubmit = event => {
   event.preventDefault();
+  if (itemPhotoButton.disabled) return;
   const item = itemDraft();
   const issue = refreshUpgradeFields(item);
   if (issue && !freeMode()) {

@@ -20,6 +20,8 @@ function report(key, size) {
 }
 async function local(route) {
   const url = new URL(route.request().url());
+  // O WebKit também intercepta as miniaturas criadas localmente por URL.createObjectURL.
+  if (url.protocol === "blob:" && url.origin === origin) return route.continue();
   if (url.origin !== origin || !/^\/(index\.html$|pages\/|frontend\/)/.test(url.pathname)) return route.abort();
   await route.fulfill({ path: join(root, url.pathname) });
 }
@@ -356,6 +358,16 @@ async function run(engine) {
     await page.selectOption("#inventory-proficiency","known");
     await pickInventoryItem("Faca");
     await page.check("#item-editor [name=equipped]");
+    const imageFile = {name:"teste.png",mimeType:"image/png",buffer:Buffer.from(await page.evaluate(() =>
+      document.createElement("canvas").toDataURL("image/png").split(",")[1]),"base64")};
+    await page.setInputFiles("#item-photo-file",{...imageFile, buffer:Buffer.from("inválido")});
+    await page.waitForSelector("#item-photo-error");
+    await page.setInputFiles("#item-photo-file",imageFile);
+    await page.waitForSelector("#item-photo-button img:not([hidden])");
+    await click("#remove-item-photo");
+    assert(await page.isHidden("#item-photo-button img"));
+    await page.setInputFiles("#item-photo-file",imageFile);
+    await page.waitForSelector("#item-photo-button img:not([hidden])");
     await inspect("adicionar-item",3);
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
@@ -424,6 +436,7 @@ async function run(engine) {
     assert.match(await page.locator("#items").innerText(),/Itens paranormais/i);
     await inspect("inventario",3);
     const knife = page.locator("#items li[data-index]").filter({hasText:"Faca"});
+    assert(await knife.locator("summary img").evaluate(img => img.naturalWidth === 300));
     await knife.locator("summary").click();
     await knife.getByRole("button",{name:"Editar Faca"}).click();
     const mod = name => page.locator('#item-editor .applied-upgrades [data-name="' + name + '"]');
@@ -480,6 +493,7 @@ async function run(engine) {
     await click("#combat-inventory");
     await click("#add-item");
     await pickInventoryItem("Espada");
+    assert(await page.isHidden("#item-photo-button img"));
     await page.check("#item-editor [name=equipped]");
     await click("#item-editor .primary-button");
     await seeSection(0);
@@ -544,6 +558,8 @@ async function run(engine) {
     await seeSection(4);
     assert(await page.locator("#record-tabs").isHidden());
     assert.equal(await page.locator("#mobile-profile").getAttribute("aria-pressed"),"true");
+    await page.setInputFiles("#portrait-file",imageFile);
+    await page.waitForSelector("#portrait img");
     await page.fill("#profile-editor [name=notes]","Pista 1\nVoltar à estação");
     await click("#profile-editor button");
     await inspect("perfil-na-ficha",3);
@@ -670,6 +686,8 @@ async function run(engine) {
     const savedAgent = tab => tab.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0]);
     const saved = await savedAgent(page);
     const recovered = await savedAgent(library);
+    assert(await library.locator("#items summary img").evaluate(img => img.naturalWidth === 300));
+    assert(await library.locator("#portrait img").evaluate(img => img.naturalWidth === 150));
     assert.equal(await library.inputValue("#profile-editor [name=notes]"),"Pista 1\nVoltar à estação");
     assert.notEqual(saved.id,recovered.id);
     assert.deepEqual({...recovered, id:saved.id}, saved);

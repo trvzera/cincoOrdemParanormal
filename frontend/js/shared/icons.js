@@ -1,5 +1,6 @@
 // Lucide 0.468.0 — assets/LICENSE-lucide.txt
 const icons = {
+  camera: '<path d="M4 6.5h3L9 4h6l2 2.5h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/><path d="M18.5 9.5h.01"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
   box: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16m-10 4h4"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',

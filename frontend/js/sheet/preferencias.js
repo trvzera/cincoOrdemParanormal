@@ -15,34 +15,49 @@ for (const link of document.querySelectorAll(".sheet-bar a")) {
 portraitFile.onchange = () => {
   savingPortrait = savePortrait().finally(() => { savingPortrait = null; });
 };
-async function savePortrait() {
-  const file = portraitFile.files[0];
-  portraitFile.value = "";
-  if (!file) return;
+// O retrato preenche um quadrado. Objetos mantêm a proporção para não cortar a foto.
+async function photoThumbnail(file, portrait) {
   if (!/^image\/(jpeg|png|webp|avif|gif)$/i.test(file.type)) {
-    return notifyError("Selecione uma imagem JPEG, PNG, WebP, AVIF ou GIF.");
+    throw new TypeError("Selecione uma imagem JPEG, PNG, WebP, AVIF ou GIF.");
   }
-  portraitButton.disabled = true;
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    // Guarde só a miniatura quadrada na biblioteca local, sem os metadados do arquivo.
-    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    const { naturalWidth:w, naturalHeight:h } = image;
+    const width = portrait ? Math.min(w,h) : w;
+    const height = portrait ? width : h;
+    const ratio = Math.min(1, (portrait ? 480 : 384) / Math.max(width,height));
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = Math.min(480, side);
+    canvas.width = Math.max(1,Math.round(width * ratio));
+    canvas.height = Math.max(1,Math.round(height * ratio));
     const context = canvas.getContext("2d");
     context.imageSmoothingQuality = "high";
-    context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2,
-      side, side, 0, 0, canvas.width, canvas.height);
-    if (!saveChanges({ photo: canvas.toDataURL("image/jpeg", .85) }, "Retrato salvo.")) return false;
-    showPortrait();
-    return true;
+    context.fillStyle = "#1c1c1e";
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image, (w-width)/2, (h-height)/2, width, height, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", portrait ? .85 : .8);
   } catch {
-    notifyError("Não foi possível abrir a imagem. Tente outro arquivo.");
+    throw new Error("Não foi possível abrir a imagem. Tente outro arquivo.");
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+
+async function savePortrait() {
+  const file = portraitFile.files[0];
+  portraitFile.value = "";
+  if (!file) return;
+  portraitButton.disabled = true;
+  try {
+    const photo = await photoThumbnail(file, true);
+    if (!saveChanges({ photo }, "Retrato salvo.")) return false;
+    showPortrait();
+    return true;
+  } catch (error) {
+    notifyError(error.message);
+  } finally {
     portraitButton.disabled = false;
   }
 }

@@ -18,7 +18,7 @@ function showPortrait() {
   portraitButton.replaceChildren();
   portraitButton.className = "";
   const hasPortrait = appendPortrait(portraitButton, agent);
-  if (!hasPortrait) portraitButton.innerHTML = icon("upload");
+  if (!hasPortrait) portraitButton.innerHTML = icon("camera");
   portraitButton.title = hasPortrait ? "Trocar retrato" : "Adicionar retrato";
   portraitButton.setAttribute("aria-label", portraitButton.title);
   removePortrait.hidden = !agent.photo;

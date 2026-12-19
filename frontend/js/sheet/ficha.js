@@ -122,6 +122,7 @@ async function changeStats(changes, form) {
       changes.resources = stats.resources;
     }
     if (!saveChanges(changes)) {
+      error.hidden = false;
       error.textContent = sheetError.textContent;
       error.hidden = false;
       return false;
