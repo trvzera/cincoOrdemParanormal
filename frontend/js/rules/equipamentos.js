@@ -72,7 +72,7 @@ equipment("Operacionais", 0, ["Equipamento de sobrevivência"], { size: 2 });
 equipment("Operacionais", 1, ["Bandoleira", "Bloqueador de sinal", "Cicatrizante", "Lanterna tática", "Óculos de visão térmica", "Pistola de dardos", "Spray de pimenta"]);
 equipment("Operacionais", 1, ["Taser"], { damage: "1d6", damageType: "Eletricidade" });
 equipment("Operacionais", 0, ["Pistola sinalizadora"], { damage: "2d6", damageType: "Fogo", range: shortRange });
-equipment("Operacionais", 1, ["Traje hazmat"], { size: 2 });
+equipment("Operacionais", 1, ["Traje hazmat"], { size: 2, note:"Resistência a químico 10 e +5 ao resistir a efeitos ambientais." });
 equipment("Operacionais", 1, ["Mochila militar"], { size: 0, note: "+2 espaços de capacidade. Não acumula." });
 const componentModels = new Map(["Sangue", "Morte", "Conhecimento", "Energia"].map(element =>
   [element, "Componentes ritualísticos de " + element]));

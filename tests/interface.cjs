@@ -539,6 +539,80 @@ async function run(engine) {
     await click('[data-action="delete"]');
     await inspect("excluir");
     await page.keyboard.press("Escape");
+
+    // Cenário independente de patente alta, sem depender da ficha do fluxo de criação.
+    await page.evaluate(() => localStorage.setItem("cinco:agents",JSON.stringify([{
+      id:"modtest", name:"Teste de equipamento", nex:25, className:"Combatente",
+      origin:"Investigador", prestige:200, initialSetupPending:false, rituals:["Cicatrização"],
+      attributes:{Força:3, Agilidade:2, Intelecto:2, Presença:2, Vigor:2}, inventory:[],
+    }])));
+    await go("pages/ficha.html?id=modtest");
+    const saveItem = async () => {
+      await click("#item-editor .primary-button");
+      await page.waitForSelector("#item-dialog",{state:"hidden"});
+    };
+    const addModel = async name => {
+      await seeSection(3);
+      await click("#add-item");
+      await pickInventoryItem(name);
+    };
+    const upgradeTab = () => click('#item-tabs [value="item-upgrades"]');
+    const curseTab = () => click('#item-tabs [value="item-curses"]');
+    await addModel("Pistola");
+    await page.check('#item-editor [name=equipped]');
+    await upgradeTab();
+    await mod("Calibre Grosso").check();
+    await curseTab();
+    await mod("Energética").check();
+    await saveItem();
+    await seeSection(0);
+    await click(".supply-line button");
+    assert(await page.isChecked('[name=thickAmmo]'));
+    await upgradeTab();
+    await mod("Explosiva").check();
+    await saveItem();
+    assert.match(await page.innerText(".attack-preview"),/4d12\+2d6/);
+    await addModel("Balas curtas");
+    await page.check('[name=thickAmmo]');
+    await upgradeTab();
+    await mod("Dum Dum").check();
+    await saveItem();
+    await seeSection(0);
+    await page.selectOption(".supply-line select","1");
+    assert.match(await page.innerText(".attack-preview"),/6d12/);
+    await page.getByLabel(/Energética · 2 PE/).check();
+    const effort = Number(await page.textContent('#reference-PE'));
+    const sanity = Number(await page.textContent('#reference-SAN'));
+    await click(".combat-actions .primary-button");
+    assert.equal(Number(await page.textContent('#reference-PE')),effort - 2);
+    await click("#roll-toast .secondary-button");
+    assert.equal(Number(await page.textContent('#reference-SAN')),sanity - 2);
+    await seeSection(3);
+    await click('[aria-label="Guardar Pistola"]');
+    await addModel("Faca");
+    await page.check('#item-editor [name=equipped]');
+    await curseTab();
+    await mod("Ritualística").check();
+    await saveItem();
+    await seeSection(0);
+    await click(".weapon-card summary");
+    await click(".weapon-card details button");
+    assert.match(await page.innerText(".weapon-card summary"),/Cicatrização/);
+    await page.reload();
+    await seeSection(0);
+    assert.match(await page.innerText(".weapon-card summary"),/Cicatrização/);
+    await click(".weapon-card summary");
+    await click(".weapon-card details button");
+    assert.match(await page.innerText(".weapon-card summary"),/vazia/);
+    await addModel("Utensílio");
+    await page.selectOption('[name=accessorySkill]','Percepção');
+    await page.check('#item-editor [name=equipped]');
+    await curseTab();
+    await mod("Conjuração").check();
+    await page.selectOption('[data-name="Conjuração"] select',"Cicatrização");
+    await saveItem();
+    await seeSection(2);
+    assert.match(await page.innerText("#item-rituals"),/Cicatrização/);
   } finally {
     await browser.close();
   }

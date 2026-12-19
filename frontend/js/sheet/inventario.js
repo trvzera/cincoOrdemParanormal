@@ -134,6 +134,11 @@ function showInventory() {
       textNode(line, "strong", entry.name + choice + " ");
       appendHighlighted(line, entry.effect);
     }
+    const curses = mods.filter(entry => entry.element);
+    if (curses.length) {
+      const benefit = 10 * curses.length;
+      textNode(body,"p", "Objeto · +" + benefit + " PV, RD e testes de resistência próprios. O preço da maldição dura até o intervalo entre missões.");
+    }
     const actions = textNode(body, "div", "");
     actions.className = "entry-actions";
     const edit = textNode(actions, "button", "Editar");
@@ -163,7 +168,7 @@ const itemError = itemForm.querySelector(".save-error");
 const inventoryStatus = document.querySelector("#inventory-status");
 
 function canEquip(item) {
-  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || item.model === "Soqueira";
+  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat"].includes(item.model);
 }
 
 function itemSummary(item) {
@@ -292,7 +297,16 @@ async function updateItems(items, index, selector = ".item-info") {
     return;
   }
   inventoryStatus.replaceChildren();
-  if (!await changeStats(gearChanges(items), target)) {
+  const equipment = items.map(item => {
+    const accepted = acceptedCurses(item);
+    return accepted.length ? {...item, acceptedCurses:accepted} : item;
+  });
+  const changes = gearChanges(equipment);
+  if (!equippedWith(changes, "Sádica") && equippedWith(agent,"Sádica")) {
+    changes.sadismBonus = 0;
+    changes.sadismDamage = 0;
+  }
+  if (!await changeStats(changes, target)) {
     target.querySelector(".save-error")?.scrollIntoView({block:"nearest"});
     return;
   }

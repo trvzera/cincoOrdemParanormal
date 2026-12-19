@@ -31,7 +31,7 @@ upgrade("accessory kit", "Aprimorado adicional", "O bônus da Função Adicional
 upgrade("accessory kit", "Instrumental", "Também serve como kit da perícia escolhida.", "", "kit");
 
 upgrade("weapon", "Antielemento", "Gaste 2 PE antes do ataque contra uma criatura do elemento escolhido. Se acertar, some 4d8 ao dano.", "Conhecimento", "element");
-upgrade("weapon", "Ritualística", "Pague o custo de um ritual de área ou com alvo de um ser para armazená-lo. Ao acertar, libere-o como ação livre no alvo e esvazie a arma.", "Conhecimento", "stored");
+upgrade("weapon", "Ritualística", "Pague o custo de um ritual de área ou com alvo de um ser para armazená-lo. Ao acertar, libere-o como ação livre no alvo e esvazie a arma. Escolha o ritual em Combate.", "Conhecimento");
 upgrade("weapon", "Senciente", "Movimento e 2 PE para flutuar e atacar uma vez por rodada com os mesmos valores. Alcance mínimo curto. Mantenha por 1 PE no início do turno ou a arma cai. Apanhar exige movimento e soltar novamente é livre.", "Conhecimento");
 upgrade("contact", "Empuxo", "Arremesse em alcance curto ou um passo além do alcance original, com mais um dado de dano. A arma retorna no turno e pode ser pega como reação.", "Energia");
 upgrade("weapon", "Energética", "Por 2 PE no ataque, receba +5 para acertar. Todo o dano vira Energia e ignora resistência.", "Energia");
@@ -166,4 +166,42 @@ function equipmentSkill(character, name) {
     if (name === "Furtividade" && m.Sombria) bonus = Math.max(bonus, 5);
   }
   return bonus;
+}
+
+// O preço começa ao usar o item e continua até o intervalo entre missões (p. 145).
+const curseAttributes = { Conhecimento:["Intelecto"], Energia:["Agilidade"], Morte:["Presença"], Sangue:["Força","Vigor"] };
+
+function acceptedCurses(item) {
+  const accepted = new Set(item.acceptedCurses || []);
+  if (item.equipped) {
+    for (const entry of selectedUpgrades(item)) {
+      if (entry.element) accepted.add(entry.element + "/" + entry.name);
+    }
+  }
+  return [...accepted];
+}
+
+function cursePrice(character) {
+  const price = {};
+  for (const item of character.inventory || []) {
+    for (const id of acceptedCurses(item)) {
+      for (const attribute of curseAttributes[id.split("/")[0]] || []) {
+        price[attribute] = (price[attribute] || 0) + 2;
+      }
+    }
+  }
+  return price;
+}
+
+function resistanceContexts(character, skill) {
+  const contexts = [];
+  if (["Fortitude","Reflexos","Vontade"].includes(skill)) {
+    if (equippedWith(character,"Antibombas")) contexts.push("Efeito de área");
+    if (equippedWith(character,"Abascanta")) contexts.push("Ritual");
+    if (character.inventory?.some(item => item.equipped && item.model === "Traje hazmat")) contexts.push("Efeito ambiental");
+  }
+  if (skill === "Crime" && character.inventory?.some(item => item.mods?.Discreta || item.mods?.Discreto)) {
+    contexts.push("Ocultar item discreto");
+  }
+  return contexts;
 }

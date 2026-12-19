@@ -80,7 +80,7 @@ function renderOwned(ritual) {
     }
     appendEntryActions(body, row);
   }
-  if (!list.children.length) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");
+  if (!list.children.length && !(ritual && agent.inventory.some(ritualFromAccessory))) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");
 }
 
 function renderLearnedAbilities() {
@@ -121,5 +121,6 @@ function showRitualSupplies() {
 function renderLearnedRituals() {
   document.querySelector("#ritual-dt").textContent = "DT " + ritualDifficulty(agent);
   renderOwned(true);
+  showItemRituals();
   showRitualSupplies();
 }

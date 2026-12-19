@@ -197,3 +197,5 @@
   #item-editor .modal-actions { gap: 8px; flex-wrap: wrap; }
   #item-editor .modal-actions button { padding-inline: 12px; }
 }
+#combat-items details button { width: calc(100% - 24px); margin: 0 12px 10px; white-space: normal; }
+#equipment-summary button, #skill-info button, #roll-toast .secondary-button { margin-top: 8px; min-height: 44px; font-size: .875rem; white-space: normal; }

@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const source = ["../shared/agents","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
-({equipmentModels, gear, availableUpgrades, inventoryIssue, effectiveCategory, upgradeIssue, armorProfile,
+({acceptedCurses, cursePrice, resistanceContexts, equipmentModels, gear, availableUpgrades, inventoryIssue, effectiveCategory, upgradeIssue, armorProfile,
   equipmentAttributes, equipmentEffects, localSheetStats, loadOf, capacityOptions, gearChanges, equippedLoad,
   skillModifiers, damageResistances, previewReceivedDamage, ritualDifficulty, attackProfile, rollWeaponDamage, damageFormula})`);
 const agent = {className:"Combatente", nex:10, attributes:{Força:2, Agilidade:2, Intelecto:1, Vigor:2, Presença:2}, inventory:[]};
@@ -120,4 +120,19 @@ test("soqueira usa os dados de Artista Marcial com bônus e maldições", () => 
   const p = r.attackProfile(a,model("Soqueira",{Erosiva:true}));
   assert.equal(r.damageFormula(p,true),"2d8+1d8+3");
   assert.equal(r.rollWeaponDamage(p,true,()=>0).groups[1].type,"Morte");
+});
+
+test("o preço das maldições é cumulativo e continua após guardar a peça", () => {
+  const item = model("Espada",{Predadora:true,Lancinante:true});
+  const stored = {...item, equipped:false, acceptedCurses:r.acceptedCurses(item)};
+  assert.equal(r.cursePrice(character(item)).Força,4);
+  assert.equal(r.cursePrice(character(stored)).Vigor,4);
+  assert.equal(r.cursePrice(character({...stored,equipped:true})).Vigor,4);
+});
+
+test("traje hazmat fornece resistência química e diferencia testes de área e ambiente", () => {
+  const a = character(model("Traje hazmat"), model("heavy",{Antibombas:true}));
+  assert.equal(r.damageResistances(a).get("Químico"),10);
+  assert.equal(r.resistanceContexts(a,"Fortitude").length,2);
+  assert.equal(r.resistanceContexts(a,"Luta").length,0);
 });

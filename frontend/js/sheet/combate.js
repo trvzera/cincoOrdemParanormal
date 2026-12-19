@@ -84,6 +84,7 @@ function weaponCard(item, index) {
   }
   const actions = textNode(card,"div","");
   actions.className = "combat-actions";
+  if (m.Ritualística) ritualStorage(card, item, index);
   const options = textNode(card,"details","");
   textNode(options, "summary", "Ajustar ataque e dano");
   const tweaks = textNode(options,"div","");
@@ -127,7 +128,8 @@ function weaponCard(item, index) {
   }
   field(fields,"skill","Perícia",["Luta","Pontaria",...skills.filter(s => !["Luta","Pontaria"].includes(s))]);
   field(fields,"attribute","Atributo",["Automático", ...attributeNames]);
-  if (weaponModes(item).length > 1) field(tweaks,"mode","Modo",weaponModes(item));
+  const modes = weaponModes(combatWeapon(agent,item));
+  if (modes.length > 1) field(tweaks,"mode","Modo",modes);
   field(tweaks,"damageAttribute","Atributo do dano",["Automático","Nenhum",...attributeNames]);
   field(tweaks,"attackBonus","Extra no ataque");
   field(tweaks,"damageBonus","Extra no dano");
@@ -148,7 +150,7 @@ function weaponCard(item, index) {
   const attack = combatButton(actions, "Ataque", item.name, () => {
     const cost = effortCost();
     if (cost && !spendEquipmentEffort(cost)) return;
-    rollTest(profile.attribute, profile.skill, {item,profile});
+    rollTest(profile.attribute, profile.skill, {item,profile,choices});
     refresh();
   });
   attack.className = "primary-button";
@@ -226,13 +228,13 @@ function weaponCard(item, index) {
   refresh();
 }
 
-function spendEquipmentEffort(cost) {
+function spendEquipmentEffort(cost, changes = {}, minimum = 2) {
   const pe = agent.current?.PE ?? calculated.resources.PE;
-  if (!freeMode() && (cost > pe || cost > calculated.effortLimit)) {
+  if (!freeMode() && (cost > pe || cost > Math.max(minimum,calculated.effortLimit))) {
     presentRoll({title:"Maldição", label:"PE insuficientes", detail:cost + " PE necessários · " + pe + " disponíveis · limite " + calculated.effortLimit, sound:false});
     return false;
   }
-  if (!saveChanges({current:{...agent.current, PE:Math.max(0, pe - cost)}})) return false;
+  if (!saveChanges({...changes, current:{...agent.current, PE:Math.max(0, pe - cost)}})) return false;
   showResources();
   return true;
 }
@@ -255,6 +257,7 @@ function showCombat() {
       if (saveChanges({sadismDamage:0, sadismBonus:Math.floor(damage / 10)})) showCombat();
     });
   }
+  combatEquipmentActions();
   const tools = items.filter(({item}) => item.kind === "item" && item.damage);
   if (tools.length) textNode(combatItems,"h3","Itens de combate").className = "entry-section";
   for (const {item} of tools) {

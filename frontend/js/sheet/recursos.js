@@ -102,6 +102,22 @@ function showDefense() {
     textNode(summary, "h3", name);
     textNode(summary, "p", value);
   }
+  const price = Object.entries(cursePrice(agent));
+  if (price.length) {
+    textNode(summary, "h3", "Preço da maldição");
+    textNode(summary, "p", "Por falha · " + price.map(([attr, cost]) => attr + " −" + cost + " SAN").join(" · "));
+    if (agent.inventory.some(item => item.acceptedCurses?.length && !item.equipped)) {
+      const end = textNode(summary, "button", "Entre missões · liberar itens guardados");
+      end.className = "secondary-button";
+      end.onclick = () => {
+        const inventory = agent.inventory.map(item => item.equipped ? item : {...item, acceptedCurses:[]});
+        if (saveChanges({inventory})) {
+          showDefense();
+          showInventory();
+        }
+      };
+    }
+  }
   if (agent.resistances) textNode(summary, "p", agent.resistances).className = "hint";
   if (protectionPenalty(agent, "Força")) {
     textNode(summary, "p", "Proteção sem proficiência · −2d20 nos testes de Força e Agilidade.").className = "warning";

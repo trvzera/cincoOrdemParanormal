@@ -30,11 +30,6 @@ function upgradeChoices(entry) {
     case "element": return variableElements;
     case "ritual": return ritualCatalog.filter(r => r.circle === 1)
       .flatMap(r => r.variable ? variableElements.map(e => r.name + " · " + e) : r.name).sort(compareNames);
-    case "stored": {
-      const eligible = ownedEntries(agent,true).filter(({data}) =>
-        /^1 (ser|pessoa|animal|criatura)\b/i.test(data.target) || data.targetLabel?.includes("Área") || data.targetLabel === "Alvo ou área");
-      return ["Sem ritual", ...eligible.map(row => row.data.name)];
-    }
     default: return [];
   }
 }
@@ -119,6 +114,7 @@ function readUpgradeFields(item) {
     const box = itemPanels.querySelector('[name="' + key + '"]');
     if (box) item[key] = box.checked;
   }
+  if (!item.mods.Ritualística) delete item.storedRitual;
   if (itemFields.accessorySkill) item.accessorySkill = itemFields.accessorySkill.value;
 }
 
@@ -143,4 +139,110 @@ function refreshUpgradeFields(item) {
     return "Maldições exigem patente Agente especial (50 PP).";
   }
   return "";
+}
+
+// As ações com alvo externo mostram o resultado para a mesa. A ficha só altera seus próprios recursos.
+function rollItemEffect(title, count, faces, type, cost = 0, heal = false) {
+  if (cost && !spendEquipmentEffort(cost)) return;
+  const dice = Array.from({length:count}, () => 1 + Math.floor(Math.random() * faces));
+  const total = dice.reduce((sum,value) => sum + value, 0);
+  let detail = count + "d" + faces;
+  if (heal) {
+    const life = currentLife();
+    const next = Math.max(life, Math.min(calculated.resources.PV, life + total));
+    if (next !== life && !saveChanges({current:{...agent.current, PV:next}})) return;
+    showResources();
+    showDefense();
+    showCombat();
+    detail += " · PV " + life + " → " + next;
+  }
+  presentRoll({title, dice, total, detail, result:"normal", label:type});
+}
+
+function combatEquipmentActions() {
+  const choices = [];
+  const add = (name, text, callback) => {
+    if (equippedWith(agent,name)) choices.push([name, text, callback]);
+  };
+  add("Regenerativa","Curar 1d12 PV · 1 PE", () => rollItemEffect("Regenerativa",1,12,"Cura",1,true));
+  add("Sanguinária","Rolar 2d10 PV temporários", () => rollItemEffect("Sanguinária",2,10,"PV temporários"));
+  add("Erosiva","Dano contínuo · 2d4", () => rollItemEffect("Erosiva",2,4,"Morte"));
+  add("Voltaica","Arcos · 2d6", () => rollItemEffect("Voltaica",2,6,"Energia"));
+  add("Repulsiva","Retaliação · 2d8", () => rollItemEffect("Repulsiva",2,8,"Morte"));
+  const chance = equipmentEffects(agent).fortification;
+  if (chance) choices.push(["Letárgica","Fortificação · " + chance + "%", () => {
+    const roll = 1 + Math.floor(Math.random() * 100);
+    presentRoll({ title:"Fortificação", label:roll <= chance ? "Ignore o dano extra" : "Aplique o dano extra",
+      detail:"1d100 · até " + chance, total:roll, result:"normal" });
+  }]);
+  for (const [name, cost, text] of [
+    ["Vibrante",activePower(agent,"Ataque Extra") ? 1 : 2,"Ataque Extra"],
+    ["Senciente",2,"Fazer flutuar"], ["Senciente",1,"Sustentar"],
+    ["Repulsora",2,"Bloqueio · Defesa " + (Number(document.querySelector("#defense").textContent) + 5)],
+    ["Lépida",2,"Movimento sobrenatural"], ["Voltaica",2,"Ativar arcos"],
+    ["Repulsiva",2,"Ativar Lodo"], ["Sombria",1,"Disfarçar proteção"],
+    ["Profética",2,"Repetir teste de resistência"],
+  ]) {
+    add(name,text + " · " + cost + " PE", () => {
+      if (spendEquipmentEffort(cost)) presentRoll({title:name,label:text,detail:"−" + cost + " PE",sound:false});
+    });
+  }
+  if (!choices.length) return;
+  const box = textNode(combatItems,"details","");
+  textNode(box,"summary","Efeitos dos equipamentos");
+  for (const [name, text, onClick] of choices) combatButton(box,name + " · " + text,"Equipamento",onClick);
+}
+
+function ritualFromAccessory(item) {
+  if (!item.equipped || item.model === "Vestimenta" && !item.held) return;
+  const selection = item.mods?.Conjuração;
+  if (selection) return savedRitual(selection);
+}
+
+function showItemRituals() {
+  const panel = document.querySelector("#item-rituals");
+  panel.replaceChildren();
+  const listed = new Set();
+  for (const item of agent.inventory) {
+    const entry = ritualFromAccessory(item);
+    if (!entry || listed.has(entry.id)) continue;
+    listed.add(entry.id);
+    if (!panel.children.length) textNode(panel, "h3", "Conjuração").className = "entry-section";
+    const data = cardData(entry,true);
+    const known = agent.rituals?.some(saved => savedRitual(saved)?.id === entry.id);
+    const card = textNode(panel,"details","");
+    card.className = "owned-entry";
+    cardHeading(textNode(card,"summary",""), card, data);
+    const body = textNode(card,"div","");
+    body.className = "entry-body";
+    textNode(body,"p",item.name + " · sem gestos ou componentes." + (known ? " Custo −1 PE, mínimo 1 PE." : ""));
+    cardDetails(body,data);
+  }
+}
+
+function ritualStorage(parent, item, index) {
+  const box = textNode(parent,"details","");
+  textNode(box,"summary","Ritualística · " + (item.storedRitual || "Arma vazia"));
+  function update(ritual, cost) {
+    const inventory = [...agent.inventory];
+    inventory[index] = {...inventory[index], storedRitual:ritual};
+    if (cost ? spendEquipmentEffort(cost,{inventory},cost) : saveChanges({inventory})) {
+      showCombat();
+      combatWeapons.querySelector(`[data-index="${index}"] details summary`)?.focus();
+    }
+  }
+  if (item.storedRitual) {
+    combatButton(box,"Descarregar no alvo atingido",item.name,() => update(null,0));
+    return;
+  }
+  const eligible = ownedEntries(agent,true).filter(({data}) =>
+    /^1 (ser|pessoa|animal|criatura)\b/i.test(data.target) || /área/i.test(data.targetLabel));
+  if (!eligible.length) {
+    textNode(box,"p","Aprenda um ritual de área ou que tenha um ser como alvo para armazená-lo aqui.");
+    return;
+  }
+  for (const {data} of eligible) {
+    const cost = (parseInt(data.cost,10) || circleCost[data.circle] || 1) + Number(activeConditions(agent).has("Alquebrado"));
+    combatButton(box,"Armazenar " + data.name + " · " + cost + " PE",item.name,() => update(data.name,cost));
+  }
 }

@@ -41,6 +41,7 @@ function damageResistances(character, resources) {
       for (const type of physicalDamageTypes) add(type, physical);
       add("Qualquer dano", general);
     }
+    if (item.model === "Traje hazmat") add("Químico",10);
     if (m.Profética) add("Conhecimento", 10);
     if (m.Voltaica) add("Energia", 10);
     if (m.Repulsiva) add("Morte", 10);

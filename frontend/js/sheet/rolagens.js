@@ -57,7 +57,7 @@ function signed(value) {
   return value >= 0 ? "+" + value : "−" + Math.abs(value);
 }
 
-function rollTest(attribute, skill, attack) {
+function rollTest(attribute, skill, attack, context = "") {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
   if (skill === "Reflexos" && active.has("Indefeso")) {
@@ -72,13 +72,17 @@ function rollTest(attribute, skill, attack) {
   const profile = attack?.profile;
   const score = profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
-  const { dice, kept, bonus, total } = rollD20(score, profile?.bonus ?? modifier?.total ?? 0);
+  const situational = context ? Math.max(0,5 - modifier.equipment) : 0;
+  const { dice, kept, bonus, total } = rollD20(score, profile?.bonus ?? ((modifier?.total || 0) + situational));
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
   const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
   const notes = [];
-  if (skill && trainedOnly.has(skill) && !modifier.rank) notes.push("Esta perícia exige treinamento.");
+  if (context) notes.push(context + " · equipamento +" + (modifier.equipment + situational));
+  if (context !== "Ocultar item discreto" && skill && trainedOnly.has(skill) && !modifier.rank) notes.push("Esta perícia exige treinamento.");
   if (profile) {
     for (const [reason, n] of profile.penalties) notes.push(reason + " · −" + n + "d20");
+    if (attack.choices?.erosion) notes.push("Se acertar · 2d4 de Morte nos próximos dois turnos do alvo.");
+    if (attack.choices?.drain) notes.push("Se acertar · imóvel por uma rodada.");
     if (profile.unsupported) notes.push("Sem apoio · −5");
   } else {
     if (penalty) notes.push("Condições · −" + penalty + "d20");
@@ -87,13 +91,14 @@ function rollTest(attribute, skill, attack) {
   if (modifier?.penalty) notes.push("Carga e proteção · −" + modifier.penalty);
   presentRoll({
     title: attack?.item.name || skill || attribute, dice, kept, total, result, notes,
+    price: cursePrice(agent)[attribute],
     subtitle: [attack && skill, skill && attribute, dice.length + "d20"].filter(Boolean).join(" · "),
     label: result === "normal" ? "Total" : result === "failure" ? "Falha crítica" : "Crítico",
     detail: selected + " " + kept + (skill ? " · Bônus " + signed(bonus) : ""),
   });
 }
 
-function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true }) {
+function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true, price = 0 }) {
   clearTimeout(toastTimer);
   if (sound) playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
   else stopRollSounds();
@@ -145,6 +150,17 @@ function presentRoll({ title, subtitle, dice = [], kept, total, result, label, d
     for (const note of notes) textNode(list, "li", note);
   }
 
+  if (price) {
+    const fail = textNode(toast, "button", "Falhei · perder " + price + " SAN");
+    fail.className = "secondary-button";
+    fail.onclick = () => {
+      const sanity = agent.current?.SAN ?? calculated.resources.SAN;
+      if (!saveChanges({current:{...agent.current, SAN:Math.max(0,sanity-price)}})) return;
+      showResources();
+      showDefense();
+      dismissRoll();
+    };
+  }
   toast.classList.remove("leaving");
   toast.hidden = false;
   toast.scrollTop = 0;
@@ -184,6 +200,14 @@ function showSkill(name) {
   if (kitSkills.has(name)) {
     const kit = agent.inventory.find(item => item.mods?.Instrumental === name || (item.model === "Kit de perícia" && item.accessorySkill === name));
     textNode(info, "p", kit ? "Kit disponível · " + kit.name : "Alguns usos exigem um kit. Sem ele, aplique −5 em Extra.");
+  }
+  for (const context of resistanceContexts(agent,name)) {
+    const special = textNode(info,"button", context + " · rolar com +5 de item");
+    special.className = "secondary-button";
+    special.onclick = () => {
+      skillDialog.close();
+      rollTest(attribute, name, null, context);
+    };
   }
   const button = document.querySelector("#roll-skill");
   button.disabled = score === undefined;
