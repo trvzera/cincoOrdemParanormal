@@ -34,9 +34,8 @@ function inventoryAttributes(item) {
   if (summary) details.push(summary);
   if (item.kind === "weapon") details.push(item.type + " · Armas " + item.proficiency);
   if (item.section === "armor") {
-    const defense = item.kind === "shield" ? 2 : armorOptions[item.kind].defense;
     const proficiency = item.kind === "light" ? "Proteções leves" : "Proteções pesadas e escudos";
-    details.push("Defesa +" + defense + " · " + proficiency);
+    details.push(proficiency);
   }
   if (item.section === "ammo") {
     const compatible = inventoryEntries.filter(entry => entry.ammo === item.model).map(entry => entry.name);

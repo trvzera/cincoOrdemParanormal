@@ -24,6 +24,7 @@ function showInventoryLimits() {
     }
   });
   const notes = [];
+  if (agent.inventory.some(item => effectiveCategory(agent,item) > 4)) notes.push("Há itens acima da categoria IV.");
   if (exceeded.length) notes.push("Acima do limite em " + exceeded.join(", ") + ".");
   if (profession) notes.push("Profissão concede 1 item adicional de categoria " + categories[profession / 5] + ".");
   if (!agent.homebrew && agent.origin === "Magnata") notes.push("Crédito ajustado pela origem Magnata.");
@@ -106,32 +107,49 @@ function showInventory() {
     }
     const row = textNode(list, "li", "");
     row.dataset.index = index;
-    const info = textNode(row, "button", "");
+    const details = textNode(row, "details", "");
+    details.className = "owned-entry";
+    const info = textNode(details, "summary", "");
     info.className = "item-info";
-    info.setAttribute("aria-haspopup", "dialog");
-    info.title = "Editar " + item.name;
-    info.onclick = () => editItem(index);
-    textNode(info, "strong", item.name);
+    const heading = textNode(info, "div", "");
+    textNode(heading, "strong", item.name);
     const size = itemSize(item, agent);
     const category = effectiveCategory(agent, item);
-    textNode(info, "span", `Cat. ${categories[category]} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
+    const mods = selectedUpgrades(item);
+    textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
+    if (mods.length) textNode(heading, "span", mods.map(entry => entry.name).join(" · ")).className = "item-mod-list";
+    details.dataset.element = mods.find(entry => entry.element)?.element || "";
+    const body = textNode(details, "div", "");
+    body.className = "entry-body";
     const benefits = itemBenefits(agent,item).filter(([key]) => item[key]).map(([, title]) => title);
-    if (benefits.length) textNode(info, "span", benefits.join(" · "));
-    if (item.damage) textNode(info, "span", itemSummary(item));
-    if (item.notes) textNode(info, "span", item.notes);
-    if (gear[item.kind] || item.kind === "weapon") {
-      if (!proficient(agent, item)) textNode(info, "span", "Sem proficiência · −2d20").className = "warning";
+    const summary = itemSummary(item);
+    if (summary) textNode(body, "p", summary);
+    for (const text of [item.note, item.notes, benefits.join(" · ")]) if (text) textNode(body, "p", text);
+    if ((gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)) {
+      textNode(body, "p", "Sem proficiência · −2d20").className = "warning";
+    }
+    for (const entry of mods) {
+      const line = textNode(body, "p", "");
+      const choice = entry.choice ? " · " + entry.value : "";
+      textNode(line, "strong", entry.name + choice + " ");
+      appendHighlighted(line, entry.effect);
+    }
+    const actions = textNode(body, "div", "");
+    actions.className = "entry-actions";
+    const edit = textNode(actions, "button", "Editar");
+    edit.setAttribute("aria-haspopup", "dialog");
+    edit.setAttribute("aria-label", "Editar " + item.name);
+    edit.onclick = () => editItem(index);
+    const remove = textNode(actions, "button", "Remover");
+    remove.setAttribute("aria-label", "Remover " + item.name);
+    remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
+    if (canEquip(item)) {
       const toggle = textNode(row, "button", item.equipped ? "Guardar" : "Equipar");
       toggle.className = "equip-item";
       toggle.setAttribute("aria-pressed", String(Boolean(item.equipped)));
       toggle.setAttribute("aria-label", (item.equipped ? "Guardar " : "Equipar ") + item.name);
       toggle.onclick = () => updateItems(switchGear(items, index), index, ".equip-item");
     }
-    const remove = textNode(row, "button", "");
-    remove.className = "icon-button";
-    remove.setAttribute("aria-label", "Remover " + item.name);
-    remove.innerHTML = icon("trash-2");
-    remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
   }
 }
 
@@ -144,15 +162,30 @@ const itemPreview = document.querySelector("#item-preview");
 const itemError = itemForm.querySelector(".save-error");
 const inventoryStatus = document.querySelector("#inventory-status");
 
+function canEquip(item) {
+  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || item.model === "Soqueira";
+}
+
 function itemSummary(item) {
   const stats = [];
-  if (item.damage) stats.push((item.twoHands ? item.twoHandDamage : item.damage) + " " + item.damageType);
-  if (item.kind === "weapon") {
-    stats.push(item.threat + "/×" + item.multiplier, item.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
+  if (gear[item.kind]) {
+    const p = armorProfile(item, agent);
+    stats.push("Defesa +" + p.defense);
+    if (p.physical) stats.push("RD " + p.physical + " a balístico, corte, impacto e perfuração", "−5 em perícias de carga");
+    if (p.general) stats.push("RD geral " + p.general);
+    if (p.fortification) stats.push("Fortificação " + p.fortification + "%");
+  } else if (item.kind === "weapon" || item.model === "Soqueira") {
+    if (!agent) return "";
+    const p = attackProfile(agent, item, calculated?.overloaded);
+    stats.push(damageFormula(p,false) + " " + p.damageType, p.threat + "/×" + p.multiplier,
+      p.skill + " " + signed(p.bonus), p.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
     if (item.agile) stats.push("Ágil");
-    if (item.ammo) stats.push(item.ammo);
-  }
-  return stats.join(" · ");
+    if (p.ammo) stats.push(p.ammo + (item.mods?.["Calibre Grosso"] ? " de calibre grosso" : ""));
+  } else if (item.damage) stats.push(item.damage + " " + item.damageType);
+  if (item.thickAmmo) stats.push("Calibre grosso");
+  if (item.accessorySkill) stats.push(item.accessorySkill + (item.model === "Kit de perícia" ? " · Kit" : item.mods?.Aprimorado ? " +5" : " +2"));
+  if (item.mods?.["Função Adicional"]) stats.push(item.mods["Função Adicional"] + (item.mods["Aprimorado adicional"] ? " +5" : " +2"));
+  return stats.filter(Boolean).join(" · ");
 }
 
 function itemDraft() {
@@ -167,7 +200,8 @@ function itemDraft() {
   };
   if (model) item.model = value;
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
-  if (item.kind === "weapon" || gear[item.kind]) item.equipped = Boolean(item.equipped);
+  readUpgradeFields(item);
+  if (canEquip(item)) item.equipped = Boolean(item.equipped);
   return item;
 }
 
@@ -189,10 +223,10 @@ function previewItem() {
   const rank = skillModifiers(agent, "Profissão").rank;
   const { counts, limits } = inventoryLimits(draft, rank);
   const i = effectiveCategory(draft, item) - 1;
-  const category = i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
-  const issue = inventoryIssue(agent, items, rank);
+  const category = i >= 4 ? "Categoria " + (i+1) + " · acima de IV" : i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
+  const issue = refreshUpgradeFields(item) || inventoryIssue(agent, items, rank);
   const loadWarning = load > 2 * capacity ? "Acima da carga máxima." : load > capacity ? "Sobrecarga · −5 na Defesa e em perícias de carga, −3 m de deslocamento." : "";
-  itemBudget.textContent = [category, Number.isFinite(load) && "Carga " + load + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
+  itemBudget.textContent = [category, itemSize(item, agent) + " esp.", Number.isFinite(load) && "Carga " + load + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
   itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
   const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
     ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
@@ -209,6 +243,7 @@ function loadItemFields(item) {
   itemFields.category.value = item?.category ?? model?.category ?? 0;
   itemFields.category.disabled = Boolean(model && !freeMode());
   itemOptions.replaceChildren();
+  buildUpgradeFields({...model, ...item, model:value, kind:item?.kind || model?.kind || value});
   function option(key, title) {
     const label = textNode(itemOptions, "label", "");
     const box = document.createElement("input");
@@ -217,7 +252,7 @@ function loadItemFields(item) {
     box.checked = Boolean(item?.[key]);
     label.append(box, title);
   }
-  if (model?.kind === "weapon" || gear[value]) option("equipped", "Equipar agora");
+  if (canEquip({...model, kind:model?.kind || value, model:value})) option("equipped", "Equipar agora");
   if (model?.twoHandDamage) option("twoHands", "Usar com duas mãos · " + model.twoHandDamage);
   if (model?.veteranGrip && (skillModifiers(agent,"Luta").rank >= 10 || freeMode())) option("oneHand", "Empunhar com uma mão · Veterano em Luta");
   for (const [key, title, reduction] of itemBenefits(agent, itemDraft())) {
@@ -227,18 +262,20 @@ function loadItemFields(item) {
   previewItem();
 }
 
-function editItem(index, modelChoice, returnFocus) {
+function editItem(index, modelChoice, returnFocus, thickAmmo = false) {
   supplyFocus = returnFocus;
   editingItem = index;
   const item = agent.inventory[index];
   const model = modelChoice ?? item?.model ?? item?.kind;
   itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
   itemFields.notes.value = item?.notes || "";
-  loadItemFields(item);
-  document.querySelector("#item-heading").textContent = item ? "Editar item" : "Adicionar item";
+  loadItemFields(item || (thickAmmo ? {thickAmmo:true} : null));
+  document.querySelector("#item-heading").textContent = item ? item.name : "Adicionar item";
   itemForm.querySelector(".primary-button").textContent = item ? "Salvar item" : "Adicionar item";
   itemDialog.showModal();
   itemDialog.scrollTop = 0;
+  if (item && itemTabs.querySelector('[value="item-upgrades"]')) itemTabs.querySelector('[value="item-upgrades"]').click();
+  positionPill(itemTabs);
   if (!item && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
 }
 
@@ -247,6 +284,7 @@ async function updateItems(items, index, selector = ".item-info") {
   const issue = inventoryIssue(agent, items, skillModifiers(agent, "Profissão").rank);
   if (issue && !freeMode()) {
     const error = itemDialog.open ? itemError : inventoryStatus;
+    if (itemDialog.open) itemBudget.textContent = itemBudget.textContent.split(" · " + issue)[0];
     error.hidden = false;
     error.textContent = issue + " Para ignorar os limites, desabilite as restrições nas configurações.";
     error.classList.add("warning");
@@ -277,7 +315,16 @@ itemForm.oninput = previewItem;
 itemForm.onsubmit = event => {
   event.preventDefault();
   const item = itemDraft();
-  if (!item.name || !Number.isSafeInteger(item.size)) {
+  const issue = refreshUpgradeFields(item);
+  if (issue && !freeMode()) {
+    itemBudget.textContent = itemBudget.textContent.split(" · " + issue)[0];
+    itemError.textContent = issue;
+    itemError.hidden = false;
+    itemError.scrollIntoView({block:"nearest"});
+    return;
+  }
+  if (!item.name || !Number.isSafeInteger(item.size) || item.size < 0) {
+    itemTabs.querySelector("button")?.click();
     itemError.textContent = "Informe o nome e uma quantidade válida de espaços.";
     itemError.hidden = false;
     return;

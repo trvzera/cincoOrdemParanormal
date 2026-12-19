@@ -44,6 +44,7 @@
     <script src="../frontend/js/sheet/editor-entradas.js" defer></script>
     <script src="../frontend/js/sheet/catalogos.js" defer></script>
     <script src="../frontend/js/sheet/catalogo-inventario.js" defer></script>
+    <script src="../frontend/js/sheet/modificacoes.js" defer></script>
     <script src="../frontend/js/sheet/preferencias.js" defer></script>
     <script src="../frontend/js/sheet/progressao.js" defer></script>
     <script src="../frontend/js/sheet/ficha.js" defer></script>
@@ -224,10 +225,13 @@
       <div id="inventory-results" tabindex="0" role="region" aria-label="Itens do catálogo"></div>
     </dialog>
     <dialog id="item-dialog" aria-labelledby="item-heading">
-      <form id="item-editor">
+      <form id="item-editor" novalidate>
         <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>
           <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
         </header>
+        <nav id="item-tabs" class="segments catalog-nav"></nav>
+        <div id="item-panels">
+        <div id="item-base">
         <input type="hidden" name="kind" value="item">
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
         <div class="item-fields">
@@ -237,10 +241,17 @@
           </select></label>
           <label class="field">Espaços<input name="size" type="number" min="0" step="1" value="1" required></label>
         </div>
-        <p id="item-preview"></p>
+        <div id="item-choices"></div>
         <div id="item-options"></div>
         <label class="field">Anotações<textarea name="notes" rows="2" maxlength="1000" placeholder="Efeitos ou usos especiais"></textarea></label>
-        <p id="item-budget" role="status"></p>
+        </div>
+        <div id="item-upgrades" hidden></div>
+        <div id="item-curses" hidden></div>
+        </div>
+        <div class="item-totals">
+          <p id="item-preview"></p>
+          <p id="item-budget" role="status"></p>
+        </div>
         <p class="save-error" role="alert" hidden></p>
         <div class="modal-actions"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
       </form>

@@ -138,3 +138,62 @@
 .typed-resistances { margin-bottom: 14px; }
 .typed-resistances summary { cursor: pointer; padding-block: 10px; }
 #typed-resistances { margin-top: 8px; }
+
+/* O equipamento permanece acessível ao lado da ficha recolhida. */
+#items li[data-index] { border: 0; padding: 0; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+#items .owned-entry { flex: 1 1 0; min-width: 0; margin: 0; }
+#items .equip-item { margin-top: 10px; }
+#items .item-info strong { font-size: 1rem; font-weight: 600; color: var(--primary); }
+#items .item-info span { font-weight: 450; }
+#items .item-info .item-mod-list { color: var(--primary); margin-top: 6px; }
+#items .entry-body p { font-size: .875rem; line-height: 1.5; }
+#items .entry-body strong { color: var(--primary); font-weight: 600; }
+#items .entry-actions { flex-wrap: wrap; }
+#items .entry-actions button { min-width: min(76px,100%); }
+#items .item-info > div { min-width: 0; }
+@container (width < 20rem) {
+  #items li[data-index] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 14px; }
+  #items .equip-item { margin: 0; }
+}
+
+#item-dialog:has(.filter-strip:not([hidden])) { width: min(680px, 100% - 24px); }
+#item-heading { min-width: 0; font-size: 1.35rem; overflow-wrap: anywhere; }
+#item-editor .modal-heading button { flex: none; }
+#item-base, #item-choices { display: grid; gap: 12px; }
+#item-base > .field, #item-choices:empty { margin: 0; }
+#item-choices:empty { display: none; }
+#item-panels { min-width: 0; }
+#item-tabs button { min-height: 38px; }
+#item-panels label:not(.field) { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 44px; font-size: .94rem; }
+#item-panels input[type=checkbox], .combat-fields input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #89c1ff; }
+.mod-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(255px,100%),1fr)); gap: 9px; }
+.mod-option { cursor: pointer; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 0 14px 13px; overflow-wrap: anywhere; }
+.mod-option.chosen { background: #182839; border-color: #78b9fd; }
+.mod-option > label:first-child { font-weight: 600; }
+.mod-option p, .mod-hint { font-size: .86rem; line-height: 1.45; color: var(--secondary); }
+.mod-option .field { margin-top: 10px; font-size: .8125rem; min-width: 0; }
+.mod-option select { width: 100%; min-width: 0; }
+.mod-hint { margin: 0 0 10px; }
+.mod-element { grid-column: 1/-1; margin: 10px 0 0; font-size: .94rem; }
+.mod-element[data-element="Energia"] { color: #c4a1ff; }
+.mod-element[data-element="Sangue"] { color: #ff928c; }
+.mod-element[data-element="Conhecimento"] { color: #ffbd75; }
+.mod-element[data-element="Morte"] { border-left: 5px solid black; padding-left: 7px; }
+.item-totals { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+#item-budget { font-weight: 550; color: var(--primary); }
+#item-editor .item-totals .warning { color: #ffbd75; }
+#item-editor .save-error { margin: 0; font-size: .875rem; }
+.weapon-card .supply-line select { max-width: 100%; min-height: 44px; border-radius: 8px; background: var(--canvas); padding-inline: 8px; }
+@media (min-height: 540px) {
+  #item-editor { max-height: calc(100dvh - 96px); grid-template-rows: auto auto minmax(135px, 1fr) auto auto auto; }
+  #item-panels { overflow: auto; padding: 4px; scrollbar-width: thin; }
+  #item-editor > .filter-strip { grid-row: 2; }
+  #item-panels { grid-row: 3; }
+}
+@media (max-width: 520px) {
+  #item-dialog:has(.filter-strip:not([hidden])) { width: 100%; }
+  #item-editor { gap: 10px; }
+  #item-tabs button { padding-inline: 7px; }
+  #item-editor .modal-actions { gap: 8px; flex-wrap: wrap; }
+  #item-editor .modal-actions button { padding-inline: 12px; }
+}
