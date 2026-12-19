@@ -70,7 +70,7 @@ function rollTest(attribute, skill, attack) {
   const penalty = testPenalty(active, attribute, skill);
   const armor = protectionPenalty(agent, attribute);
   const profile = attack?.profile;
-  const score = profile?.score ?? agent.attributes[attribute] - penalty - armor;
+  const score = profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
   const { dice, kept, bonus, total } = rollD20(score, profile?.bonus ?? modifier?.total ?? 0);
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
@@ -162,13 +162,13 @@ function rollSkill(name) {
 function showSkill(name) {
   const [code, description] = skillData[name];
   const attribute = attributeCodes[code];
-  const { rank, extra, penalty, total } = skillModifiers(agent, name, calculated?.overloaded);
+  const { rank, extra, equipment, penalty, total } = skillModifiers(agent, name, calculated?.overloaded);
   const info = document.querySelector("#skill-info");
   document.querySelector("#skill-heading").textContent = name;
   info.replaceChildren();
   textNode(info, "strong", attribute + " · " + ranks[rank / 5] + " (" + signed(rank) + ")");
   textNode(info, "p", description);
-  const score = agent.attributes?.[attribute];
+  const score = equipmentAttributes(agent)[attribute];
   if (score !== undefined) {
     const active = activeConditions(agent);
     const armor = protectionPenalty(agent, attribute);
@@ -177,11 +177,14 @@ function showSkill(name) {
     const rule = active.has("Indefeso") && name === "Reflexos" ? "Indefeso · falha automática" :
       effective <= 0 ? (2 - effective) + "d20, menor resultado" : effective + "d20, maior resultado";
     textNode(info, "p", rule + ". Bônus total " + signed(total) + " (grau " + signed(rank) +
-      ", extra " + signed(extra) + (penalty ? ", carga −" + penalty : "") + ").");
+      ", extra " + signed(extra) + (equipment ? ", equipamento +" + equipment : "") + (penalty ? ", carga −" + penalty : "") + ").");
   }
   if (trainedOnly.has(name)) textNode(info, "p", "O uso desta perícia exige treinamento.");
   if (loadSkills.has(name)) textNode(info, "p", "Sofre penalidades de carga e de proteção pesada.");
-  if (kitSkills.has(name)) textNode(info, "p", "Alguns usos exigem um kit. Sem ele, aplique −5 em Extra.");
+  if (kitSkills.has(name)) {
+    const kit = agent.inventory.find(item => item.mods?.Instrumental === name || (item.model === "Kit de perícia" && item.accessorySkill === name));
+    textNode(info, "p", kit ? "Kit disponível · " + kit.name : "Alguns usos exigem um kit. Sem ele, aplique −5 em Extra.");
+  }
   const button = document.querySelector("#roll-skill");
   button.disabled = score === undefined;
   button.onclick = () => { skillDialog.close(); rollSkill(name); };
@@ -218,6 +221,8 @@ function renderSkills() {
       tags.push(penalty ? "Carga −" + penalty : "Carga");
     }
     if (kitSkills.has(name)) tags.push("Kit");
+    const equipment = equipmentSkill(agent, name);
+    if (equipment) tags.push("Item +" + equipment);
     if (tags.length) textNode(heading, "small", tags.join(" · ")).className = "skill-tags";
     const code = skillData[name][0];
     textNode(row, "abbr", code).title = attributeCodes[code];

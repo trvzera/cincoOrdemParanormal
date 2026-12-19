@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { activeConditions, conditionStats, testPenalty, toggleRound, rollD20 } = runInNewContext(
-  ["condicoes", "pericias"].map((n) => readFileSync(require.resolve("../frontend/js/rules/" + n + ".js"), "utf8")).join("\n")
+  ["condicoes", "modificacoes", "pericias"].map((n) => readFileSync(require.resolve("../frontend/js/rules/" + n + ".js"), "utf8")).join("\n")
   + "\n({activeConditions, conditionStats, testPenalty, toggleRound, rollD20})");
 test("condições derivadas saem junto com a causa e não duplicam a mesma penalidade", () => {
   const active = activeConditions({conditions:["Fatigado","Atordoado","Exausto"]});

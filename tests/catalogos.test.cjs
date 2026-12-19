@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["habilidades", "rituais"]
+const source = ["habilidades", "modificacoes", "rituais"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 const { abilityCatalog, ritualCatalog, ritualDifficulty, resolveRitual, savedRitual } =

@@ -45,8 +45,10 @@ function skillModifiers(character, name, overloaded) {
     ? trainingState(character).active[name] || 0
     : character.ranks?.[name] ?? (trained ? 5 : 0);
   const extra = character.bonuses?.[name] ?? 0;
-  const penalty = loadSkills.has(name) ? (overloaded ? 5 : 0) + (character.armor === "heavy" ? 5 : 0) : 0;
-  return { rank, extra, penalty, total: rank + extra - penalty };
+  const equipment = equipmentSkill(character, name);
+  const stealth = name === "Furtividade" && equippedWith(character, "Sombria");
+  const penalty = loadSkills.has(name) && !stealth ? (overloaded ? 5 : 0) + (character.armor === "heavy" ? 5 : 0) : 0;
+  return { rank, extra, equipment, penalty, total: rank + extra + equipment - penalty };
 }
 
 function rollD20(score, bonus = 0, random = Math.random) {

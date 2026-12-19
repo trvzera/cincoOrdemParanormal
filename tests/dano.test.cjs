@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const source = [
-  "../frontend/js/shared/agents.js", "../frontend/js/rules/calculos.js",
+  "../frontend/js/shared/agents.js", "../frontend/js/rules/modificacoes.js", "../frontend/js/rules/calculos.js",
   "../frontend/js/rules/condicoes.js", "../frontend/js/rules/dano.js",
 ].map(path => readFileSync(require.resolve(path), "utf8")).join("\n");
 const { damageResistances, previewReceivedDamage } = runInNewContext(
@@ -23,7 +23,7 @@ test("resistência reduz cada dano por tipo e não gera cura", () => {
   assert.deepEqual(Array.from(result.rows, row => row.reduction), [2,2,2]);
 });
 
-test("RD geral, paranormal e por elemento aplicam a maior resistência válida", () => {
+test("poder e condição acumulam e o valor manual serve como mínimo", () => {
   const resistances = damageResistances({
     conditions: ["Petrificado"], damageResistance: { Paranormal: 12 },
     addedAbilities: [{ name:"Resistir a <Elemento>", element:"Sangue" }],
@@ -31,6 +31,6 @@ test("RD geral, paranormal e por elemento aplicam a maior resistência válida",
   const result = previewReceivedDamage([
     {type:"Sangue",value:15}, {type:"Fogo",value:15},
   ], resistances);
-  assert.deepEqual(Array.from(result.rows, row => row.applied), [3,5]);
+  assert.deepEqual(Array.from(result.rows, row => row.applied), [0,5]);
   assert.equal(previewReceivedDamage([{type:"Corte",value:-1}], resistances), null);
 });

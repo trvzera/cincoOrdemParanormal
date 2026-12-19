@@ -35,14 +35,14 @@ function itemBenefits(character, item) {
 
 function effectiveCategory(character, item) {
   const general = ["Operacionais", "Acessórios", "Explosivos", "Paranormais"].includes(item.group);
-  let category = item.category || 0;
+  let category = (item.category || 0) + categoryCost(item);
   if (general && activePower(character, "Remendão")) category--;
   for (const [key, , reduction] of itemBenefits(character, item)) if (item[key]) category -= reduction;
   return Math.max(0, category);
 }
 
 function itemSize(item, character) {
-  return Math.max(0, item.size - Number(Boolean(item.utility && activePower(character, "Mochila de Utilidades"))));
+  return Math.max(0, item.size + modifiedSpaces(item) - Number(Boolean(item.utility && activePower(character, "Mochila de Utilidades"))));
 }
 
 function inventoryLimits(character, professionRank) {
@@ -57,7 +57,7 @@ function inventoryLimits(character, professionRank) {
   const counts = [0, 0, 0, 0];
   for (const item of character.inventory || []) {
     const category = effectiveCategory(character, item);
-    if (category) counts[category - 1]++;
+    if (category && category <= 4) counts[category - 1]++;
   }
   return { patent: patent.name, credit: ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits: limits.map((limit, i) => Math.min(Number.MAX_SAFE_INTEGER, limit + extra[i])), extra, counts };
 }
@@ -100,7 +100,7 @@ function loadOf(items = [], character = {}) {
 function handsUsed(items) {
   return items.reduce((total, item) => {
     if (!item.equipped) return total;
-    if (item.kind === "shield") return total + 1;
+    if (item.kind === "shield" || item.model === "Utensílio" || item.model === "Soqueira" || item.model === "Vestimenta" && item.mods?.Conjuração && item.held) return total + 1;
     if (item.kind !== "weapon") return total;
     return total + ((item.grip === "Duas mãos" && !item.oneHand) || item.twoHands ? 2 : 1);
   }, 0);
@@ -109,12 +109,22 @@ function handsUsed(items) {
 // Uma ficha importada ou criada em modo livre pode ter excessos anteriores.
 // Permita corrigir esses itens, mas nunca aumentar o excesso com as regras ativas.
 function inventoryIssue(character, items, professionRank) {
+  const old = character.inventory || [];
+  const count = (list, predicate) => list.filter(predicate).length;
+  const cursed = item => selectedUpgrades(item).some(entry => entry.element);
+  const over = item => effectiveCategory(character, item) > 4;
+  const outfit = item => item.equipped && item.model === "Vestimenta";
+  if (!(character.prestige >= 50) && count(items, cursed) > count(old, cursed)) {
+    return "Itens amaldiçoados exigem ao menos a patente Agente especial (50 PP).";
+  }
+  if (count(items, over) > count(old, over)) return "A categoria final não pode ultrapassar IV. Aplique uma redução ou remova uma melhoria.";
+  if (count(items, outfit) > Math.max(2, count(old, outfit))) return "Você pode usar até duas vestimentas.";
   const current = inventoryLimits(character, professionRank);
   const next = inventoryLimits({ ...character, inventory: items }, professionRank);
   const i = next.counts.findIndex((n, i) => n > Math.max(current.counts[i], next.limits[i]));
   if (i !== -1) return `Categoria ${categories[i + 1]} · ${next.counts[i]} de ${next.limits[i]} itens. Sua patente é ${next.patent}.`;
-  if (handsUsed(items) > Math.max(2, handsUsed(character.inventory))) {
-    return "Você só tem duas mãos livres para armas e escudo. Guarde um equipamento antes de empunhar outro.";
+  if (handsUsed(items) > Math.max(2, handsUsed(old))) {
+    return "Você só tem duas mãos livres para equipamentos. Guarde um equipamento antes de empunhar outro.";
   }
   return "";
 }

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["regras-criacao", "calculos", "pericias", "treinamento", "inventario"]
+const source = ["regras-criacao", "calculos", "modificacoes", "pericias", "treinamento", "inventario"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 const rules = runInNewContext(source + "\n({ trainingState, rankChanges, skillModifiers, inventoryLimits, restoreInventory, switchGear, gearChanges, loadOf, equippedLoad, gear })");

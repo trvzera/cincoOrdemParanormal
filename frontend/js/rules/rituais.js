@@ -56,5 +56,5 @@ function savedRitual(saved) {
 
 function ritualDifficulty(agent) {
   const limit = agent.nex === 99 ? 20 : agent.nex / 5;
-  return 10 + limit + (agent.attributes?.Presença ?? 0);
+  return 10 + limit + (equipmentAttributes(agent).Presença ?? 0) + Number(equippedWith(agent, "Potência"));
 }

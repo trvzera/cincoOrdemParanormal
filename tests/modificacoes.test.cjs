@@ -1,0 +1,85 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+const source = ["../shared/agents","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
+  .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
+const r = runInNewContext(source + `
+({equipmentModels, gear, availableUpgrades, inventoryIssue, effectiveCategory, upgradeIssue, armorProfile,
+  equipmentAttributes, equipmentEffects, localSheetStats, loadOf, capacityOptions, gearChanges, equippedLoad,
+  skillModifiers, damageResistances, previewReceivedDamage, ritualDifficulty, attackProfile, rollWeaponDamage, damageFormula})`);
+const agent = {className:"Combatente", nex:10, attributes:{Força:2, Agilidade:2, Intelecto:1, Vigor:2, Presença:2}, inventory:[]};
+const model = (name, mods = {}) => ({...(r.equipmentModels.get(name) || {...r.gear[name], kind:name}), model:name, equipped:true, mods});
+const character = (...items) => ({...agent, ...r.gearChanges(items)});
+const stats = a => r.localSheetStats({...a, ...r.capacityOptions(a), load:r.loadOf(a.inventory, a)});
+const names = item => r.availableUpgrades(item).map(m => m.name);
+
+test("compatibilidade, requisitos e elementos opressores nos dois sentidos", () => {
+  assert(names(model("Soqueira")).includes("Empuxo"));
+  assert(!names(model("Arco")).includes("Empuxo"));
+  assert(!names(model("Cartuchos")).includes("Explosiva"));
+  assert(!names(model("Kit de perícia")).includes("Destreza"));
+  assert(!names(model("shield")).includes("Blindada"));
+  assert.match(r.upgradeIssue(model("light",{Discreta:true,Reforçada:true})),/incompatíveis/);
+  assert.match(r.upgradeIssue(model("Pistola",{Compensador:true})),/automática/);
+  assert.equal(r.upgradeIssue(model("Pistola",{Compensador:true,"Ferrolho Automático":true})),"");
+  assert.match(r.upgradeIssue(model("Faca",{Lancinante:true,Erosiva:true})),/opressores/);
+  assert.match(r.upgradeIssue(model("Vestimenta",{Destreza:true,"Proteção Elemental":"Conhecimento"})),/opressores/);
+  assert.equal(r.upgradeIssue(model("Faca",{Lancinante:true,Empuxo:true})),"");
+});
+
+test("categoria soma melhorias antes das reduções e exige patente mínima", () => {
+  const item = model("Espada",{Cruel:true,Lancinante:true,Predadora:true});
+  assert.equal(r.effectiveCategory(agent, item),5);
+  assert.match(r.inventoryIssue(agent,[item]),/50 PP/);
+  const elite = {...agent,prestige:200,addedAbilities:[{name:"A Favorita"}]};
+  assert.match(r.inventoryIssue(elite,[item]),/IV/);
+  item.favorite = true;
+  assert.equal(r.effectiveCategory(elite,item),4);
+  assert.equal(r.inventoryIssue(elite,[item]),"");
+});
+
+test("proteção pesada blindada com Tanque de Guerra, escudo e carga ao guardar", () => {
+  const heavy = model("heavy",{Blindada:true,Reforçada:true});
+  const a = {...character(heavy,model("shield")),addedAbilities:[{name:"Tanque de Guerra"}]};
+  assert.equal(stats(a).defense,28);
+  assert.equal(r.equippedLoad(a),7+2);
+  const rd = r.damageResistances(a);
+  for (const kind of ["Corte","Balístico","Impacto","Perfuração"]) assert.equal(rd.get(kind),7);
+  assert(!rd.has("Fogo"));
+  const stored = character({...heavy,equipped:false});
+  assert.equal(stats(stored).defense,12);
+  assert.equal(r.damageResistances(stored).size,0);
+  assert.equal(r.loadOf(stored.inventory),7);
+});
+
+test("Cinética, resistência elemental e fortificação não alteram a base", () => {
+  const a = character(model("light",{Cinética:true}), model("Vestimenta",{"Proteção Elemental":"Sangue"}));
+  const result = r.previewReceivedDamage([{type:"Fogo",value:6},{type:"Sangue",value:12}],r.damageResistances(a));
+  assert.equal(result.final,6);
+  assert.equal(stats(a).defense,19);
+  assert.equal(r.equipmentEffects(character(model("shield",{Letárgica:true}),model("heavy",{Letárgica:true}))).fortification,75);
+});
+
+test("acessórios usam o maior bônus por perícia e preservam extras, atributos e PE de base", () => {
+  const one = {...model("Vestimenta",{Aprimorado:true,"Função Adicional":"Fortitude","Aprimorado adicional":true,Carisma:true}),accessorySkill:"Reflexos"};
+  const two = {...model("Utensílio",{Carisma:true}),accessorySkill:"Reflexos"};
+  const a = {...character(one,two), bonuses:{Reflexos:3}};
+  assert.equal(r.equipmentAttributes(a).Presença,3);
+  assert.equal(r.ritualDifficulty(a),15);
+  assert.equal(stats(a).resources.PE,stats(agent).resources.PE);
+  assert.equal(r.skillModifiers(a,"Reflexos").total,8);
+  assert.equal(r.skillModifiers(a,"Fortitude").total,5);
+  assert.equal(a.attributes.Presença,2);
+  const stealth = character(model("heavy",{Sombria:true}));
+  assert.equal(r.skillModifiers(stealth,"Furtividade",true).total,5);
+  assert.equal(r.skillModifiers(stealth,"Crime",true).total,-10);
+});
+
+test("bônus de um dia dependem do uso e Disposição afeta PV sem editar o Vigor", () => {
+  const item = model("Vestimenta",{Vitalidade:true,Disposição:true});
+  const pv = stats(agent).resources.PV;
+  assert.equal(stats(character(item)).resources.PV,pv+2);
+  assert.equal(stats(character({...item,fullDay:true})).resources.PV,pv+17);
+  assert.equal(stats(character({...item,fullDay:true,equipped:false})).resources.PV,pv);
+});

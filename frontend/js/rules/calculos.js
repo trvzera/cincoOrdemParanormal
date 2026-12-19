@@ -16,20 +16,23 @@ function lighterGear(character) {
 
 function capacityOptions(character) {
   return {
+    ...(character.inventory?.length ? { equipment: equipmentEffects(character), effective: equipmentAttributes(character) } : {}),
     reducedGear: lighterGear(character),
     optimized: activePower(character, "Inventário Otimizado"),
     backpack: character.inventory?.some(item => item.model === "Mochila militar") || false,
   };
 }
 
-function loadCapacity({ attributes, optimized, backpack }) {
+function loadCapacity({ attributes, effective, optimized, backpack }) {
+  attributes = effective || attributes;
   const strength = attributes.Força + (optimized ? attributes.Intelecto : 0);
   return (5 * strength || 2) + (backpack ? 2 : 0);
 }
 
 function equippedLoad(character) {
   const { armor = "none", shield, reducedGear = lighterGear(character) } = character;
-  return armorOptions[armor].spaces + (shield ? 2 : 0) - Number(reducedGear);
+  const adjustment = character.equipment?.spaces ?? (character.inventory?.length ? equipmentEffects(character).spaces : 0);
+  return armorOptions[armor].spaces + (shield ? 2 : 0) - Number(reducedGear) + adjustment;
 }
 
 // Ao mudar o NEX ou os atributos, preserve o gasto de cada recurso.
@@ -66,11 +69,16 @@ function localSheetStats(data) {
   resources.PE += (level - 1) * (type.effortGain + attributes.Presença);
   if (origin === "Universitário") resources.PE += Math.floor((level - 1) / 2);
   resources.SAN += (level - 1) * (type.sanityGain + Number(origin === "Vítima"));
+  const effects = data.equipment;
+  if (effects) {
+    resources.PV += effects.life + level * (data.effective.Vigor - attributes.Vigor);
+    resources.PE += effects.effort;
+  }
   return {
     resources,
-    defense: 10 + attributes.Agilidade + armorOptions[armor].defense + (shield ? 2 : 0)
+    defense: 10 + (data.effective || attributes).Agilidade + (effects?.defense || 0) + armorOptions[armor].defense + (shield ? 2 : 0)
       + (origin === "Policial" ? 2 : 0) - (overloaded ? 5 : 0),
-    speed: overloaded ? 6 : 9,
+    speed: (overloaded ? 6 : 9) + (effects?.speed || 0),
     capacity, overloaded,
     effortLimit: level + Number(origin === "Universitário"),
   };
@@ -87,6 +95,11 @@ async function baseSheetStats(agent, load = 0, mode = "creation") {
       load + equippedLoad(data) > 2 * loadCapacity(data))) {
     return localSheetStats({ ...data, unrestricted: true });
   }
+  // A API calcula a base. Bônus situacionais da ficha são derivados no próprio navegador.
+  if (data.equipment && (Object.values(data.equipment).some(Boolean) ||
+      Object.keys(data.attributes).some(name => data.attributes[name] !== data.effective[name]))) return localSheetStats(data);
+  delete data.equipment;
+  delete data.effective;
   const url = document.querySelector('meta[name="cinco-api"]').content;
   if (url !== "/api/calcular") return localSheetStats(data);
   const response = await fetch(url, {

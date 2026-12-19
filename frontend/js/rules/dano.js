@@ -32,15 +32,33 @@ function damageResistances(character, resources) {
     if (!resistanceTypes.includes(type) || !Number.isSafeInteger(value) || value <= 0) return;
     resistances.set(type, Math.max(value, resistances.get(type) || 0));
   }
-  if (character.armor === "heavy") {
-    const reduction = activePower(character, "Tanque de Guerra") ? 4 : 2;
-    for (const type of physicalDamageTypes) add(type, reduction);
+  const worn = (character.inventory || []).filter(item => item.equipped);
+  if (character.armor === "heavy" && !worn.some(i => i.kind === "heavy")) worn.push({kind:"heavy"});
+  for (const item of worn) {
+    const m = item.mods || {};
+    if (["heavy", "light", "shield"].includes(item.kind)) {
+      const { physical, general } = armorProfile(item, character);
+      for (const type of physicalDamageTypes) add(type, physical);
+      add("Qualquer dano", general);
+    }
+    if (m.Profética) add("Conhecimento", 10);
+    if (m.Voltaica) add("Energia", 10);
+    if (m.Repulsiva) add("Morte", 10);
+    if (m.Regenerativa) add("Sangue", 10);
+    add(m["Proteção Elemental"], 10);
   }
-  if (activeConditions(character, resources).has("Petrificado")) add("Qualquer dano", 10);
+  // pp. 312–313. Itens usam o maior bônus aplicável. Poder e condição são fontes distintas.
+  const general = resistances.get("Qualquer dano") || 0;
+  const powers = new Set();
   for (const power of character.addedAbilities || []) {
     if (!power.homebrew && power.name === "Resistir a <Elemento>" &&
         (!power.learnedNex || power.learnedNex <= character.nex) &&
-        paranormalDamageTypes.includes(power.element)) add(power.element, 10);
+        paranormalDamageTypes.includes(power.element)) powers.add(power.element);
+  }
+  for (const type of powers) add(type, Math.max(general, resistances.get(type) || 0) + 10);
+  if (activeConditions(character, resources).has("Petrificado")) {
+    for (const [type, value] of resistances) add(type, value + 10);
+    add("Qualquer dano", general + 10);
   }
   for (const [type, value] of legacyDamageResistances(character.resistances)) add(type, value);
   for (const [type, value] of Object.entries(character.damageResistance || {})) add(type, value);

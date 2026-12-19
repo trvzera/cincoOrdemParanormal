@@ -90,7 +90,10 @@ function showDefense() {
   if (tool) proficiencies.push(tool.name + " (Ferramenta de Trabalho).");
   if (agent.proficiencies) proficiencies.push(agent.proficiencies);
   const equipped = agent.inventory.filter((item) => gear[item.kind] && item.equipped).map((item) => item.name);
+  const effects = equipmentEffects(agent);
   const resistances = [...damageResistances(agent, calculated.resources)].map(([type, value]) => type + " " + value);
+  if (effects.fortification) resistances.push("Fortificação " + effects.fortification + "%");
+  if (equippedWith(agent, "Escudo Mental")) resistances.push("Mental 10");
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
     ["Resistências", resistances.join(" · ") || "Nenhuma"],
@@ -124,6 +127,7 @@ function renderAttributes() {
     textNode(row, "td", feature);
   }
 
+  const scores = equipmentAttributes(agent);
   const diagram = document.querySelector("#record-attributes");
   diagram.replaceChildren();
   for (const name of attributeNames) {
@@ -131,9 +135,9 @@ function renderAttributes() {
     marker.dataset.stat = name;
     const button = textNode(marker, "button", "");
     button.className = "stat-toggle";
-    button.setAttribute("aria-label", "Rolar " + name + ", " + agent.attributes[name]);
-    button.title = "Rolar " + name;
-    textNode(button, "span", agent.attributes[name]).className = "stat-value";
+    button.setAttribute("aria-label", "Rolar " + name + ", " + scores[name]);
+    button.title = "Rolar " + name + (scores[name] !== agent.attributes[name] ? " · +1 de equipamento" : "");
+    textNode(button, "span", scores[name]).className = "stat-value";
     button.onclick = () => rollTest(name);
   }
   if (!nexSelect.options.length) {

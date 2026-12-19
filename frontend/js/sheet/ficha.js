@@ -124,7 +124,7 @@ async function changeStats(changes, form) {
       return false;
     }
     const stats = await calculateSheet(draft, load, "sheet");
-    if (changes.nex || changes.attributes) {
+    if (changes.nex || changes.attributes || changes.inventory) {
       const previous = calculated?.resources || agent.resources || stats.resources;
       changes.current = adjustResources(previous, agent.current, stats.resources);
       changes.resources = stats.resources;
@@ -137,7 +137,7 @@ async function changeStats(changes, form) {
     calculated = stats;
     if (changes.nex || changes.attributes) updateTraining();
     refreshStats();
-    if (changes.nex || changes.attributes) renderLearnedRituals();
+    if (changes.nex || changes.attributes || changes.inventory) renderLearnedRituals();
     return true;
   } catch {
     error.textContent = "Não foi possível calcular a alteração. Confira a conexão com o servidor e os dados da ficha.";

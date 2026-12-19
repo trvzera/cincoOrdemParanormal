@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["regras-criacao", "calculos", "pericias"]
+const source = ["regras-criacao", "calculos", "modificacoes", "pericias"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 const rules = runInNewContext(source + "\n({ rollD20, skillModifiers, skillData, skills, attributeCodes, localSheetStats, adjustResources, stepResource })");
