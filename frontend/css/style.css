@@ -239,8 +239,8 @@ kbd { padding: 2px 6px; border-radius: 5px; white-space: nowrap; font: 500 .75re
 .view-switch button { padding-inline: 0; min-width: var(--hit); }
 .view-switch svg { width: 18px; height: 18px; stroke-width: 1.9; }
 /* Fichas e retratos. */
-/* Reserve a primeira linha enquanto o navegador lê as fichas locais. */
-.agents-grid:empty { min-height: calc(208px + 3.25rem); }
+/* Uma ficha e o aviso de biblioteca vazia reservam a mesma área antes dos créditos. */
+.library-results { min-height: calc(208px + 3.25rem); }
 .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .agent-card {
   position: relative;
