@@ -61,6 +61,24 @@ function openSavedAgent() {
   if (agent.attributes) renderAttributeDiagram();
   else document.querySelector("#record-attributes").hidden = true;
   sheetContent.hidden = false;
+  loadSheetScripts();
+}
+
+// Uma URL sem ficha local não precisa baixar os catálogos nem os controles.
+// Os arquivos são baixados em paralelo e executados na ordem das dependências.
+function loadSheetScripts() {
+  const scripts = document.querySelector("#sheet-scripts").content;
+  for (const source of scripts.querySelectorAll("script[src]")) {
+    const script = document.createElement("script");
+    script.async = false;
+    script.src = source.getAttribute("src");
+    script.onerror = () => {
+      const error = document.querySelector("#record-error");
+      error.textContent = "Não foi possível carregar a ficha completa. Verifique a conexão e recarregue a página.";
+      error.hidden = false;
+    };
+    document.head.append(script);
+  }
 }
 
 openSavedAgent();

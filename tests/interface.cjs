@@ -116,6 +116,10 @@ async function run(engine) {
       await tab.keyboard.press("Enter");
       assert(await tab.locator("main:focus").count());
     }
+    await go("pages/ficha.html");
+    assert(await page.locator("#agent-sheet").isHidden());
+    assert.equal(await page.locator('head > script[src$="/rules/descricoes.js"]').count(), 0);
+    assert(await page.locator(".lead a").isVisible());
     await go("index.html");
     await checkSkipLink(page);
     await page.locator('[data-filter="Todas"]').press("ArrowRight");
