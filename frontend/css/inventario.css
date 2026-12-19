@@ -166,19 +166,45 @@
 #item-tabs button { min-height: 38px; }
 #item-panels label:not(.field) { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 44px; font-size: .94rem; }
 #item-panels input[type=checkbox], .combat-fields input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #89c1ff; }
-.mod-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(255px,100%),1fr)); gap: 9px; }
-.mod-option { cursor: pointer; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 0 14px 13px; overflow-wrap: anywhere; }
-.mod-option.chosen { background: #182839; border-color: #78b9fd; }
-.mod-option > label:first-child { font-weight: 600; }
-.mod-option p, .mod-hint { font-size: .86rem; line-height: 1.45; color: var(--secondary); }
-.mod-option .field { margin-top: 10px; font-size: .8125rem; min-width: 0; }
-.mod-option select { width: 100%; min-width: 0; }
-.mod-hint { margin: 0 0 10px; }
-.mod-element { grid-column: 1/-1; margin: 10px 0 0; font-size: .94rem; }
-.mod-element[data-element="Energia"] { color: #c4a1ff; }
-.mod-element[data-element="Sangue"] { color: #ff928c; }
-.mod-element[data-element="Conhecimento"] { color: #ffbd75; }
-.mod-element[data-element="Morte"] { border-left: 5px solid black; padding-left: 7px; }
+#upgrade-catalog { width: min(620px, 100% - 24px); height: min(660px, 100dvh - 28px); container-type: inline-size; }
+#upgrade-catalog[open] { display: flex; flex-direction: column; gap: 12px; }
+#upgrade-catalog .modal-heading { margin: 0; }
+#upgrade-catalog h2 { font-size: 1.35rem; }
+#upgrade-catalog .icon-button, #upgrade-catalog .search-field { flex: none; }
+#upgrade-catalog .search-field { grid-area: auto; }
+#upgrade-search { min-width: 0; }
+#upgrade-results { flex: 1 0 8rem; overflow: auto; scrollbar-width: thin; padding: 2px 6px 2px 2px; }
+#upgrade-results summary:focus-visible { outline-offset: -2px; border-radius: 8px; }
+#upgrade-results h3 { font-size: .92rem; margin: 16px 0 8px; }
+#upgrade-results h3:first-child { margin-top: 0; }
+#upgrade-results .catalog-entry > button { min-height: 44px; white-space: normal; }
+#upgrade-status, .mod-hint, .mod-empty { font-size: .875rem; line-height: 1.45; color: var(--secondary); }
+.upgrade-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.upgrade-heading h3 { font-size: 1.0625rem; margin: 0; }
+.add-upgrade, .usage-option { min-height: 44px; font-size: .875rem; padding-inline: 12px; }
+.add-upgrade svg { width: 17px; }
+.mod-hint { margin: 8px 0 14px; }
+.mod-empty { padding: 18px 10px; text-align: center; border: 1px dashed var(--input-line); border-radius: 14px; }
+.applied-upgrades:not(:empty) + .mod-empty { display: none; }
+.applied-upgrades .owned-entry { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; box-shadow: inset 4px 0 var(--accent, transparent); overflow-wrap: anywhere; }
+.applied-upgrades summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; min-height: 54px; cursor: pointer; list-style: none; border-radius: inherit; }
+.applied-upgrades summary::-webkit-details-marker { display: none; }
+.applied-upgrades summary::after { content: "+"; color: var(--secondary); font-size: 1.25rem; }
+.applied-upgrades details[open] summary::after { content: "−"; }
+.applied-upgrades small { color: var(--secondary); }
+.applied-upgrades .entry-body { animation: appear .2s var(--ease); }
+.applied-upgrades p { margin: 0 16px 14px; color: var(--secondary); font-size: .92rem; line-height: 1.5; }
+.applied-upgrades .field { margin: 0 16px 14px; font-size: .875rem; }
+.applied-upgrades select { width: 100%; min-width: 0; }
+.usage-option { width: 100%; margin-top: 8px; white-space: normal; }
+.usage-option[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
+.usage-option[aria-pressed=true]::before { content: "✓"; }
+@media (max-width: 576px) {
+  #upgrade-catalog { width: 100%; }
+}
+@media (max-height: 440px) {
+  #upgrade-results { flex: none; overflow: visible; }
+}
 .item-totals { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 #item-budget { font-weight: 550; color: var(--primary); }
 #item-editor .item-totals .warning { color: #ffbd75; }

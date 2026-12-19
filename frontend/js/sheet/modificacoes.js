@@ -44,6 +44,109 @@ function upgradeCheckbox(parent, key, title, checked) {
   return input;
 }
 
+const upgradeCatalog = document.querySelector("#upgrade-catalog");
+const upgradeSearch = document.querySelector("#upgrade-search");
+const upgradeResults = document.querySelector("#upgrade-results");
+
+function openUpgradeCatalog(entries, panel) {
+  const cursed = panel === itemCurses;
+  const title = cursed ? "Adicionar maldição" : "Adicionar modificação";
+  document.querySelector("#upgrade-title").textContent = title;
+  const current = itemDraft();
+  const cost = cursed && !selectedUpgrades(current).some(entry => entry.element) ? "II" : "I";
+  function renderOptions() {
+    upgradeResults.replaceChildren();
+    const term = normalized(upgradeSearch.value.trim());
+    const filtered = entries.filter(entry => normalized([entry.name,entry.element,entry.effect].join(" ")).includes(term));
+    const remaining = filtered.filter(entry => !current.mods[entry.name]).length;
+    document.querySelector("#upgrade-status").textContent = !filtered.length ? "Nenhuma opção encontrada."
+      : !remaining ? "Todas as opções desta lista já foram adicionadas."
+      : (remaining === 1 ? "1 disponível" : remaining + " disponíveis") + " · +" + cost + " na categoria do item";
+    let group;
+    for (const entry of filtered) {
+      if (entry.element && entry.element !== group) {
+        group = entry.element;
+        textNode(upgradeResults, "h3", group).className = "entry-section";
+      }
+      const card = textNode(upgradeResults,"article","");
+      card.className = "catalog-entry";
+      const details = textNode(card,"details","");
+      cardHeading(textNode(details,"summary",""), card, entry);
+      const body = textNode(details,"div","");
+      appendHighlighted(textNode(body,"p",""),entry.effect);
+      const added = Boolean(current.mods[entry.name]);
+      const add = textNode(card,"button",added ? "Adicionada" : "Adicionar");
+      add.type = "button";
+      add.className = "secondary-button";
+      add.disabled = added;
+      add.setAttribute("aria-label", (added ? "Já adicionada · " : "Adicionar ") + entry.name);
+      add.onclick = () => {
+        upgradeCatalog.close();
+        const selected = appendUpgrade(panel, entry);
+        selected.open = true;
+        previewItem();
+        const focus = selected.querySelector("select") || selected.querySelector("summary");
+        focus.focus({preventScroll:true});
+        focus.scrollIntoView({block:"nearest"});
+        revealSection(selected);
+      };
+    }
+    upgradeResults.scrollTop = 0;
+  }
+  upgradeSearch.value = "";
+  upgradeSearch.oninput = renderOptions;
+  renderOptions();
+  upgradeCatalog.showModal();
+  upgradeCatalog.scrollTop = 0;
+}
+
+// Apenas os cartões do editor compõem o rascunho. Cancelar preserva o item salvo.
+function appendUpgrade(panel, entry, value) {
+  const list = panel.querySelector(".applied-upgrades");
+  const card = textNode(list,"details","");
+  card.className = "owned-entry";
+  card.dataset.name = entry.name;
+  const summary = textNode(card,"summary","");
+  const flag = cardHeading(summary, card, entry);
+  const body = textNode(card,"div","");
+  body.className = "entry-body";
+  appendHighlighted(textNode(body,"p",""),entry.effect);
+  if (entry.choice) {
+    const select = upgradeSelect(body, "Escolha para " + entry.name, upgradeChoices(entry), value);
+    const detail = entry.element === "Varia" ? null : textNode(summary.querySelector(".entry-heading"),"small","");
+    function updateChoice() {
+      if (detail) detail.textContent = select.value;
+      else showElement(card,flag,{element:select.value});
+    }
+    select.oninput = updateChoice;
+    updateChoice();
+  }
+  const actions = textNode(body,"div","");
+  actions.className = "entry-actions";
+  const remove = textNode(actions,"button","Remover");
+  remove.type = "button";
+  remove.setAttribute("aria-label","Remover " + entry.name);
+  remove.onclick = () => {
+    const next = card.nextElementSibling || card.previousElementSibling;
+    card.remove();
+    previewItem();
+    (next?.querySelector("summary") || panel.querySelector(".add-upgrade")).focus();
+  };
+  return card;
+}
+
+function usageOption(panel, name, title, active) {
+  const toggle = textNode(panel, "button", title);
+  toggle.type = "button";
+  toggle.name = name;
+  toggle.className = "secondary-button usage-option";
+  toggle.setAttribute("aria-pressed", String(Boolean(active)));
+  toggle.onclick = () => {
+    toggle.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+    previewItem();
+  };
+}
+
 function buildUpgradeFields(item) {
   itemChoices.replaceChildren();
   itemUpgrades.replaceChildren();
@@ -66,37 +169,28 @@ function buildUpgradeFields(item) {
     if (!cursed) entries.sort((a,b) => compareNames(a.name,b.name));
     if (!entries.length) continue;
     tabs.push([panel.id,label]);
+    const heading = textNode(panel,"div","");
+    heading.className = "upgrade-heading";
+    textNode(heading,"h3",label);
+    const add = textNode(heading,"button","");
+    add.type = "button";
+    add.className = "secondary-button add-upgrade";
+    add.setAttribute("aria-label",cursed ? "Adicionar maldição" : "Adicionar modificação");
+    add.setAttribute("aria-haspopup","dialog");
+    add.innerHTML = icon("plus") + "Adicionar";
+    add.onclick = () => openUpgradeCatalog(entries,panel);
     textNode(panel,"p",cursed
-      ? "Agente especial ou superior. A primeira maldição soma II à categoria e cada outra soma I. Elementos opressores são incompatíveis."
-      : "Cada modificação soma I à categoria. Marque para aplicar ou desmarque para remover.").className = "mod-hint";
-    if (cursed && types.includes("accessory")) {
-      upgradeCheckbox(panel,"fullDay","Já completei um dia de uso",item.fullDay);
-      if (item.model === "Vestimenta") upgradeCheckbox(panel,"held","Empunhar para Conjuração · uma mão",item.held);
-    }
-    const grid = textNode(panel,"div","");
-    grid.className = "mod-grid";
-    let group;
+      ? "A primeira maldição soma II à categoria e as demais somam I. Exige patente de Agente especial ou superior."
+      : "Cada modificação soma I à categoria do item.").className = "mod-hint";
+    textNode(panel,"div","").className = "applied-upgrades";
+    textNode(panel,"p",cursed ? "Nenhuma maldição adicionada." : "Nenhuma modificação adicionada.").className = "mod-empty";
     for (const entry of entries) {
-      if (entry.element && group !== entry.element) {
-        group = entry.element;
-        const section = textNode(grid,"h3",group);
-        section.className = "mod-element";
-        section.dataset.element = group;
-      }
-      const card = textNode(grid,"div","");
-      card.className = "mod-option";
-      card.dataset.name = entry.name;
-      card.onclick = event => {
-        if (event.target.closest("label,select,input")) return;
-        check.click();
-      };
       const value = item.mods?.[entry.name];
-      const check = upgradeCheckbox(card,"upgrade",entry.name,value);
-      check.value = entry.name;
-      const description = textNode(card,"p",entry.effect);
-      description.id = "effect-" + upgrades.indexOf(entry);
-      check.setAttribute("aria-describedby", description.id);
-      if (entry.choice) upgradeSelect(card, "Escolha para " + entry.name, upgradeChoices(entry), value);
+      if (value) appendUpgrade(panel,entry,value);
+    }
+    if (cursed && types.includes("accessory")) {
+      usageOption(panel,"fullDay","Já completei um dia de uso",item.fullDay);
+      if (item.model === "Vestimenta") usageOption(panel,"held","Empunhar para Conjuração · uma mão",item.held);
     }
   }
   setCatalogNav(itemTabs, "Edição do equipamento", tabs, selectItemPanel);
@@ -106,31 +200,20 @@ function buildUpgradeFields(item) {
 
 function readUpgradeFields(item) {
   item.mods = {};
-  for (const check of itemPanels.querySelectorAll('[name="upgrade"]:checked')) {
-    const choice = check.closest(".mod-option").querySelector("select");
-    item.mods[check.value] = choice?.value ?? true;
+  for (const card of itemPanels.querySelectorAll(".applied-upgrades > details")) {
+    item.mods[card.dataset.name] = card.querySelector("select")?.value ?? true;
   }
-  for (const key of ["thickAmmo", "fullDay", "held"]) {
-    const box = itemPanels.querySelector('[name="' + key + '"]');
-    if (box) item[key] = box.checked;
-  }
+  if (itemFields.thickAmmo) item.thickAmmo = itemFields.thickAmmo.checked;
+  if (itemFields.fullDay) item.fullDay = Boolean(item.mods.Vitalidade || item.mods["Esforço Adicional"]) &&
+    itemFields.fullDay.getAttribute("aria-pressed") === "true";
+  if (itemFields.held) item.held = Boolean(item.mods.Conjuração) && itemFields.held.getAttribute("aria-pressed") === "true";
   if (!item.mods.Ritualística) delete item.storedRitual;
   if (itemFields.accessorySkill) item.accessorySkill = itemFields.accessorySkill.value;
 }
 
 function refreshUpgradeFields(item) {
-  for (const card of itemPanels.querySelectorAll(".mod-option")) {
-    const active = Boolean(item.mods[card.dataset.name]);
-    const select = card.querySelector("select");
-    if (select) select.parentElement.hidden = !active;
-    card.classList.toggle("chosen",active);
-  }
-  if (itemFields.fullDay) {
-    const delayed = item.mods.Vitalidade || item.mods["Esforço Adicional"];
-    itemFields.fullDay.parentElement.hidden = !delayed;
-    if (!delayed) item.fullDay = false;
-  }
-  if (itemFields.held) itemFields.held.parentElement.hidden = !item.mods.Conjuração;
+  if (itemFields.fullDay) itemFields.fullDay.hidden = !item.mods.Vitalidade && !item.mods["Esforço Adicional"];
+  if (itemFields.held) itemFields.held.hidden = !item.mods.Conjuração;
   if (itemFields.accessorySkill && !item.accessorySkill) return "Selecione a perícia principal na aba Item.";
   const issue = upgradeIssue(item);
   if (issue) return issue;

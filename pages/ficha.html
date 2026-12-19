@@ -257,6 +257,15 @@
         <div class="modal-actions"><button type="button" id="cancel-item" class="secondary-button">Cancelar</button><button class="primary-button">Adicionar item</button></div>
       </form>
     </dialog>
+    <dialog id="upgrade-catalog" aria-labelledby="upgrade-title">
+      <header class="modal-heading">
+        <h2 id="upgrade-title"></h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar catálogo" autofocus><i data-icon="x"></i></button>
+      </header>
+      <label class="search-field"><i data-icon="search"></i><input id="upgrade-search" type="search" placeholder="Buscar por nome ou efeito" aria-label="Buscar por nome ou efeito"></label>
+      <p id="upgrade-status" role="status"></p>
+      <div id="upgrade-results" tabindex="0" role="region" aria-label="Opções compatíveis"></div>
+    </dialog>
     <dialog id="item-limits-dialog" aria-labelledby="item-limits-title">
       <form id="item-limits-editor">
         <header class="modal-heading">
