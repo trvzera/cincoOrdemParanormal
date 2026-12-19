@@ -152,9 +152,12 @@ Os cálculos e as tabelas usam como referência o livro básico, páginas impres
 
 O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volte pelo mesmo endereço, porta e perfil de navegador para acessar seus dados. Trocar de `127.0.0.1` para `localhost`, por exemplo, abre uma biblioteca separada.
 
-**Antes de limpar os dados do navegador, guarde uma cópia de cada ficha importante.** Em **••• → Compartilhar → Baixar ficha em JSON**, você pode salvar os dados da ficha, incluindo o retrato enviado. Para enviar apenas o texto, escolha **Copiar resumo**.
+**Antes de limpar o navegador ou trocar de endereço, guarde o JSON e teste a recuperação em outro perfil.** O CINCO lê o arquivo localmente, inclusive no GitHub Pages.
 
-Ainda não há sincronização com servidor, restauração pelo JSON ou importação do CRIS.
+- Para uma ficha, use **••• → Exportar JSON** ou **Compartilhar → Baixar ficha em JSON**. O arquivo inclui o retrato, as anotações e os dados pessoais da ficha. Para enviar apenas o texto, escolha **Copiar resumo**.
+- Para salvar todas, abra **Importar** (ícone de envio no celular) e escolha **Exportar todas as fichas em JSON**.
+- No novo endereço, abra **Importar**, selecione o arquivo e confira a prévia. Confirme para criar cópias com novos identificadores. As fichas existentes são preservadas, inclusive as de mesmo nome. Um arquivo inválido ou que exceda o espaço local impede a gravação do lote.
+- São aceitos arquivos individuais antigos do CINCO e cópias da biblioteca. As fichas levam os homebrews que usam. Os catálogos pessoais e as preferências do navegador ficam no dispositivo original. Ainda não há sincronização com servidor nem conversor de arquivos do CRIS.
 
 ## Em desenvolvimento
 

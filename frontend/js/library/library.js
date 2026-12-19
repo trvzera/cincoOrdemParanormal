@@ -188,15 +188,7 @@ function openShare(agent) {
       if (error.name !== "AbortError") shareNote.textContent = "Não foi possível compartilhar. Tente copiar o resumo.";
     }
   };
-  document.querySelector("#download-agent").onclick = () => {
-    const data = { ...agent, origin: originFor(agent) };
-    const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file);
-    link.download = `cinco-${normalized(agent.name).replace(/[^a-z0-9]+/g, "-")}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-  };
+  document.querySelector("#download-agent").onclick = () => exportAgent(agent);
   shareDialog.showModal();
 }
 
@@ -241,6 +233,7 @@ function toggleCardMenu(trigger, agent) {
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (!action) return;
     closeCardMenu(true);
+    if (action === "export") exportAgent(agent);
     if (action === "share") openShare(agent);
     if (action === "duplicate") duplicateAgent(agent);
     if (action === "delete") confirmDelete(agent);
@@ -401,3 +394,69 @@ window.addEventListener("storage", (event) => {
     refreshLibrary();
   }
 });
+
+const transferDialog = document.querySelector("#transfer-dialog");
+const importFile = document.querySelector("#import-file");
+const importPreview = document.querySelector("#import-preview");
+const confirmImport = document.querySelector("#confirm-import");
+const exportAll = document.querySelector("#export-all");
+let pendingImport = [];
+
+document.querySelector("#transfer").onclick = () => {
+  pendingImport = [];
+  importFile.value = "";
+  importPreview.textContent = "";
+  confirmImport.disabled = true;
+  exportAll.hidden = !state.agents.length;
+  transferDialog.showModal();
+};
+
+exportAll.onclick = () => {
+  try {
+    const agents = readAgents().map(exportedAgent);
+    if (!agents.length) throw new Error();
+    downloadJSON({format:"cinco-library", version:1, agents}, "cinco-fichas-" + new Date().toISOString().slice(0,10));
+  } catch {
+    importPreview.textContent = "Não foi possível ler as fichas neste navegador.";
+  }
+};
+
+importFile.onchange = async () => {
+  const file = importFile.files[0];
+  pendingImport = [];
+  confirmImport.disabled = true;
+  importPreview.textContent = "";
+  if (!file) return;
+  try {
+    if (file.size > 15 * 1024 * 1024) throw new Error("Arquivo maior que 15 MB. Importe as fichas separadamente.");
+    const agents = importJSON(await file.text());
+    if (importFile.files[0] !== file) return;
+    pendingImport = agents;
+    const first = agents[0];
+    importPreview.textContent = agents.length === 1
+      ? first.name + " · " + first.className + " · NEX " + first.nex + "%"
+      : agents.length + " fichas · " + agents.map(a => a.name).join(", ");
+    confirmImport.disabled = false;
+  } catch (error) {
+    if (importFile.files[0] !== file) return;
+    importPreview.textContent = error instanceof SyntaxError ? "JSON inválido. Confira se o arquivo está completo." : error.message;
+  }
+};
+
+confirmImport.onclick = () => {
+  if (!pendingImport.length || !transferDialog.open) return;
+  confirmImport.disabled = true;
+  try {
+    const existing = readAgents();
+    const copies = importCopies(pendingImport, existing);
+    saveAgents([...copies, ...existing]);
+    pendingImport = [];
+    transferDialog.close();
+    resetFilters();
+    focusCard(copies[0].id, ".agent-info");
+    showToast(copies.length === 1 ? "Ficha importada" : copies.length + " fichas importadas");
+  } catch {
+    importPreview.textContent = "Não foi possível importar. Confira o espaço e o acesso ao armazenamento do navegador.";
+    confirmImport.disabled = false;
+  }
+};

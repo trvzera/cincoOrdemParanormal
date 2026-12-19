@@ -12,6 +12,7 @@
     <script src="frontend/js/shared/icons.js" defer></script>
     <script src="frontend/js/shared/agents.js" defer></script>
     <script src="frontend/js/shared/ui.js" defer></script>
+    <script src="frontend/js/library/transfer.js" defer></script>
     <script src="frontend/js/library/library.js" defer></script>
   </head>
   <body>
@@ -54,9 +55,14 @@
             <input id="search" type="search" placeholder="Buscar ficha" aria-label="Buscar ficha" autocomplete="off" aria-keyshortcuts="Meta+k Control+k">
             <kbd aria-hidden="true">⌘ K</kbd>
           </label>
-          <a class="primary-button" id="new-agent" href="pages/nova-ficha.html" aria-label="Nova ficha">
-            <i data-icon="plus"></i><span>Nova ficha</span>
-          </a>
+          <div class="library-actions">
+            <button class="secondary-button" id="transfer" aria-label="Importar ou exportar fichas em JSON" title="Importar ou exportar fichas em JSON" aria-haspopup="dialog">
+              <i data-icon="upload"></i><span>Importar</span>
+            </button>
+            <a class="primary-button" id="new-agent" href="pages/nova-ficha.html" aria-label="Nova ficha">
+              <i data-icon="plus"></i><span>Nova ficha</span>
+            </a>
+          </div>
           <div class="segments classes" role="group" aria-label="Filtrar por classe">
             <button data-filter="Todas" aria-pressed="true">Todas</button>
             <button data-filter="Combatente" aria-pressed="false">Combatentes</button>
@@ -108,6 +114,7 @@
     <div id="card-menu" role="menu" hidden>
       <button role="menuitem" tabindex="-1" data-action="pin"></button>
       <button role="menuitem" tabindex="-1" data-action="share"><i data-icon="share"></i>Compartilhar</button>
+      <button role="menuitem" tabindex="-1" data-action="export"><i data-icon="download"></i>Exportar JSON</button>
       <button role="menuitem" tabindex="-1" data-action="duplicate"><i data-icon="copy"></i>Duplicar</button>
       <button role="menuitem" tabindex="-1" data-action="delete"><i data-icon="trash-2"></i>Excluir</button>
     </div>
@@ -118,6 +125,21 @@
         <button class="secondary-button" data-close autofocus>Cancelar</button>
         <button class="primary-button" id="confirm-delete">Excluir ficha</button>
       </div>
+    </dialog>
+    <dialog id="transfer-dialog" aria-labelledby="transfer-title">
+      <header class="modal-heading">
+        <h2 id="transfer-title">Transferir fichas</h2>
+        <button class="icon-button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+      </header>
+      <p id="import-help">Escolha uma ficha ou uma cópia da biblioteca em JSON do CINCO. Cada ficha será adicionada como uma nova cópia, sem substituir as existentes.</p>
+      <label for="import-file">Arquivo JSON</label>
+      <input type="file" id="import-file" accept=".json,application/json" aria-describedby="import-help">
+      <p id="import-preview" role="status"></p>
+      <div class="modal-actions">
+        <button class="secondary-button" data-close>Cancelar</button>
+        <button class="primary-button" id="confirm-import" disabled>Importar</button>
+      </div>
+      <button id="export-all"><i data-icon="download"></i>Exportar todas as fichas em JSON</button>
     </dialog>
     <dialog id="share-dialog" aria-labelledby="share-title">
       <header class="modal-heading">

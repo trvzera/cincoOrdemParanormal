@@ -171,7 +171,15 @@ h1, .modal-heading h2, .empty-state h2, .agent-name {
   margin-bottom: 24px;
 }
 .library-tools h1 { grid-area: title; }
-#new-agent { grid-area: new; justify-self: end; }
+.library-actions { grid-area: new; justify-self: end; display: flex; gap: 8px; }
+.library-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#transfer-dialog { overflow-wrap: anywhere; }
+#transfer-dialog label { display: block; margin: 20px 0 6px; font-weight: 600; }
+#import-file { width: 100%; min-height: 44px; }
+#import-file::file-selector-button { font: inherit; color: inherit; padding: 10px; min-height: 44px; border-radius: 10px; background: var(--selected); border: none; cursor: pointer; }
+#import-help, #import-preview { color: var(--secondary); }
+#import-preview { margin: 12px 0; max-height: 22dvh; overflow: auto; }
+#export-all { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-top: 20px; border-top: 1px solid var(--line); padding-block: 16px 4px; }
 .classes { grid-area: classes; justify-self: start; }
 .view-switch { grid-area: view; justify-self: end; }
 h1 { font-size: clamp(2.125rem, 4cqw, 2.75rem); letter-spacing: -.038em; }
@@ -475,7 +483,7 @@ dialog[open] { animation: appear .22s var(--ease); }
     gap: 12px;
     margin-bottom: 20px;
   }
-  .library-tools h1, #new-agent { margin-bottom: 8px; }
+  .library-tools h1, .library-actions { margin-bottom: 8px; }
   .classes { justify-self: stretch; overflow-x: auto; scrollbar-width: none; }
   .classes button {
     flex: 1 0 auto;
@@ -500,12 +508,16 @@ dialog[open] { animation: appear .22s var(--ease); }
   .agent-photo { max-width: 156px; }
   .agent-name { font-size: 1.4375rem; }
 }
-@container (width < 24.5rem) {
+@container (width < 52rem) {
+  #transfer { padding: 0; width: var(--hit); border-radius: 50%; }
+  #transfer span { display: none; }
+}
+@container (width < 30rem) {
   #new-agent { padding: 0; width: var(--hit); border-radius: 50%; }
   #new-agent span { display: none; }
 }
 @container (width < 21rem) {
-  .library-tools h1 { grid-column: 1 / -1; padding-right: 52px; font-size: 1.9375rem; }
+  .library-tools h1 { grid-column: 1 / -1; padding-right: 104px; font-size: 1.9375rem; overflow-wrap: anywhere; }
   .classes button { padding-inline: 3px; font-size: .75rem; }
   .agent-name { font-size: 1.25rem; }
   .agent-info { padding-right: 12px; }

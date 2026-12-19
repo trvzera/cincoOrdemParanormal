@@ -1,0 +1,93 @@
+// A ficha individual mantém o formato antigo. Só a cópia completa tem um envelope.
+function exportedAgent(agent) {
+  return { ...agent, origin: originFor(agent), cincoVersion: 1 };
+}
+
+function downloadJSON(data, filename) {
+  const file = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = filename + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+function exportAgent(agent) {
+  const slug = normalized(agent.name).replace(/[^a-z0-9]+/g, "-").slice(0, 80);
+  downloadJSON(exportedAgent(agent), "cinco-" + slug);
+}
+
+function importJSON(text) {
+  const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  const string = value => typeof value === "string";
+  const named = value => string(value) && value.trim().length > 0;
+  const natural = value => Number.isSafeInteger(value) && value >= 0;
+  const validNex = n => n === 99 || (natural(n) && n >= 5 && n <= 95 && n % 5 === 0);
+  const array = (value, test) => Array.isArray(value) && value.every(test);
+  const map = (value, test) => record(value) && Object.values(value).every(test);
+  const custom = x => record(x) && Object.entries(x).every(([k,v]) => string(v) || (k === "circle" && natural(v))) &&
+    (x.name == null || named(x.name));
+  const entry = x => record(x) && named(x.name) && (x.description == null || string(x.description)) &&
+    (x.custom == null || custom(x.custom)) && (x.id == null || string(x.id) || natural(x.id));
+  const dice = formula => string(formula) && /^[1-9]\d?d[1-9]\d{0,2}$/.test(formula);
+  const equipment = item => record(item) && named(item.name) && natural(item.size) &&
+    (item.category == null || natural(item.category)) &&
+    (item.mods == null || map(item.mods, v => string(v) || typeof v === "boolean")) &&
+    (item.kind !== "weapon" || (dice(item.damage) && (!item.twoHandDamage || dice(item.twoHandDamage)) &&
+      natural(item.multiplier) && item.multiplier <= 10 && natural(item.threat) && named(item.type)));
+
+  function validate(a) {
+    if (!record(a) || !named(a.name) || !["Combatente","Especialista","Ocultista"].includes(a.className) ||
+        !validNex(a.nex) || !string(a.origin) || !record(a.attributes) ||
+        !attributeNames.every(key => natural(a.attributes[key]) && a.attributes[key] <= 99) ||
+        Object.keys(a.attributes).length !== attributeNames.length) {
+      throw new Error("Escolha um JSON de ficha exportado pelo CINCO, com nome, classe, origem, NEX e atributos.");
+    }
+    if (a.cincoVersion !== undefined && a.cincoVersion !== 1) throw new Error("Versão de ficha incompatível.");
+    const check = (key, ok) => {
+      if (a[key] != null && !ok(a[key])) throw new Error("Campo inválido na ficha " + a.name + " (" + key + ").");
+    };
+    for (const key of ["abilities","originSkills","trainedSkills","expertise","conditions","extraProficiencies","guideDone"]) {
+      check(key, v => array(v, string));
+    }
+    for (const key of ["trainingPowers","pendingNex"]) check(key, v => array(v, validNex));
+    for (const key of ["resources","current","damageResistance"]) check(key, v => map(v, natural));
+    for (const key of ["description","objective","history","resistances","proficiencies"]) check(key, string);
+    check("armor", v => ["none","light","heavy"].includes(v));
+    check("resourceAdjustments", v => map(v, Number.isSafeInteger));
+    check("bonuses", v => map(v, Number.isSafeInteger));
+    check("ranks", v => map(v, rank => [0,5,10,15].includes(rank)));
+    check("training", v => record(v) && array(v.chosen, string) && array(v.optional, string));
+    check("rounds", v => map(v, marks => array(marks, natural)));
+    check("extraCategorySlots", v => array(v, natural));
+    check("createdAt", v => string(v) && Number.isFinite(Date.parse(v)));
+    check("inventory", v => array(v, equipment));
+    check("addedAbilities", v => array(v, entry));
+    check("initialEdits", v => array(v, edit => edit === null || custom(edit)));
+    check("rituals", v => array(v, item => named(item) || entry(item)));
+    check("homebrew", v => record(v) && named(v.ability) && string(v.effect));
+    check("photo", v => string(v) && /^data:image\/(jpeg|png|webp|avif|gif);base64,[a-z0-9+/]+=*$/i.test(v));
+    return a;
+  }
+
+  const data = JSON.parse(text, (key, value) => {
+    if (["__proto__", "prototype", "constructor"].includes(key)) throw new Error("Campo incompatível no arquivo.");
+    return value;
+  });
+  if (data?.format === "cinco-library") {
+    if (data.version !== 1 || !Array.isArray(data.agents) || !data.agents.length) throw new Error("Cópia da biblioteca vazia ou incompatível.");
+    return data.agents.map(validate);
+  }
+  return [validate(data)];
+}
+
+function importCopies(incoming, existing) {
+  const ids = new Set(existing.map(item => String(item.id)));
+  return incoming.map(agent => {
+    const { cincoVersion, ...copy } = agent;
+    let id = newAgentId();
+    for (let suffix = 1; ids.has(String(id)); suffix++) id = String(id) + "-" + suffix;
+    ids.add(String(id));
+    return { ...copy, id, createdAt: copy.createdAt || new Date().toISOString() };
+  });
+}
