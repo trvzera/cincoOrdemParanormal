@@ -76,6 +76,7 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 - Clique em um atributo para rolar. O lápis amplia o diagrama e desfoca o restante da ficha. Ajuste os valores nos círculos com **−** e **+** ou com as setas do teclado. Na ficha pronta, o intervalo é de 0 a 5 e o editor informa o total previsto para o NEX atual.
 - Escolha o **NEX** no menu suspenso. A ficha recalcula PV, Sanidade, PE e o limite de PE por turno, preservando os pontos gastos até o mínimo de zero.
+- Em **Vida** e **Sanidade**, edite o atual à esquerda da barra e o máximo à direita. Alterar o máximo mantém o saldo atual, inclusive pontos extras. A diferença em relação ao máximo calculado acompanha as mudanças de NEX e de atributos.
 - As setas simples ajustam um ponto e as duplas ajustam cinco. Clique no valor central para digitar. A recuperação para no máximo se o valor estiver abaixo dele. A partir do máximo, as setas somam pontos extras. Cada caixa escurece quando resta metade ou menos do máximo.
 - A Esquiva começa com o valor da Defesa e soma o bônus total de Reflexos, inclusive o valor da coluna Extra. O Bloqueio sempre mostra o bônus de Fortitude, incluindo Extra, com mínimo de zero. Para bloquear é preciso treinamento. O ícone de escudo abre o inventário.
 
@@ -93,6 +94,7 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 ### Perícias e testes
 
+- Para copiar uma ficha à mão, clique em **Preencher manualmente** nas escolhas iniciais. O CINCO pula a etapa sem salvar as seleções ainda não confirmadas. A opção vale só para a ficha aberta e mantém as regras da mesa. Retome em **Perícias → Concluir escolhas** quando quiser.
 - Na primeira abertura, escolha as perícias da classe e, para especialista, as duas especialidades de Perito. Para ocultista, a etapa seguinte abre o catálogo. Escolha três rituais de 1º círculo e confirme. Se interromper o processo, use **Concluir escolhas** na aba Perícias. Depois, ajuste o grau na própria linha. Verde indica treinado, azul indica veterano e laranja indica expert. A coluna **Extra** aceita bônus ou penalidades.
 - Em NEX 35% e 70%, o combatente recebe 2 + Intelecto avanços por marco, o especialista recebe 5 + Intelecto e o ocultista recebe 3 + Intelecto. O grau veterano (+10) exige pelo menos 35% e expert (+15) exige 70%.
 - Adicione **Treinamento em Perícia** em **Habilidades** e marque os níveis em que adquiriu o poder. Cada escolha dá um grau a duas perícias distintas. A opção de 50% usa Versatilidade. Reduzir o NEX ou o Intelecto suspende os graus excedentes sem apagar as escolhas.
@@ -143,10 +145,18 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
-- Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. Aplique os efeitos, os custos e as modificações de DT na mesa. A engrenagem também está acessível de dentro do catálogo.
+- Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. A execução dos rituais, seus custos e as modificações de DT continuam a cargo da mesa. A engrenagem também está acessível de dentro do catálogo.
 - Consulte **Progressão da classe** em **Habilidades** e edite a descrição, a história e o objetivo em **Perfil**.
 
-Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
+### Usar habilidades
+
+Abra o cartão em **Habilidades** e clique em **Usar** nas habilidades com custo ou nos homebrews. Confira o efeito, ajuste as opções e verifique o saldo previsto. Os PE só são descontados ao confirmar, mesmo que o teste falhe. Use **Desfazer gasto** no resultado mais recente para devolver os PE enquanto o saldo permanecer igual e a ficha estiver aberta.
+
+- **Ataque Especial** permite escolher uma arma equipada e distribuir o bônus entre ataque e dano. Depois do ataque, confirme na mesa se acertou e use **Dano** ou **Crítico** uma vez. Também é possível resolver o ataque na mesa.
+- **Perito** adiciona o dado à especialidade escolhida. **Eclético** e **Engenhosidade** alteram o grau só para aquele teste.
+- Em **Gasto no turno e redução de custo**, informe os PE que já gastou no turno e uma eventual redução. A prévia considera o limite de PE, a exceção do custo mínimo e a condição Alquebrado. A mesa ainda acompanha as rodadas, os alvos, as durações e os efeitos sem rolagem integrada.
+
+Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 78, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
 
 ## Onde ficam as fichas
 
