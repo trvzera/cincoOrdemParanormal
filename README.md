@@ -82,6 +82,7 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 ### Progressão de NEX
 
+- Escolha sua trilha em NEX 10%. A ficha adiciona as habilidades seguintes em 40%, 65% e 99%, inclusive quando você avança vários níveis de uma vez. A habilidade recebida por Versatilidade não muda a trilha principal. Se a trilha estiver indefinida ou faltar um pré-requisito, revise a escolha no guia.
 - Depois de aumentar o NEX, use **Fazer progressão** para revisar os avanços em ordem. De 5% a 20%, por exemplo, o guia passa por 10%, 15% e 20%. As escolhas de cada etapa usam os requisitos daquele nível.
 - Feche a janela para continuar depois. **Fazer manualmente** pula uma etapa e **Ignorar** dispensa o aviso inteiro. A engrenagem oferece **Desativar orientações de progressão**, uma preferência independente das restrições de regras.
 - **Transcender** desconta a Sanidade do avanço e abre a escolha de poder paranormal. **Aprender Ritual** leva ao catálogo. Os custos de uso durante a partida continuam sob controle da mesa.
@@ -106,7 +107,10 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 ### Inventário
 
-Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálogo com busca e abas de armas de disparo (armas de fogo e de projéteis), armas brancas, munições, proteções e equipamentos. O filtro de proficiência encontra itens que o agente sabe usar, itens que aplicam penalidade ou armas de um grupo específico. Abra o item para ver os detalhes ou use **Adicionar** para conferir carga e categoria no editor antes de salvar. **Item personalizado** cadastra um equipamento fora do catálogo.
+Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálogo com busca e abas de armas de disparo (armas de fogo e de projéteis), armas brancas, munições, proteções, equipamentos e itens paranormais. O filtro de proficiência encontra itens que o agente sabe usar, itens que aplicam penalidade ou armas de um grupo específico. Abra o item para ver os detalhes ou use **Adicionar** para conferir carga e categoria no editor antes de salvar. **Item personalizado** cadastra um equipamento fora do catálogo.
+
+- Em **Itens paranormais**, escolha entre os componentes ritualísticos e os equipamentos de investigação e contenção. Amarras e Scanner têm seleção de elemento na aba **Item**.
+- Na aba **Item**, toque na câmera para adicionar uma foto. Use **Trocar foto** ou a lixeira para alterá-la ou removê-la. Confirme ao salvar o item. A miniatura mantém a proporção e usa até 384 pixels no lado maior. A foto acompanha a ficha no JSON.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau. Em **Ajustar limites**, informe as vagas extras por categoria de I a IV. As vagas somam à patente e à Profissão.
 - Abra o cartão de um item para consultar os efeitos, editar ou remover. **Equipar** e **Guardar** ficam ao lado do cartão. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
@@ -146,7 +150,7 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
 - Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. A execução dos rituais, seus custos e as modificações de DT continuam a cargo da mesa. A engrenagem também está acessível de dentro do catálogo.
-- Consulte **Progressão da classe** em **Habilidades** e edite a descrição, a história e o objetivo em **Perfil**.
+- Consulte **Progressão da classe** em **Habilidades** e registre a descrição, a história, o objetivo e as anotações de missão em **Perfil → Salvar perfil**.
 
 ### Usar habilidades
 
@@ -156,7 +160,7 @@ Abra o cartão em **Habilidades** e clique em **Usar** nas habilidades com custo
 - **Perito** adiciona o dado à especialidade escolhida. **Eclético** e **Engenhosidade** alteram o grau só para aquele teste.
 - Em **Gasto no turno e redução de custo**, informe os PE que já gastou no turno e uma eventual redução. A prévia considera o limite de PE, a exceção do custo mínimo e a condição Alquebrado. A mesa ainda acompanha as rodadas, os alvos, as durações e os efeitos sem rolagem integrada.
 
-Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 78, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A progressão de poderes e trilhas é registrada pelo jogador.
+Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 78, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A escolha dos poderes de classe e da trilha inicial cabe ao jogador.
 
 ## Onde ficam as fichas
 
