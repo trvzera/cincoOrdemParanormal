@@ -54,12 +54,13 @@
     <script src="../frontend/js/sheet/ficha.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#conteudo">Ir para a ficha</a>
     <header class="sheet-bar">
       <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
       <span>Ficha do agente</span>
       <a class="exit" href="../index.html"><i data-icon="arrow-left"></i>Minhas fichas</a>
     </header>
-    <main class="sheet record">
+    <main class="sheet record" id="conteudo" tabindex="-1">
       <header class="record-title">
         <button type="button" id="portrait" hidden aria-label="Adicionar retrato"></button>
         <input type="file" id="portrait-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">

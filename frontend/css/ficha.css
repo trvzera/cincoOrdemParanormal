@@ -501,6 +501,17 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
     font-weight: 650;
   }
   #mobile-columns svg { width: 19px; height: 19px; }
+
+  /* Com texto ampliado, as cinco áreas continuam visíveis sem partir palavras. */
+  @container (width < 16rem) {
+    #mobile-columns { display: flex; flex-wrap: wrap; }
+    #mobile-columns button, #mobile-columns button.phone-only {
+      flex: 1 0 30%; min-width: max-content; min-height: 44px; white-space: nowrap;
+    }
+    #sheet-nav #mobile-columns svg { display: none; }
+    #record-tabs button { min-width: max-content; white-space: nowrap; padding-inline: 10px; }
+    #record-tabs { scrollbar-width: thin; }
+  }
   #record-panels > section { margin-top: 0; }
   #roll-toast, #progress-toast {
     bottom: calc(var(--sheet-nav-height, 64px) + 8px);

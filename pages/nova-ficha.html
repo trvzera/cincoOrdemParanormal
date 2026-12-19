@@ -23,12 +23,13 @@
     <script src="../frontend/js/creation/nova-ficha.js" defer></script>
   </head>
   <body class="creating">
+    <a class="skip-link" href="#conteudo">Ir para a criação da ficha</a>
     <header class="sheet-bar">
       <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
       <span>Nova ficha</span>
       <a class="exit" href="../index.html">Cancelar</a>
     </header>
-    <main class="sheet">
+    <main class="sheet" id="conteudo" tabindex="-1">
       <nav class="segments steps" aria-label="Etapas de criação">
         <button aria-current="step">Classe</button>
         <button disabled>Origem</button>

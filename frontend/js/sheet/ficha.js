@@ -242,7 +242,12 @@ function openSheetArea(column, section) {
   const panel = column === 2 && section !== undefined ? recordPanels.children[section] : document.querySelectorAll(".column")[column];
   panel.closest(".column").scrollTop = 0;
   if (column === 1) document.querySelector("#skill-scroll").scrollTop = 0;
-  if (phoneLayout.matches) window.scrollTo(0, 0);
+  if (phoneLayout.matches) {
+    // Com texto ampliado ou nomes longos, deixe o início da nova área acima da barra fixa.
+    const start = panel.closest(".column").getBoundingClientRect().top + window.scrollY;
+    const available = sheetNav.getBoundingClientRect().top;
+    window.scrollTo(0, Math.max(0, start - Math.max(0, available - 160)));
+  }
 }
 
 columnButtons.forEach((button, i) => {
