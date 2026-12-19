@@ -114,7 +114,7 @@ Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálog
 
 ### Modificações e maldições
 
-Em **Inventário → cartão do item → Editar**, abra **Modificações** ou **Maldições**. A aba **Item** mantém nome, categoria e espaços de base. A prévia mostra os valores finais antes de salvar. Desmarque uma melhoria para removê-la.
+Em **Inventário → cartão do item → Editar**, abra **Modificações** ou **Maldições**. A aba **Item** mantém nome, categoria e espaços de base. A prévia mostra os valores finais antes de salvar. Use **Adicionar** para buscar uma melhoria por nome, elemento ou efeito. Abra o cartão para ler a regra antes de adicioná-la. No cartão aplicado, ajuste as escolhas ou use **Remover**. Confirme em **Salvar item**.
 
 - A ficha oferece as opções compatíveis com o modelo original, mesmo quando o nome muda. Armas, soqueiras, balas, proteções, escudos e acessórios têm listas próprias. Itens genéricos continuam com anotações livres.
 - Cada melhoria normal soma uma categoria. A primeira maldição soma duas e cada maldição adicional soma uma. A ficha verifica elementos opressores, patente mínima de Agente especial (50 PP), vagas e categoria final até IV após as reduções. As restrições podem ser desligadas nas configurações.
