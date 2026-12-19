@@ -336,6 +336,14 @@ async function run(engine) {
     await page.keyboard.press("Escape");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.equal(await page.locator("#inventory-search").inputValue(),"Fuzil de assalto");
+    await filterInventory("paranormal");
+    await page.fill("#inventory-search","");
+    assert(await page.locator("#inventory-proficiency").isHidden());
+    assert.equal(await page.locator("#inventory-results .catalog-entry").count(),10);
+    await pickInventoryItem("Amarras");
+    await page.selectOption('[name="paranormalElement"]',"Morte");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#item-dialog",{state:"hidden"});
     await filterInventory("ammo");
     assert(await page.locator("#inventory-proficiency").isHidden());
     await page.fill("#inventory-search","balas");
@@ -413,6 +421,7 @@ async function run(engine) {
     await inspect("catalogo-rituais",3);
     await page.keyboard.press("Escape");
     await seeSection(3);
+    assert.match(await page.locator("#items").innerText(),/Itens paranormais/i);
     await inspect("inventario",3);
     const knife = page.locator("#items li[data-index]").filter({hasText:"Faca"});
     await knife.locator("summary").click();

@@ -4,6 +4,7 @@ const inventoryGroups = {
   ammo: "Munições",
   armor: "Proteções",
   equipment: "Equipamentos",
+  paranormal: "Itens paranormais",
 };
 const inventoryGroupOrder = Object.keys(inventoryGroups);
 const inventoryCategories = document.querySelector("#inventory-categories");
@@ -15,6 +16,7 @@ const inventoryCatalogStatus = document.querySelector("#inventory-catalog-status
 function inventoryGroup(item) {
   if (item.kind === "weapon") return item.type === melee ? "melee" : "ranged";
   if (Object.hasOwn(gear, item.kind)) return "armor";
+  if (item.group === "Paranormais") return "paranormal";
   return item.group === "Munições" ? "ammo" : "equipment";
 }
 
@@ -109,7 +111,7 @@ function renderInventoryCatalog() {
 
 function changeInventoryCategory() {
   const section = inventoryCategories.dataset.value;
-  const nonCombat = section === "ammo" || section === "equipment";
+  const nonCombat = ["ammo","equipment","paranormal"].includes(section);
   const armor = section === "armor";
   inventoryProficiency.parentElement.hidden = nonCombat;
   for (const option of [...inventoryProficiency.options].slice(3)) option.disabled = armor;

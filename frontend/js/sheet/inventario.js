@@ -117,8 +117,9 @@ function showInventory() {
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
     textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
+    if (item.paranormalElement) textNode(heading, "span", item.paranormalElement);
     if (mods.length) textNode(heading, "span", mods.map(entry => entry.name).join(" · ")).className = "item-mod-list";
-    details.dataset.element = mods.find(entry => entry.element)?.element || "";
+    details.dataset.element = mods.find(entry => entry.element)?.element || item.paranormalElement || "";
     const body = textNode(details, "div", "");
     body.className = "entry-body";
     const benefits = itemBenefits(agent,item).filter(([key]) => item[key]).map(([, title]) => title);

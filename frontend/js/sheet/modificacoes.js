@@ -159,6 +159,11 @@ function buildUpgradeFields(item) {
     primary.options[0].value = "";
     primary.name = "accessorySkill";
   }
+  if (item.chooseElement) {
+    const element = upgradeSelect(itemChoices, "Elemento", ["Selecione", ...variableElements], item.paranormalElement);
+    element.options[0].value = "";
+    element.name = "paranormalElement";
+  }
   if (item.group === "Munições" && item.model !== "Flechas") {
     upgradeCheckbox(itemChoices,"thickAmmo","Munição de calibre grosso · mesma categoria",item.thickAmmo);
   }
@@ -208,12 +213,14 @@ function readUpgradeFields(item) {
     itemFields.fullDay.getAttribute("aria-pressed") === "true";
   if (itemFields.held) item.held = Boolean(item.mods.Conjuração) && itemFields.held.getAttribute("aria-pressed") === "true";
   if (!item.mods.Ritualística) delete item.storedRitual;
+  if (itemFields.paranormalElement) item.paranormalElement = itemFields.paranormalElement.value;
   if (itemFields.accessorySkill) item.accessorySkill = itemFields.accessorySkill.value;
 }
 
 function refreshUpgradeFields(item) {
   if (itemFields.fullDay) itemFields.fullDay.hidden = !item.mods.Vitalidade && !item.mods["Esforço Adicional"];
   if (itemFields.held) itemFields.held.hidden = !item.mods.Conjuração;
+  if (itemFields.paranormalElement && !item.paranormalElement) return "Escolha o elemento na aba Item.";
   if (itemFields.accessorySkill && !item.accessorySkill) return "Selecione a perícia principal na aba Item.";
   const issue = upgradeIssue(item);
   if (issue) return issue;

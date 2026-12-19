@@ -77,7 +77,12 @@ equipment("Operacionais", 1, ["Mochila militar"], { size: 0, note: "+2 espaços 
 const componentModels = new Map(["Sangue", "Morte", "Conhecimento", "Energia"].map(element =>
   [element, "Componentes ritualísticos de " + element]));
 equipment("Paranormais", 0, [...componentModels.values()]);
-equipment("Paranormais", 2, ["Amarras", "Câmera de aura paranormal", "Emissor de pulsos paranormais", "Escuta de ruídos paranormais", "Medidor de estabilidade da Membrana", "Scanner de manifestação paranormal"]);
+equipment("Paranormais", 2, ["Amarras"], { chooseElement:true, note:"Afetam criaturas vulneráveis ao elemento. Prepare uma armadilha de 3 × 3 m por 2 PE e uma ação completa (Reflexos, DT Int) ou lace um alvo em alcance curto por 1 PE e uma ação padrão (Vontade, DT Agi). Sustentar o laço custa 1 PE por rodada." });
+equipment("Paranormais", 2, ["Câmera de aura paranormal"], { note:"Com uma ação padrão e 1 PE, fotografe pessoas ou objetos para revelar as cores de suas auras." });
+equipment("Paranormais", 2, ["Emissor de pulsos paranormais"], { note:"Escolha o elemento ao ativar. Por 1 PE e uma ação completa, atraia criaturas do mesmo elemento e afaste as do oposto. Vontade (DT Pre) evita o efeito." });
+equipment("Paranormais", 2, ["Escuta de ruídos paranormais"], { note:"Gaste 2 PE e uma ação completa para gravar por até 24 horas. Ouvir a gravação concede +5 em Ocultismo para identificar criatura." });
+equipment("Paranormais", 2, ["Medidor de estabilidade da Membrana"], { note:"Quem tem treinamento em Ocultismo pode avaliar a Membrana local. Oscilações nas leituras sugerem risco de manifestação." });
+equipment("Paranormais", 2, ["Scanner de manifestação paranormal"], { chooseElement:true, note:"Ative com uma ação padrão. Por 1 PE por rodada, localize a direção das manifestações ativas do elemento em alcance longo, inclusive quando for um elemento complementar." });
 
 function hasSupply(inventory, model) {
   return inventory.some(item => item.model === model || (!item.model && item.kind === "item" &&
