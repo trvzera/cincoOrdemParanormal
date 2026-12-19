@@ -1,17 +1,8 @@
-const sheetId = new URLSearchParams(location.search).get("id");
 const sheetError = document.querySelector("#record-error");
 const statusLine = document.querySelector("#sheet-status");
 const recordTabs = document.querySelector("#record-tabs");
 const recordPanels = document.querySelector("#record-panels");
-let agent;
 let calculated;
-
-function textNode(parent, tag, text) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  parent.append(node);
-  return node;
-}
 
 function notifyError(message) {
   sheetError.textContent = message;
@@ -150,24 +141,10 @@ async function changeStats(changes, form) {
 }
 
 async function displayAgent() {
-  try {
-    agent = readAgents().find((item) => String(item.id) === sheetId);
-  } catch {
-    document.querySelector("h1").textContent = "Não foi possível ler a biblioteca";
-    return;
-  }
-  if (!agent) {
-    if (sheetId) {
-      document.querySelector("h1").textContent = "Ficha não encontrada";
-      document.querySelector(".lead").textContent = "Confira se você abriu a biblioteca no mesmo navegador e endereço.";
-    }
-    return;
-  }
-  document.title = agent.name + " — CINCO";
-  document.querySelector("h1").textContent = agent.name;
-  document.querySelector(".lead").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
-  showPortrait();
-  document.querySelector("#agent-sheet").hidden = false;
+  if (!agent) return;
+  sheetContent.inert = false;
+  sheetContent.removeAttribute("aria-busy");
+  portraitButton.disabled = settingsButton.disabled = false;
   agent.inventory = restoreInventory(agent);
   selectSection(0);
   setColumn(0);

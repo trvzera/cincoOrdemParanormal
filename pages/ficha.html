@@ -15,12 +15,13 @@
     <link rel="stylesheet" href="../frontend/css/ficha.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css">
-    <script src="../frontend/js/shared/icons.js" defer></script>
-    <script src="../frontend/js/shared/agents.js" defer></script>
-    <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/sheet/inicio.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/atributos.js" defer></script>
     <script src="../frontend/js/rules/regras-criacao.js" defer></script>
-    <script src="../frontend/js/rules/modificacoes.js" defer></script>
     <script src="../frontend/js/rules/calculos.js" defer></script>
     <script src="../frontend/js/rules/habilidades.js" defer></script>
     <script src="../frontend/js/rules/rituais.js" defer></script>
@@ -62,10 +63,10 @@
     </header>
     <main class="sheet record" id="conteudo" tabindex="-1">
       <header class="record-title">
-        <button type="button" id="portrait" hidden aria-label="Adicionar retrato"></button>
+        <button type="button" id="portrait" hidden disabled aria-label="Adicionar retrato"></button>
         <input type="file" id="portrait-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
         <div><h1>Ficha do agente</h1><p class="lead">Escolha um agente em Minhas fichas ou <a href="nova-ficha.html">crie uma ficha</a>.</p></div>
-        <button type="button" id="open-settings" class="icon-button" hidden aria-label="Configurações da ficha" title="Configurações da ficha" aria-haspopup="dialog"><i data-icon="settings"></i></button>
+        <button type="button" id="open-settings" class="icon-button" hidden disabled aria-label="Configurações da ficha" title="Configurações da ficha" aria-haspopup="dialog"><i data-icon="settings"></i></button>
       </header>
       <p id="record-error" role="alert" hidden></p>
       <div id="resource-reference" role="group" aria-label="Recursos atuais" hidden>
@@ -73,7 +74,7 @@
         <span><abbr title="Sanidade">SAN</abbr><strong id="reference-SAN"></strong></span>
         <span><abbr title="Pontos de esforço">PE</abbr><strong id="reference-PE"></strong></span>
       </div>
-      <div id="agent-sheet" hidden>
+      <div id="agent-sheet" hidden inert aria-busy="true">
         <div id="sheet-nav">
           <nav id="mobile-columns" class="segments" aria-label="Áreas da ficha">
             <button type="button" aria-controls="overview-column" aria-pressed="true"><i data-icon="user"></i>Agente</button>
@@ -84,7 +85,7 @@
           </nav>
         </div>
         <div class="sheet-grid">
-          <section id="overview-column" class="column overview-column" aria-labelledby="attributes-heading">
+          <section id="overview-column" class="column overview-column active-column" aria-labelledby="attributes-heading">
             <div class="section-title">
               <h2 id="attributes-heading">Atributos</h2>
               <button id="edit-attributes" class="icon-button" aria-label="Editar atributos" title="Editar atributos"><i data-icon="pencil"></i></button>

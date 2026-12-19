@@ -1,20 +1,6 @@
 const settingsDialog = document.querySelector("#sheet-settings");
 const settingsToggle = document.querySelector("#disable-restrictions");
-const settingsButton = document.querySelector("#open-settings");
-const portraitButton = document.querySelector("#portrait");
 const portraitFile = document.querySelector("#portrait-file");
-const removePortrait = document.querySelector("#remove-portrait");
-
-function showPortrait() {
-  portraitButton.hidden = settingsButton.hidden = false;
-  portraitButton.replaceChildren();
-  portraitButton.className = "";
-  const hasPortrait = appendPortrait(portraitButton, agent);
-  if (!hasPortrait) portraitButton.innerHTML = icon("upload");
-  portraitButton.title = hasPortrait ? "Trocar retrato" : "Adicionar retrato";
-  portraitButton.setAttribute("aria-label", portraitButton.title);
-  removePortrait.hidden = !agent.photo;
-}
 
 portraitButton.onclick = () => portraitFile.click();
 // Aguarde a miniatura local antes de sair pela navegação da ficha.

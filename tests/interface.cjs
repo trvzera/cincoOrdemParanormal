@@ -202,7 +202,24 @@ async function run(engine) {
     await desktop.route("**/*", local);
     const mouse = await desktop.newPage();
     mouse.setDefaultTimeout(4500);
-    await mouse.goto(page.url());
+    // Mesmo em rede lenta, o diagrama deve mostrar os valores salvos antes dos catálogos.
+    let releaseCatalog;
+    const catalogReady = new Promise(resolve => { releaseCatalog = resolve; });
+    await mouse.route("**/rules/descricoes.js", async route => {
+      await catalogReady;
+      await local(route);
+    });
+    await mouse.goto(page.url(), {waitUntil:"commit"});
+    const diagram = mouse.locator("#record-attributes .stat-value");
+    try {
+      await diagram.first().waitFor();
+      assert.deepEqual(await diagram.allTextContents(), await page.locator("#record-attributes .stat-value").allTextContents());
+      assert(await mouse.locator("#agent-sheet[inert]").count());
+    } finally {
+      releaseCatalog();
+    }
+    await mouse.waitForLoadState();
+    assert.equal(await mouse.locator("#agent-sheet[inert]").count(),0);
     await checkSkipLink(mouse);
     await mouse.waitForSelector("#skill-rows .skill-row");
     assert.equal(await mouse.locator(".column:visible").count(), 3);

@@ -143,19 +143,7 @@ function renderAttributes() {
     textNode(row, "td", feature);
   }
 
-  const scores = equipmentAttributes(agent);
-  const diagram = document.querySelector("#record-attributes");
-  diagram.replaceChildren();
-  for (const name of attributeNames) {
-    const marker = textNode(diagram, "div", "");
-    marker.dataset.stat = name;
-    const button = textNode(marker, "button", "");
-    button.className = "stat-toggle";
-    button.setAttribute("aria-label", "Rolar " + name + ", " + scores[name]);
-    button.title = "Rolar " + name + (scores[name] !== agent.attributes[name] ? " · +1 de equipamento" : "");
-    textNode(button, "span", scores[name]).className = "stat-value";
-    button.onclick = () => rollTest(name);
-  }
+  renderAttributeDiagram();
   if (!nexSelect.options.length) {
     for (const { nex } of levels) nexSelect.add(new Option(nex + "%", nex));
   }
