@@ -57,7 +57,7 @@ function signed(value) {
   return value >= 0 ? "+" + value : "−" + Math.abs(value);
 }
 
-function rollTest(attribute, skill, attack, context = "") {
+function rollTest(attribute, skill, attack, context = "", ability = null) {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
   if (skill === "Reflexos" && active.has("Indefeso")) {
@@ -73,12 +73,14 @@ function rollTest(attribute, skill, attack, context = "") {
   const score = profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
   const situational = context ? Math.max(0,5 - modifier.equipment) : 0;
-  const { dice, kept, bonus, total } = rollD20(score, profile?.bonus ?? ((modifier?.total || 0) + situational));
+  const baseBonus = profile?.bonus ?? ((modifier?.total || 0) + situational);
+  const { dice, kept, bonus, total } = rollD20(score, baseBonus + (ability?.bonus || 0));
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
   const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
   const notes = [];
+  if (ability) notes.push(ability.note);
   if (context) notes.push(context + " · equipamento +" + (modifier.equipment + situational));
-  if (context !== "Ocultar item discreto" && skill && trainedOnly.has(skill) && !modifier.rank) notes.push("Esta perícia exige treinamento.");
+  if (context !== "Ocultar item discreto" && skill && trainedOnly.has(skill) && !modifier.rank && !ability?.trained) notes.push("Esta perícia exige treinamento.");
   if (profile) {
     for (const [reason, n] of profile.penalties) notes.push(reason + " · −" + n + "d20");
     if (attack.choices?.erosion) notes.push("Se acertar · 2d4 de Morte nos próximos dois turnos do alvo.");
@@ -94,7 +96,7 @@ function rollTest(attribute, skill, attack, context = "") {
     price: cursePrice(agent)[attribute],
     subtitle: [attack && skill, skill && attribute, dice.length + "d20"].filter(Boolean).join(" · "),
     label: result === "normal" ? "Total" : result === "failure" ? "Falha crítica" : "Crítico",
-    detail: selected + " " + kept + (skill ? " · Bônus " + signed(bonus) : ""),
+    detail: selected + " " + kept + (skill || ability ? " · Bônus " + signed(bonus) : ""),
   });
 }
 

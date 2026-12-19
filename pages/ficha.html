@@ -46,6 +46,8 @@
       <script src="../frontend/js/sheet/recursos.js"></script>
       <script src="../frontend/js/sheet/dano.js"></script>
       <script src="../frontend/js/sheet/treinamento.js"></script>
+      <script src="../frontend/js/rules/uso-habilidades.js"></script>
+      <script src="../frontend/js/sheet/uso-habilidades.js"></script>
       <script src="../frontend/js/sheet/cartoes.js"></script>
       <script src="../frontend/js/sheet/editor-entradas.js"></script>
       <script src="../frontend/js/sheet/catalogos.js"></script>
@@ -144,6 +146,10 @@
               </section>
               <section id="abilities" aria-label="Habilidades" hidden>
                 <div class="section-title catalog-heading"><h2>Habilidades</h2><button type="button" id="add-ability" class="secondary-button"><i data-icon="plus"></i>Adicionar habilidade</button></div>
+                <div id="ability-result" hidden>
+                  <p role="status"></p>
+                  <div class="modal-actions"></div>
+                </div>
                 <div id="powers"></div>
                 <details id="sheet-progression">
                   <summary>Progressão da classe</summary>
@@ -427,6 +433,29 @@
       <div class="catalog-policy"><span id="catalog-policy-text"></span> <button type="button" id="catalog-settings" aria-haspopup="dialog">Configurações da ficha</button></div>
       <p id="catalog-status" role="status"></p>
       <div id="catalog-results" tabindex="0" role="region" aria-label="Resultados do catálogo"></div>
+    </dialog>
+    <dialog id="use-dialog" aria-labelledby="use-heading">
+      <form id="use-form">
+        <div class="modal-heading">
+          <h2 id="use-heading">Usar habilidade</h2>
+          <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+        </div>
+        <p id="use-description"></p>
+        <div id="use-options"></div>
+        <label class="field">Alvo ou nota (opcional)<input name="targetNote" maxlength="120" placeholder="Ex. Agente ao seu lado"></label>
+        <details id="use-adjust">
+          <summary>Gasto no turno e redução de custo</summary>
+          <label class="field">PE já usados neste turno<input name="spent" type="number" min="0" step="1" value="0" required></label>
+          <label class="field">Redução permitida pela mesa (PE)<input name="reduction" type="number" min="0" step="1" value="0" required></label>
+          <p>Informe uma única redução. O custo de uma habilidade paga não pode cair abaixo de 1 PE.</p>
+        </details>
+        <div id="use-preview" role="status" aria-atomic="true"></div>
+        <p class="save-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-dismiss>Cancelar</button>
+          <button id="use-confirm" type="submit" class="primary-button">Confirmar uso</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="entry-dialog" aria-labelledby="edit-entry-title">
       <div class="modal-heading">

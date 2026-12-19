@@ -5,9 +5,12 @@ const deleteDialog = document.querySelector("#entry-delete");
 function appendEntryActions(body, row) {
   const actions = textNode(body, "div", "");
   actions.className = "entry-actions";
-  for (const [label, action] of [["Editar", editOwned], ["Excluir", deleteOwned]]) {
+  const choices = [["Editar", editOwned], ["Excluir", deleteOwned]];
+  if (!row.ritual && (row.data.cost || row.entry.homebrew)) choices.unshift(["Usar", openAbilityUse]);
+  for (const [label, action] of choices) {
     const button = textNode(actions, "button", label);
     button.type = "button";
+    if (action === openAbilityUse) button.className = "use-ability";
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-label", label + " " + row.data.name);
     button.onclick = () => action(row);

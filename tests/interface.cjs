@@ -745,6 +745,44 @@ async function run(engine) {
     await saveItem();
     await seeSection(2);
     assert.match(await page.innerText("#item-rituals"),/Cicatrização/);
+    assert.equal(await page.locator("#rituals .use-ability").count(),0);
+    await page.evaluate(() => {
+      const agent = {id:"usar", name:"Teste de uso", nex:5, className:"Combatente", origin:"Investigador",
+        attributes:{Força:2,Agilidade:1,Intelecto:2,Presença:2,Vigor:2}, current:{PE:4}, initialSetupPending:false,
+        abilities:["Ataque Especial","Faro para Pistas"], trainedSkills:["Investigação"],
+        inventory:[{kind:"weapon",model:"Faca",name:"Faca",size:1,equipped:true,category:0,type:"Corpo a corpo",
+          damage:"1d4",damageType:"Corte",proficiency:"simples",threat:19,multiplier:2}]};
+      localStorage.removeItem("cinco:sheet-unrestricted");
+      localStorage.setItem("cinco:agents",JSON.stringify([agent]));
+    });
+    await go("pages/ficha.html?id=usar");
+    await seeSection(1);
+    await page.locator("#powers summary").filter({hasText:"Ataque Especial"}).click();
+    const use = name => page.getByRole("button",{name:"Usar " + name,exact:true}).click();
+    await use("Ataque Especial");
+    await page.selectOption('#use-options select[name="split"]',"0");
+    await inspect("usar-habilidade",3);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#reference-PE").textContent(),"4");
+    await use("Ataque Especial");
+    await page.selectOption('#use-options select[name="split"]',"0");
+    await click("#use-confirm");
+    assert.equal(await page.locator("#reference-PE").textContent(),"2");
+    assert.match(await page.locator("#roll-announcement").innerText(),/Faca.*Ataque Especial/);
+    await click("#roll-toast .icon-button");
+    await click("#ability-result .secondary-button");
+    assert.match(await page.locator("#roll-toast").innerText(),/1d4\+7/);
+    await click("#roll-toast .icon-button");
+    await click(".undo-effort");
+    assert.equal(await page.locator("#reference-PE").textContent(),"4");
+    await page.locator("#powers summary").filter({hasText:"Faro para Pistas"}).click();
+    await use("Faro para Pistas");
+    await page.selectOption('#use-options [name="test"]',"Investigação");
+    await click("#use-confirm");
+    assert.match(await page.locator("#roll-announcement").innerText(),/Faro para Pistas.*\+5/);
+    await page.reload();
+    await page.waitForSelector("#record-attributes .stat-value");
+    assert.equal(await page.locator("#reference-PE").textContent(),"3");
   } finally {
     await browser.close();
   }
