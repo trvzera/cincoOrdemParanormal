@@ -155,7 +155,12 @@ function showInventory() {
     body.className = "entry-body";
     if (item.photo) appendPortrait(body, item);
     const benefits = itemBenefits(agent,item).filter(([key]) => item[key]).map(([, title]) => title);
-    const summary = itemSummary(item);
+    if (item.kind === "weapon") {
+      const stats = textNode(body,"dl","");
+      stats.className = "weapon-stats";
+      showWeaponStats(stats,item);
+    }
+    const summary = itemSummary(item, true);
     if (summary) textNode(body, "p", summary);
     for (const text of [item.note, item.notes, benefits.join(" · ")]) if (text) textNode(body, "p", text);
     if ((gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)) {
@@ -263,7 +268,7 @@ function canEquip(item) {
   return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat"].includes(item.model);
 }
 
-function itemSummary(item) {
+function itemSummary(item, compact = false) {
   const stats = [];
   if (gear[item.kind]) {
     const p = armorProfile(item, agent);
@@ -274,8 +279,12 @@ function itemSummary(item) {
   } else if (item.kind === "weapon" || item.model === "Soqueira") {
     if (!agent) return "";
     const p = attackProfile(agent, {...item,mode:undefined}, calculated?.overloaded);
-    stats.push(damageFormula(p,false) + " " + p.damageType, p.threat + "/×" + p.multiplier,
-      p.skill + " " + signed(p.bonus), p.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
+    if (!compact || item.kind !== "weapon") {
+      stats.push("Dano " + damageFormula(p,false) + " " + p.damageType, p.threat + "/×" + p.multiplier,
+        "Alcance " + p.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
+      if (item.throwable) stats.push("Arremesso " + weaponRange(item,"Arremesso"));
+    }
+    stats.push(p.skill + " " + signed(p.bonus));
     if (item.agile) stats.push("Ágil");
     if (p.ammo) stats.push(p.ammo + (item.mods?.["Calibre Grosso"] ? " de calibre grosso" : ""));
   } else if (item.damage) stats.push(item.damage + " " + item.damageType);
@@ -283,6 +292,66 @@ function itemSummary(item) {
   if (item.accessorySkill) stats.push(item.accessorySkill + (item.model === "Kit de perícia" ? " · Kit" : item.mods?.Aprimorado ? " +5" : " +2"));
   if (item.mods?.["Função Adicional"]) stats.push(item.mods["Função Adicional"] + (item.mods["Aprimorado adicional"] ? " +5" : " +2"));
   return stats.filter(Boolean).join(" · ");
+}
+
+const weaponStats = document.querySelector("#weapon-stats");
+const weaponBase = document.querySelector("#weapon-base");
+
+function loadWeaponFields(item) {
+  weaponStats.hidden = item.kind !== "weapon";
+  weaponBase.hidden = weaponStats.hidden || !freeMode();
+  if (weaponBase.hidden) return;
+  const f = itemFields;
+  f.baseDamage.value = item.damage + (item.baseDamageBonus ? signed(item.baseDamageBonus) : "");
+  f.secondaryDamage.parentElement.hidden = !item.twoHandDamage;
+  f.secondaryDamage.value = (item.twoHandDamage || "") + (item.twoHandBonus ? signed(item.twoHandBonus) : "");
+  f.threat.value = item.threat;
+  f.multiplier.value = item.multiplier;
+  f.damageType.replaceChildren(...receivedDamageTypes.map(type => new Option(type,type)));
+  f.damageType.value = item.damageType;
+  f.range.parentElement.hidden = item.type === melee && !item.throwable;
+  const ranges = [shortRange,mediumRange,"Longo · 36 m","Extremo · 90 m"];
+  f.range.replaceChildren(...ranges.map(value => new Option(value,value)));
+  f.range.value = item.range;
+}
+
+function readWeaponFields(item) {
+  if (weaponBase.hidden) return "";
+  const f = itemFields;
+  const damage = parseWeaponDamage(f.baseDamage.value);
+  const secondary = parseWeaponDamage(f.secondaryDamage.value);
+  if (!damage || (item.twoHandDamage && !secondary)) return "Use uma fórmula de dano como 1d10 ou 1d10+2.";
+  if (!f.threat.validity.valid || !f.multiplier.validity.valid) return "Use crítico de 2 a 20 e multiplicador de 2 a 10.";
+  item.damage = damage.dice;
+  item.baseDamageBonus = damage.bonus;
+  if (item.twoHandDamage) {
+    item.twoHandDamage = secondary.dice;
+    item.twoHandBonus = secondary.bonus;
+  }
+  item.threat = f.threat.valueAsNumber;
+  item.multiplier = f.multiplier.valueAsNumber;
+  if (f.damageType.value) item.damageType = f.damageType.value;
+  if (f.range.value) item.range = f.range.value;
+  return "";
+}
+
+function showWeaponStats(parent,item) {
+  const p = attackProfile(agent,{...item,mode:item.type},calculated?.overloaded);
+  const reach = item.type === melee && (item.throwable || item.mods?.Empuxo)
+    ? "Arremesso · " + weaponRange(item,"Arremesso") : p.range;
+  const alternate = item.twoHandDamage && attackProfile(agent,{...item,mode:item.type,twoHands:!item.twoHands},calculated?.overloaded);
+  const rows = [
+    ["Proficiência","Armas " + item.proficiency],["Tipo",item.type],["Empunhadura",item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip],
+    ["Dano",damageFormula(p,false)],["Tipo de dano",p.damageType],["Alcance",reach],
+    ["Crítico",p.threat],["Multiplicador","×" + p.multiplier],
+    [alternate ? (item.twoHands ? "Uma mão" : "Duas mãos") : "Dano crítico",alternate ? damageFormula(alternate,false) : damageFormula(p,true)],
+  ];
+  parent.replaceChildren();
+  for (const [label,value] of rows) {
+    const field = textNode(parent,"div","");
+    textNode(field,"dt",label);
+    textNode(field,"dd",value || "—");
+  }
 }
 
 function itemDraft() {
@@ -300,6 +369,7 @@ function itemDraft() {
   if (model) item.model = value;
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
+  itemFields.baseDamage.setCustomValidity(readWeaponFields(item));
   if (canEquip(item)) item.equipped = Boolean(item.equipped);
   return item;
 }
@@ -323,14 +393,18 @@ function previewItem() {
   const rank = skillModifiers(agent, "Profissão").rank;
   const { counts, limits } = inventoryLimits(draft, rank);
   const i = effectiveCategory(draft, item) - 1;
+  document.querySelector("#final-category").textContent = categories[i+1] ?? String(i+1);
+  const size = itemSize(item,draft);
+  document.querySelector("#final-size").textContent = Number.isFinite(size) ? size : "—";
+  if (item.kind === "weapon") showWeaponStats(weaponStats,item);
   const category = i >= 4 ? "Categoria " + (i+1) + " · acima de IV" : i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
-  const issue = refreshUpgradeFields(item) || inventoryIssue(agent, items, rank);
+  const issue = itemFields.baseDamage.validationMessage || refreshUpgradeFields(item) || inventoryIssue(agent, items, rank);
   const loadWarning = load > 2 * capacity ? "Acima da carga máxima." : load > capacity ? "Sobrecarga · −5 na Defesa e em perícias de carga, −3 m de deslocamento." : "";
   itemBudget.textContent = [category, itemSize(item, agent) + " esp.", Number.isFinite(load) && "Carga " + load + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
   itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
   const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
     ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
-  itemPreview.textContent = [itemSummary(item), item.group, item.note, training].filter(Boolean).join(" · ");
+  itemPreview.textContent = [itemSummary(item,true), item.kind !== "weapon" && item.group, item.note, training].filter(Boolean).join(" · ");
   itemError.hidden = true;
 }
 
@@ -343,7 +417,9 @@ function loadItemFields(item) {
   itemFields.category.value = item?.category ?? model?.category ?? 0;
   itemFields.category.disabled = Boolean(model && !freeMode());
   itemOptions.replaceChildren();
-  buildUpgradeFields({...model, ...item, model:value, kind:item?.kind || model?.kind || value});
+  const base = {...model, ...item, model:value, kind:item?.kind || model?.kind || value};
+  loadWeaponFields(base);
+  buildUpgradeFields(base);
   function option(key, title) {
     const label = textNode(itemOptions, "label", "");
     const box = document.createElement("input");
@@ -353,7 +429,7 @@ function loadItemFields(item) {
     label.append(box, title);
   }
   if (canEquip({...model, kind:model?.kind || value, model:value})) option("equipped", "Equipar agora");
-  if (model?.twoHandDamage) option("twoHands", "Usar com duas mãos · " + model.twoHandDamage);
+  if (base.twoHandDamage) option("twoHands", "Usar com duas mãos");
   if (model?.veteranGrip && (skillModifiers(agent,"Luta").rank >= 10 || freeMode())) option("oneHand", "Empunhar com uma mão · Veterano em Luta");
   for (const [key, title, reduction] of itemBenefits(agent, itemDraft())) {
     const inUse = agent.inventory.some((other,i) => i !== editingItem && other[key]);
@@ -429,8 +505,8 @@ itemForm.onsubmit = event => {
   event.preventDefault();
   if (itemPhotoButton.disabled) return;
   const item = itemDraft();
-  const issue = refreshUpgradeFields(item);
-  if (issue && !freeMode()) {
+  const issue = itemFields.baseDamage.validationMessage || refreshUpgradeFields(item);
+  if (issue && (!freeMode() || !itemFields.baseDamage.validity.valid)) {
     itemBudget.textContent = itemBudget.textContent.split(" · " + issue)[0];
     itemError.textContent = issue;
     itemError.hidden = false;

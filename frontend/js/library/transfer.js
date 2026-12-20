@@ -40,6 +40,7 @@ function importJSON(text) {
     (item.weaponRitual == null || (record(item.weaponRitual) && [1,2,4].includes(item.weaponRitual.count) &&
       ["Sangue","Morte","Conhecimento","Energia"].includes(item.weaponRitual.element))) &&
     (item.mods == null || map(item.mods, v => string(v) || typeof v === "boolean")) &&
+    [item.baseDamageBonus,item.twoHandBonus].every(n => n == null || (Number.isInteger(n) && Math.abs(n) <= 9999)) &&
     (item.kind !== "weapon" || (dice(item.damage) && (!item.twoHandDamage || dice(item.twoHandDamage)) &&
       natural(item.multiplier) && item.multiplier <= 10 && natural(item.threat) && named(item.type)));
 

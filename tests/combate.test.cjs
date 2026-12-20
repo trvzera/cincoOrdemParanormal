@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const source = ["regras-criacao","calculos","modificacoes", "pericias","treinamento","inventario","equipamentos","condicoes","combate"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
-  ({equipmentModels, chooseFavorite, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,
+  ({equipmentModels, parseWeaponDamage, chooseFavorite, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,
     loadCapacity, capacityOptions, switchGear, equippedLoad, effectiveCategory, protectionPenalty, proficient, rollD20})`);
 const model = name => ({ ...r.equipmentModels.get(name), model: name });
 const agent = { className:"Especialista", nex:5, inventory:[], attributes:{ Força:2, Intelecto:2, Agilidade:3 },
@@ -168,4 +168,14 @@ test("A Favorita troca de arma sem duplicar a redução nem alterar a categoria 
     assert.equal(r.effectiveCategory(a,second[1]),4-reduction);
     assert.equal(second[1].category,1);
   }
+});
+
+test("dano informado na arma separa o bônus fixo dos dados multiplicados", () => {
+  const parsed = r.parseWeaponDamage("1D10 + 2");
+  assert.equal(parsed.dice,"1d10");
+  assert.equal(parsed.bonus,2);
+  assert.equal(r.parseWeaponDamage("2d6−1").bonus,-1);
+  for (const bad of ["2d0","1d","100000d6","1d10+1d4","1d6+"]) assert.equal(r.parseWeaponDamage(bad),null);
+  const p = r.attackProfile(agent,{...model("Pistola"),damage:parsed.dice,baseDamageBonus:parsed.bonus});
+  assert.equal(r.damageFormula(p,true),"2d10+2");
 });

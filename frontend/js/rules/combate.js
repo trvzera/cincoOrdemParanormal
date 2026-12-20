@@ -46,10 +46,18 @@ function compatibleAmmo(character, item) {
     && Boolean(pack.thickAmmo) === Boolean(item.mods?.["Calibre Grosso"]));
 }
 
+function parseWeaponDamage(raw) {
+  const parts = /^([1-9]\d?d[1-9]\d{0,2})([+-]\d{1,4})?$/.exec(raw.replaceAll(" ","").replace("−","-").toLowerCase());
+  return parts ? {dice:parts[1], bonus:Number(parts[2] || 0)} : null;
+}
+
 function weaponRange(item, mode) {
   if (mode === "Coronhada" || mode === melee) return melee;
   const ranges = [shortRange, mediumRange, "Longo · 36 m", "Extremo · 90 m"];
-  if (mode === "Arremesso") return item.mods?.Empuxo && item.throwable ? mediumRange : shortRange;
+  if (mode === "Arremesso") {
+    const base = item.throwable ? Math.max(0,ranges.indexOf(item.range)) : 0;
+    return ranges[Math.min(3,base + Number(Boolean(item.mods?.Empuxo && item.throwable)))];
+  }
   const step = Number(!!item.mods?.["Mira Telescópica"]) + Number(!!item.mods?.Predadora);
   return ranges[Math.min(3, Math.max(0, ranges.indexOf(item.range)) + step)];
 }
@@ -118,6 +126,8 @@ function attackProfile(character, item, overload, actions = {}) {
   if (firearm && item.ammo === "Balas longas" && power("Mira de Elite")) damageParts.push(["Mira de Elite", attributes.Intelecto]);
   if (!firearm && mode !== "Arremesso" && power("Ninja Urbano")) damageParts.push(["Ninja Urbano", 2]);
   if (ranged && power("Tiro Certeiro")) damageParts.push(["Tiro Certeiro", attributes.Agilidade]);
+  const fixed = item.twoHands && item.twoHandDamage ? item.twoHandBonus : item.baseDamageBonus;
+  if (!butt && fixed) damageParts.push(["Arma",fixed]);
   if (item.damageBonus) damageParts.push(["Extra", item.damageBonus]);
   const damageBonus = damageParts.reduce((sum, [, value]) => sum + value, 0);
   const extraDice = Number(!!(m.Empuxo && mode === "Arremesso")) + Number(master) + Number(mode === "Rajada") + Number(close && power("Golpe Pesado"));

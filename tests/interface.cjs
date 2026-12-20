@@ -469,12 +469,14 @@ async function run(engine) {
     assert(await page.getByRole("button",{name:"Já adicionada · Cruel"}).isDisabled());
     await page.keyboard.press("Escape");
     assert.match(await page.locator("#item-budget").innerText(),/Categoria I /);
+    assert.equal(await page.textContent("#final-category"),"I");
     await inspect("modificacoes",3);
     await openMods();
     await click('#upgrade-tabs [value="curses"]');
     await page.fill("#upgrade-search","sangue");
     await inspect("catalogo-maldicoes",3);
     await page.getByRole("button",{name:"Adicionar Lancinante",exact:true}).click();
+    assert.equal(await page.textContent("#final-category"),"III");
     await click("#item-editor .primary-button");
     assert.match(await page.locator("#item-editor .save-error").innerText(),/50 PP/);
     await inspect("maldicoes",3);
@@ -489,6 +491,7 @@ async function run(engine) {
     await knife.getByRole("button",{name:"Editar Faca"}).click();
     assert(await mod("Cruel").isVisible());
     await removeMod("Cruel");
+    assert.equal(await page.textContent("#final-category"),"0");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     await knife.locator("summary").click();

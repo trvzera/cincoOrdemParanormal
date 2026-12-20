@@ -265,12 +265,23 @@
         <div id="item-base">
         <input type="hidden" name="kind" value="item">
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
-        <div class="item-fields">
-          <label class="field">Categoria<select name="category">
+        <dl id="weapon-stats" hidden></dl>
+        <div id="weapon-base" class="item-fields" hidden>
+          <label class="field">Dano base<input name="baseDamage" maxlength="15" placeholder="1d10+2"></label>
+          <label class="field">Dano secundário<input name="secondaryDamage" maxlength="15" placeholder="1d8"></label>
+          <label class="field">Crítico base<input name="threat" type="number" min="2" max="20" required></label>
+          <label class="field">Multiplicador<input name="multiplier" type="number" min="2" max="10" required></label>
+          <label class="field">Tipo de dano<select name="damageType"></select></label>
+          <label class="field">Alcance base<select name="range"></select></label>
+        </div>
+        <div class="item-fields cost-fields">
+          <label class="field">Categoria base<select name="category">
             <option value="0">0</option><option value="1">I</option><option value="2">II</option>
             <option value="3">III</option><option value="4">IV</option>
           </select></label>
-          <label class="field">Espaços<input name="size" type="number" min="0" step="1" value="1" required></label>
+          <label class="field">Espaços base<input name="size" type="number" min="0" step="1" value="1" required></label>
+          <div class="field">Categoria final<strong id="final-category"></strong></div>
+          <div class="field">Espaços finais<strong id="final-size"></strong></div>
         </div>
         <div id="item-choices"></div>
         <div id="item-options"></div>

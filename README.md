@@ -118,6 +118,8 @@ Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálog
 - **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
 - A capacidade é de 5 espaços por ponto de Força, ou 2 espaços com Força zero. **Inventário Otimizado** soma o Intelecto à Força para esse cálculo. **Mochila militar** concede 2 espaços adicionais. A sobrecarga reduz em 5 a Defesa e as perícias de carga, e em 3 m o deslocamento. Com as regras ativas, o máximo é o dobro da capacidade.
 
+O editor mostra os atributos da arma, o alcance, os danos, o crítico, a categoria e os espaços finais. Com as restrições desabilitadas, ajuste o dano base (por exemplo, `1d10+2`), o dano secundário de armas com duas empunhaduras, a margem, o multiplicador, o tipo de dano e o alcance à distância. O bônus fixo da fórmula entra uma vez no crítico.
+
 ### Modificações e maldições
 
 Em **Inventário → cartão do item → Editar**, clique no **+** de Melhorias. Alterne entre **Modificações** e **Maldições** e busque por nome, elemento ou efeito. Leia as descrições e use **+** para incluir a melhoria no rascunho. No cartão aplicado, ajuste as escolhas ou use **Remover**. Confirme em **Salvar item**.
@@ -157,7 +159,7 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 A partir de 50% de NEX, abra **Escolher afinidade** acima da vida ou na progressão de 50%. Selecione um símbolo para ler a descrição e confirme o elemento. É possível voltar sem escolher, alterar a afinidade depois ou reduzir o NEX. A escolha fica salva e seus benefícios ficam suspensos abaixo de 50%.
 
 - Na ficha, a afinidade entra em vigor assim que você confirma. Esta é uma convenção do CINCO. O livro básico prevê a ativação ao transcender depois da escolha.
-- Na janela de uma perícia, escolha o elemento do efeito antes de rolar. A ficha aplica **+2d20** contra o próprio elemento e **−2d20** contra o opressor. A rolagem rápida continua fazendo um teste comum.
+- Na janela de uma perícia, escolha o elemento do efeito antes de rolar. A ficha aplica **+2d20** contra o próprio elemento e **−2d20** contra o opressor. A rolagem rápida continua fazendo um teste comum. A afinidade por si só não dobra o dano recebido. O dano dobrado exige vulnerabilidade explícita (livro básico, pp. 114 e 180).
 - A redução de dano depende de **Resistir a Elemento**. O poder concede 10 de resistência. Adquiri-lo pela segunda vez para o elemento da afinidade eleva a resistência a 20.
 
 ### Conjurar rituais
