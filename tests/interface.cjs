@@ -562,6 +562,8 @@ async function run(engine) {
     await seeSection(0);
     assert(await attackButton.isDisabled());
     const butt = page.getByRole("button",{name:"Coronhada · Pistola",exact:true});
+    assert(await butt.isHidden());
+    await click(".butt-attack summary");
     assert(await butt.isEnabled());
     assert(await page.locator(".attack-setup button").isHidden());
     await butt.click();
@@ -652,6 +654,7 @@ async function run(engine) {
     assert.match(await page.locator("#damage-summary").innerText(),/5 absorvido · 4 aplicado/);
     await page.keyboard.press("Escape");
     await seeSection(3);
+    await page.locator("#items summary").filter({hasText:"Proteção pesada"}).click();
     await click('[aria-label="Guardar Proteção pesada"]');
     assert.doesNotMatch(await page.locator("#equipment-summary").textContent(),/Balístico 5/);
     await click("#add-item");
@@ -665,6 +668,7 @@ async function run(engine) {
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.match(await page.locator("#equipment-summary").textContent(),/Energia 10/);
     assert.match(await page.locator("#skill-rows").textContent(),/Fortitude.*Item \+5/);
+    await page.locator("#items summary").filter({hasText:"Vestimenta"}).click();
     await click('[aria-label="Guardar Vestimenta"]');
     assert.doesNotMatch(await page.locator("#equipment-summary").textContent(),/Energia 10/);
     await click("#mobile-columns button:first-child");

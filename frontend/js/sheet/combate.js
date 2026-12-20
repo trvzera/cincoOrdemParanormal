@@ -146,7 +146,13 @@ function weaponCard(item, index) {
   }
   const rows = modes.map((mode,i) => {
     const label = attackLabel(weapon,mode);
-    const row = textNode(attacks,"div","");
+    const butt = mode === "Coronhada";
+    const group = butt ? textNode(attacks,"details","") : attacks;
+    if (butt) {
+      group.className = "butt-attack";
+      textNode(group,"summary",label);
+    }
+    const row = textNode(group,"div","");
     row.className = "attack-mode";
     const rule = i ? textNode(row,"p","") : attackRule;
     rule.id = "attack-rule-" + index + "-" + i;
@@ -161,7 +167,7 @@ function weaponCard(item, index) {
       rollTest(profile.attribute,profile.skill,{item,profile,choices});
       refresh();
     });
-    attack.className = "primary-button";
+    attack.className = butt ? "secondary-button" : "primary-button";
     attack.setAttribute("aria-describedby",rule.id);
     attack.insertAdjacentHTML("afterbegin",icon("d20"));
     const name = label + " · " + item.name;

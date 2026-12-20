@@ -146,7 +146,7 @@ function showInventory() {
     const heading = textNode(info, "div", "");
     textNode(heading, "strong", item.name);
     const isWeapon = item.kind === "weapon" || item.model === "Soqueira";
-    if (isWeapon && item.equipped) textNode(heading, "span", "Em combate").className = "ready-weapon";
+    if (item.equipped) textNode(heading, "span", isWeapon ? "Em combate" : "Equipado").className = "ready-weapon";
     const size = itemSize(item, agent);
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
@@ -203,9 +203,9 @@ function showInventory() {
     remove.setAttribute("aria-label", "Remover " + item.name);
     remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
     if (canEquip(item)) {
-      const toggle = textNode(isWeapon ? actions : row, "button", item.equipped ? "Guardar" : "Equipar");
+      const toggle = textNode(actions, "button", item.equipped ? "Guardar" : "Equipar");
       toggle.className = "equip-item";
-      if (isWeapon) actions.prepend(toggle);
+      actions.prepend(toggle);
       toggle.setAttribute("aria-pressed", String(Boolean(item.equipped)));
       toggle.setAttribute("aria-label", (item.equipped ? "Guardar " : "Equipar ") + item.name);
       toggle.onclick = () => updateItems(switchGear(items, index), index, ".equip-item");
