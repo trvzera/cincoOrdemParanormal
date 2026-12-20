@@ -138,6 +138,14 @@ function showDefense() {
     textNode(summary, "h3", name);
     textNode(summary, "p", value);
   }
+  if (agent.inventory.some(item => item.equipped && item.model === sightBands)) {
+    const nearby = new Set(active);
+    nearby.delete("Desprevenido");
+    const base = conditionStats(nearby,calculated.defense,calculated.speed).defense;
+    textNode(summary,"h3",sightBands);
+    textNode(summary,"p","Até alcance médio · Defesa " + base + " · Esquiva " +
+      (nearby.has("Indefeso") ? "—" : base + reflex.total + 10) + " · +10 em resistências. Além desse alcance, você está cego.");
+  }
   const price = Object.entries(cursePrice(agent));
   if (price.length) {
     textNode(summary, "h3", "Preço da maldição");

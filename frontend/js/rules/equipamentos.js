@@ -77,6 +77,11 @@ equipment("Operacionais", 1, ["Mochila militar"], { size: 0, note: "+2 espaços 
 const componentModels = new Map(["Sangue", "Morte", "Conhecimento", "Energia"].map(element =>
   [element, "Componentes ritualísticos de " + element]));
 equipment("Paranormais", 0, [...componentModels.values()]);
+const sightBands = "Faixas da Vidência";
+equipment("Paranormais", 2, [sightBands], {
+  paranormalElement:"Morte", specialCurse:true,
+  note:"Item amaldiçoado de Morte. Você fica cego para alvos além do alcance médio. Contra efeitos até esse alcance, ignore Desprevenido, ganhe +10 em testes de resistência e +10 na Defesa ao esquivar. Uma vez por cena de investigação, gaste 2 PE para observar o passado e somar +5 ao teste de procurar pistas.",
+});
 equipment("Paranormais", 2, ["Amarras"], { chooseElement:true, note:"Afetam criaturas vulneráveis ao elemento. Prepare uma armadilha de 3 × 3 m por 2 PE e uma ação completa (Reflexos, DT Int) ou lace um alvo em alcance curto por 1 PE e uma ação padrão (Vontade, DT Agi). Sustentar o laço custa 1 PE por rodada." });
 equipment("Paranormais", 2, ["Câmera de aura paranormal"], { note:"Com uma ação padrão e 1 PE, fotografe pessoas ou objetos para revelar as cores de suas auras." });
 equipment("Paranormais", 2, ["Emissor de pulsos paranormais"], { note:"Escolha o elemento ao ativar. Por 1 PE e uma ação completa, atraia criaturas do mesmo elemento e afaste as do oposto. Vontade (DT Pre) evita o efeito." });

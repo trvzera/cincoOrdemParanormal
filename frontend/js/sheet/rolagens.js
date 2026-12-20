@@ -60,6 +60,7 @@ function signed(value) {
 function rollTest(attribute, skill, attack, context = "", ability = null, against = "") {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
+  if (context === sightBands) active.delete("Desprevenido");
   if (skill === "Reflexos" && active.has("Indefeso")) {
     presentRoll({
       title: "Reflexos", result: "failure", label: "Falha automática",
@@ -73,7 +74,7 @@ function rollTest(attribute, skill, attack, context = "", ability = null, agains
   const elemental = affinityDice(agent,against);
   const score = (profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor) + elemental;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
-  const situational = context ? Math.max(0,5 - modifier.equipment) : 0;
+  const situational = context ? Math.max(0,(context === sightBands ? 10 : 5) - modifier.equipment) : 0;
   const baseBonus = profile?.bonus ?? ((modifier?.total || 0) + situational);
   const { dice, kept, bonus, total } = rollD20(score, baseBonus + (ability?.bonus || 0));
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
@@ -221,8 +222,10 @@ function showSkill(name) {
     }
     field.append(against);
   }
-  for (const context of resistanceContexts(agent,name)) {
-    const special = textNode(info,"button", context + " · rolar com +5 de item");
+  const contexts = resistanceContexts(agent,name);
+  if (["Fortitude","Reflexos","Vontade"].includes(name) && agent.inventory.some(item => item.equipped && item.model === sightBands)) contexts.push(sightBands);
+  for (const context of contexts) {
+    const special = textNode(info,"button", context === sightBands ? "Faixas · até alcance médio · +10" : context + " · rolar com +5 de item");
     special.className = "secondary-button";
     special.onclick = () => {
       skillDialog.close();

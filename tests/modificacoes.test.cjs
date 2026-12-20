@@ -154,3 +154,13 @@ test("origens dos marca-páginas distinguem bônus fixos, condicionais e treino 
   const knife = model("Faca");
   assert.equal(r.attackProfile(rider,knife,false,{retaliate:true}).bonus,r.attackProfile(rider,knife).bonus+2);
 });
+
+test("Faixas da Vidência contam como uma única maldição especial de Morte", () => {
+  const bands = model("Faixas da Vidência");
+  assert.equal(bands.size,1);
+  assert.equal(r.effectiveCategory(agent,bands),2);
+  assert.match(r.inventoryIssue({...agent,prestige:20},[bands],0),/50 PP/);
+  const acceptedCurses = r.acceptedCurses(bands);
+  assert.equal(acceptedCurses.length,1);
+  assert.equal(r.cursePrice({inventory:[{...bands,acceptedCurses,equipped:false}]}).Presença,2);
+});

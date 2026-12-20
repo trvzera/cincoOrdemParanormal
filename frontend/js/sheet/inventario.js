@@ -177,8 +177,19 @@ function showInventory() {
       appendHighlighted(line, entry.effect);
     }
     const curses = mods.filter(entry => entry.element);
-    if (curses.length) {
-      const benefit = 10 * curses.length;
+    if (item.equipped && item.model === sightBands) {
+      const band = textNode(body,"button",agent.visionUsed ? "Encerrar cena de investigação" : "Procurar pistas · +5 por 2 PE");
+      band.className = "secondary-button usage-option";
+      band.onclick = () => {
+        if (agent.visionUsed) {
+          if (saveChanges({visionUsed:false})) showInventory();
+        } else {
+          openAbilityUse({entry:{name:sightBands},data:{name:sightBands,cost:"2",description:item.note}});
+        }
+      };
+    }
+    if (curses.length || item.specialCurse) {
+      const benefit = 10 * (curses.length + Number(!!item.specialCurse));
       textNode(body,"p", "Objeto · +" + benefit + " PV, RD e testes de resistência próprios. O preço da maldição dura até o intervalo entre missões.");
     }
     const actions = textNode(body, "div", "");
@@ -269,7 +280,7 @@ itemPhotoFile.onchange = async () => {
 };
 
 function canEquip(item) {
-  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat"].includes(item.model);
+  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat",sightBands].includes(item.model);
 }
 
 function itemSummary(item, compact = false) {

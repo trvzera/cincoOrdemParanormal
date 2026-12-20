@@ -115,7 +115,7 @@ function handsUsed(items) {
 function inventoryIssue(character, items, professionRank) {
   const old = character.inventory || [];
   const count = (list, predicate) => list.filter(predicate).length;
-  const cursed = item => selectedUpgrades(item).some(entry => entry.element);
+  const cursed = item => item.specialCurse || selectedUpgrades(item).some(entry => entry.element);
   const over = item => effectiveCategory(character, item) > 4;
   const outfit = item => item.equipped && item.model === "Vestimenta";
   if (!(character.prestige >= 50) && count(items, cursed) > count(old, cursed)) {
