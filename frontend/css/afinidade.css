@@ -76,7 +76,7 @@ body[data-affinity]:not([data-affinity=""]) #affinity::before {
   font-display: swap;
 }
 body[data-affinity="Conhecimento"] .record-title h1 { --name-font: "Jim Nightshade"; }
-body[data-affinity="Morte"] .record-title h1 { --name-font: "CINCO Morte", "Bates Shower"; }
+body[data-affinity="Morte"] .record-title h1 { --name-font: "Spiral ST"; }
 body[data-affinity="Sangue"] .record-title h1 { --name-font: "Art Dystopia", "Metal Mania"; }
 body:is([data-affinity="Sangue"],[data-affinity="Morte"],[data-affinity="Conhecimento"]) .record-title h1 {
   font-family: var(--name-font),var(--serif); font-weight: 400; letter-spacing: .01em; line-height: 1.2;

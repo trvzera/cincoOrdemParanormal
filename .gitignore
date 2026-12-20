@@ -7,5 +7,5 @@ __pycache__/
 
 node_modules/
 
-# Fontes de uso pessoal, disponíveis só no servidor local
+# Testes locais de fontes
 frontend/assets/fonts/local/

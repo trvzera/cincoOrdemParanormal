@@ -16,6 +16,13 @@ function currentAffinity() {
 
 function showAffinity() {
   const name = currentAffinity();
+  if (name === "Morte" && !document.querySelector("#death-font")) {
+    const link = document.createElement("link");
+    link.id = "death-font";
+    link.rel = "stylesheet";
+    link.href = "../frontend/css/morte.css";
+    document.head.append(link);
+  }
   document.body.dataset.affinity = name;
   affinityButton.hidden = !(agent.nex >= 50);
   affinityButton.textContent = name ? "Afinidade · " + name : "Escolher afinidade";
@@ -78,11 +85,3 @@ bindElement.onclick = () => {
   showRitualSupplies();
   if (guideDialog.open) openProgress();
 };
-
-// As fontes de uso pessoal ficam fora da distribuição pública.
-if (["localhost","127.0.0.1","[::1]"].includes(location.hostname)) {
-  for (const name of ["Morte"]) {
-    document.fonts.add(new FontFace("CINCO " + name,
-      "url(../frontend/assets/fonts/local/" + name.toLowerCase() + ".ttf)", {display:"swap"}));
-  }
-}
