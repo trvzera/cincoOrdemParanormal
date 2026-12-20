@@ -33,3 +33,11 @@ Execute `python3 -m backend.app` na raiz e abra http://127.0.0.1:5050. Instale a
 2. Prioridade original do usuário para 20/12/2026: preservar suas fichas antes do encerramento anunciado do CRIS em 23/12. A transferência entre instalações do CINCO usa JSON. Para migrar do CRIS, o jogador deve preencher sua ficha manualmente.
 3. Avaliar persistência no Flask futuramente. Página inicial, login e integração com a API de contas do amigo ficam para depois.
 4. Antes de publicar, verificar permissões de uso do conteúdo do livro básico. Manter Sobrevivendo ao Horror e Arquivos Secretos fora do escopo.
+
+## Ícones do CINCO
+
+Manter o mapeamento em `frontend/js/shared/ui.js` e os JSONs em `frontend/assets/lotties/`.
+Ao trocar um arquivo, executar `node scripts/lottie-icons.cjs` para gerar o primeiro quadro estático.
+Usar o player SVG local sob demanda e preservar os chevrons estáticos. Importar usa login a 45°,
+compartilhar usa logout-lt a −45°, arquivo usa box, fichas usam clipboard-solid, campanhas usam
+shield, homebrews usam beer e fixar usa thumbstack. Testar foco, toque, movimento reduzido e falha da rede.

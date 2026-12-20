@@ -321,7 +321,13 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
   search.focus();
 });
 
-document.querySelector("#open-menu").addEventListener("click", () => mobileMenu.showModal());
+const openMenu = document.querySelector("#open-menu");
+openMenu.setAttribute("aria-expanded", "false");
+openMenu.onclick = () => {
+  mobileMenu.showModal();
+  openMenu.setAttribute("aria-expanded", "true");
+};
+mobileMenu.addEventListener("close", () => openMenu.setAttribute("aria-expanded", "false"));
 document.querySelectorAll("[data-close]").forEach((button) => {
   button.addEventListener("click", () => button.closest("dialog").close());
 });

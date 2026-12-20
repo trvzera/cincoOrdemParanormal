@@ -617,3 +617,7 @@ dialog[open] { animation: appear .22s var(--ease); }
   .welcome-actions { width: 100%; flex-direction: column; }
   #welcome h1 { font-size: 15vw; }
 }
+
+svg[data-motion] { pointer-events: none; overflow: visible; }
+svg[data-motion] [fill^="rgb"] { fill: currentColor; }
+svg[data-motion] [stroke^="rgb"] { stroke: currentColor; }
