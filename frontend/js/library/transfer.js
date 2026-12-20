@@ -34,6 +34,11 @@ function importJSON(text) {
   const equipment = item => record(item) && named(item.name) && natural(item.size) &&
     (item.photo == null || photo(item.photo)) &&
     (item.category == null || natural(item.category)) &&
+    (item.storedRule == null || string(item.storedRule)) &&
+    (item.storedTier == null || [0,1,2].includes(item.storedTier)) &&
+    (item.atroz == null || [1,2,3].includes(item.atroz)) &&
+    (item.weaponRitual == null || (record(item.weaponRitual) && [1,2,4].includes(item.weaponRitual.count) &&
+      ["Sangue","Morte","Conhecimento","Energia"].includes(item.weaponRitual.element))) &&
     (item.mods == null || map(item.mods, v => string(v) || typeof v === "boolean")) &&
     (item.kind !== "weapon" || (dice(item.damage) && (!item.twoHandDamage || dice(item.twoHandDamage)) &&
       natural(item.multiplier) && item.multiplier <= 10 && natural(item.threat) && named(item.type)));

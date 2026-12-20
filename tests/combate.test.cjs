@@ -127,3 +127,18 @@ test("Luta usa Agilidade só quando a regra do ataque permite e ela supera Forç
   }
   assert.equal(profile(3,1,{...knife,mode:"Arremesso"}).attribute,"Agilidade");
 });
+
+test("Arma Atroz e Amaldiçoar Arma alteram o perfil sem multiplicar os dados elementais", () => {
+  const knife = model("Faca");
+  const base = r.attackProfile(agent,knife);
+  const weaponRitual = {count:4,element:"Sangue"};
+  const buffed = r.attackProfile(agent,{...knife,atroz:3,weaponRitual});
+  assert.equal(buffed.bonus,base.bonus+5);
+  assert.equal(buffed.threat,base.threat-2);
+  assert.equal(buffed.multiplier,base.multiplier+2);
+  assert.match(r.damageFormula(buffed,true),/4d4\+4d6/);
+  const inventory = [{...model("Balas curtas"),weaponRitual}];
+  const shot = r.attackProfile({...agent,inventory},model("Pistola"));
+  assert.equal(shot.additional[0].type,"Sangue");
+  assert.equal(shot.additional[0].count,4);
+});

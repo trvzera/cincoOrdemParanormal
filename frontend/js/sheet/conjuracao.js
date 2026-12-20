@@ -1,0 +1,149 @@
+const casting = document.querySelector("#casting");
+const castForm = document.querySelector("#cast-form");
+const castPreview = document.querySelector("#cast-preview");
+const castConfirm = document.querySelector("#cast-confirm");
+
+function openCasting(row) {
+  if (!calculated || casting.open) return;
+  const { data } = row;
+  const fields = castForm.elements;
+  const version = fields.tier;
+  const recipient = fields.recipient;
+  const snapshot = localStorage.getItem(agentsKey);
+  document.querySelector("#cast-title").textContent = data.name;
+  const storage = row.storeAt !== undefined ? agent.inventory[row.storeAt] : null;
+  castConfirm.textContent = storage ? "Armazenar" : "Conjurar";
+  castForm.reset();
+  castForm.querySelector("details").open = false;
+  version.replaceChildren();
+  recipient.replaceChildren();
+  for (const [tier,key] of castingVersions.entries()) {
+    if (tier && !data[key]) continue;
+    const label = ["Normal","Discente","Verdadeiro"][tier];
+    const price = tier ? data[key].split("·")[0] : data.cost + " PE";
+    version.add(new Option(label + " · " + price, tier));
+  }
+
+  function preview() {
+    const tier = Number(version.value);
+    const variant = castingVersions[tier];
+    document.querySelector("#cast-text").textContent = tier ? data[variant] : data.description;
+    const plan = castRequirements(agent,row,tier,currentAffinity(),suppliesOptional(),freeMode());
+    recipient.parentElement.hidden = !plan.effect;
+    castPreview.classList.remove("warning");
+    castConfirm.disabled = true;
+    function block(message) {
+      castPreview.textContent = message;
+      castPreview.classList.add("warning");
+    }
+    if (plan.error) return block(plan.error);
+    if (plan.effect && !recipient.options.length) {
+      recipient.add(new Option("Outro alvo na mesa", ""));
+      for (const [index,item] of agent.inventory.entries()) {
+        if (canEnchant(item,plan.effect)) recipient.add(new Option(item.name,index));
+      }
+      if (recipient.options.length > 1) recipient.selectedIndex = 1;
+    }
+    const payment = abilityPayment({
+      base:plan.base + plan.extra, minimum:plan.base, balance:availableEffort(),
+      surcharge:Number(activeConditions(agent).has("Alquebrado")),
+      reduction:fields.discount.valueAsNumber + Number(Boolean(row.accessory && row.known)),
+      spent:fields.spent.valueAsNumber, limit:calculated.effortLimit, free:freeMode(),
+    });
+    if (payment.error) return block(payment.error);
+    const target = plan.effect && recipient.value !== "" ? Number(recipient.value) : null;
+    const dt = 15 + payment.cost;
+    const notes = [payment.cost + " PE · Restam " + payment.after + " PE", "Ocultismo · DT " + dt];
+    if (plan.permanent) notes.push("Medo · perca " + payment.cost + " SAN e " + plan.permanent + " SAN permanente na mesa, independentemente do teste.");
+    if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
+    else if (plan.formula) notes.push(ritualLabel(plan,tier) + " · " + plan.formula + " antes de resistências");
+    if (target !== null) notes.push("Aplicar em " + agent.inventory[target].name + ". Encerre o efeito pelo inventário.");
+    if (!storage && target === null && !plan.formula) notes.push("Resolva o efeito na mesa.");
+    notes.push("Ajuste a sanidade manualmente.");
+    castPreview.textContent = notes.join("\n");
+    castConfirm.disabled = !fields.sanity.value;
+    return {...plan,payment,dt,target,tier,online:fields.sanity.value === "site"};
+  }
+  castForm.oninput = castForm.onchange = preview;
+  castForm.onsubmit = event => {
+    event.preventDefault();
+    if (!casting.open || castConfirm.disabled) return;
+    const plan = preview();
+    if (!plan || castConfirm.disabled) return;
+    castConfirm.disabled = true;
+    if (snapshot !== localStorage.getItem(agentsKey)) {
+      castPreview.textContent = "Os dados mudaram em outra aba. Recarregue a ficha antes de conjurar.";
+      return;
+    }
+    const changes = {current:{...agent.current, PE:plan.payment.after}};
+    if (storage) {
+      changes.inventory = [...agent.inventory];
+      changes.inventory[row.storeAt] = {...storage, storedRitual:data.name, storedRule:plan.ruleName, storedTier:plan.tier};
+      plan.formula = null;
+    } else if (plan.target !== null) {
+      const item = {...agent.inventory[plan.target]};
+      if (plan.effect === "atroz") item.atroz = plan.tier + 1;
+      else item.weaponRitual = {count:[1,2,4][plan.tier],element:data.element};
+      changes.inventory = [...agent.inventory];
+      changes.inventory[plan.target] = item;
+    }
+    if (!saveChanges(changes)) {
+      castPreview.textContent = "Não foi possível salvar o ritual.";
+      castConfirm.disabled = false;
+      return;
+    }
+    casting.close();
+    showResources();
+    if (changes.inventory) showInventory();
+    resolveCast(data,plan);
+  };
+  preview();
+  casting.showModal();
+  casting.scrollTop = 0;
+}
+
+function ritualLabel(plan,tier) {
+  if (plan.ruleName === "Cicatrização") return "Cura";
+  if (plan.ruleName === "Consumir Manancial" && tier < 2) return "PV temporários";
+  return "Dano";
+}
+
+// Um único resultado sonoro reúne todos os dados desta conjuração.
+function resolveCast(data,plan) {
+  const {tier,dt,online,payment,formula,target,permanent} = plan;
+  const notes = [];
+  const subtitle = ["Normal","Discente","Verdadeiro"][tier] + " · −" + payment.cost + " PE · restam " + payment.after;
+  const result = {title:data.name,subtitle,notes,result:"normal",sound:Boolean(online || formula)};
+  if (target !== null) notes.push("Aplicado em " + agent.inventory[target].name + ". Encerre pelo inventário.");
+  if (formula) {
+    const bonus = activePower(agent,"Ritual Potente") && ritualLabel(plan,tier) !== "PV temporários"
+      ? equipmentAttributes(agent).Intelecto : 0;
+    const {dice,total} = ritualRoll(formula,bonus);
+    const label = ritualLabel(plan,tier);
+    const detail = formula + (bonus ? " +" + bonus + " de Ritual Potente" : "");
+    if (online) notes.push(label + " · " + detail + " [" + dice.join(", ") + "] = " + total);
+    else Object.assign(result,{dice,total,label,detail});
+    if (data.resistance) notes.push(data.resistance);
+  }
+  if (online) {
+    const skill = "Ocultismo";
+    const attribute = "Intelecto";
+    const penalty = testPenalty(activeConditions(agent),attribute,skill) + protectionPenalty(agent,attribute);
+    const modifier = skillModifiers(agent,skill,calculated.overloaded);
+    const roll = rollD20(equipmentAttributes(agent)[attribute] - penalty,modifier.total);
+    const passed = roll.total >= dt || roll.kept === 20;
+    Object.assign(result,roll,{
+      result:roll.kept === 20 ? "critical" : roll.kept === 1 ? "failure" : "normal",
+      label:"Ocultismo · " + (passed ? "Sucesso" : "Falha"),
+      detail:roll.kept + " " + signed(roll.bonus) + " · DT " + dt,
+    });
+    if (!modifier.rank) notes.push("Ocultismo exige treinamento.");
+    if (!passed && !permanent) notes.push("Ajuste na mesa · −" + payment.cost + " SAN" + (dt - roll.total >= 5 ? " e −1 SAN permanente" : ""));
+  } else {
+    const manual = "Ocultismo na mesa · DT " + dt;
+    if (formula) notes.push(manual);
+    else Object.assign(result,{label:"Ritual conjurado",detail:manual});
+  }
+  if (permanent) notes.push("Medo · ajuste −" + payment.cost + " SAN e −" + permanent + " SAN permanente.");
+  presentRoll(result);
+}

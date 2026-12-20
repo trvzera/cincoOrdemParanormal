@@ -197,3 +197,13 @@
 #ability-result button { min-height: 44px; font-size: .875rem; padding-inline: 10px; }
 .undo-effort { color: #9acaff; font-weight: 600; }
 #use-form .modal-actions button { padding-inline: 14px; }
+
+.entry-actions button.use-ritual { color: #c7adff; font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.use-ritual svg { width: 17px; height: 17px; }
+#casting { width: min(520px,100% - 24px); overflow-wrap: anywhere; }
+#cast-form .field, #cast-form details { margin-block: 14px; }
+#cast-form summary { cursor: pointer; padding-block: 10px; }
+#cast-form select { width: 100%; text-overflow: ellipsis; }
+#cast-text { white-space: pre-line; max-height: 22dvh; overflow-y: auto; }
+#cast-preview { padding: 14px; margin: 12px 0; border-radius: 12px; white-space: pre-line; background: var(--control); font-size: .94rem; line-height: 1.55; }
+#cast-preview.warning { color: #ffb18e; }

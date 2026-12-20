@@ -6,10 +6,15 @@ function appendEntryActions(body, row) {
   const actions = textNode(body, "div", "");
   actions.className = "entry-actions";
   const choices = [["Editar", editOwned], ["Excluir", deleteOwned]];
+  if (row.ritual) choices.unshift(["Usar", openCasting]);
   if (!row.ritual && (row.data.cost || row.entry.homebrew)) choices.unshift(["Usar", openAbilityUse]);
   for (const [label, action] of choices) {
     const button = textNode(actions, "button", label);
     button.type = "button";
+    if (action === openCasting) {
+      button.className = "use-ritual";
+      button.insertAdjacentHTML("afterbegin",icon("magic"));
+    }
     if (action === openAbilityUse) button.className = "use-ability";
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-label", label + " " + row.data.name);

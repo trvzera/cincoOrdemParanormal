@@ -56,6 +56,8 @@
       <script src="../frontend/js/sheet/modificacoes.js"></script>
       <script src="../frontend/js/sheet/preferencias.js"></script>
       <script src="../frontend/js/sheet/progressao.js"></script>
+      <script src="../frontend/js/rules/conjuracao.js"></script>
+      <script src="../frontend/js/sheet/conjuracao.js"></script>
       <script src="../frontend/js/sheet/afinidade.js"></script>
       <script src="../frontend/js/sheet/ficha.js"></script>
     </template>
@@ -446,6 +448,34 @@
       <p id="catalog-status" role="status"></p>
       <div id="catalog-results" tabindex="0" role="region" aria-label="Resultados do catálogo"></div>
     </dialog>
+    <dialog id="casting" aria-labelledby="cast-title">
+      <form id="cast-form">
+        <div class="modal-heading">
+          <h2 id="cast-title">Conjurar ritual</h2>
+          <button type="button" data-dismiss class="icon-button" aria-label="Fechar"><i data-icon="x"></i></button>
+        </div>
+        <label class="field">Versão<select name="tier"></select></label>
+        <p class="hint" id="cast-text"></p>
+        <label class="field" hidden>Aplicar em<select name="recipient"></select></label>
+        <label class="field">Teste de sanidade
+          <select name="sanity" required>
+            <option value="">Escolha onde testar</option>
+            <option value="site">Rolar Ocultismo no CINCO</option>
+            <option value="table">Rolar na mesa</option>
+          </select>
+        </label>
+        <details>
+          <summary>Gasto no turno e redução de custo</summary>
+          <label class="field">PE já gastos neste turno<input name="spent" type="number" value="0" min="0" required></label>
+          <label class="field">Redução de custo em PE<input name="discount" type="number" value="0" min="0" required></label>
+        </details>
+        <div id="cast-preview" role="status"></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-dismiss>Cancelar</button>
+          <button type="submit" class="primary-button" id="cast-confirm">Conjurar</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="use-dialog" aria-labelledby="use-heading">
       <form id="use-form">
         <div class="modal-heading">
@@ -534,6 +564,8 @@
       <input id="roll-volume" type="range" min="0" max="100" step="1" aria-describedby="roll-volume-value">
       <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
       <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX neste navegador. Você ainda pode fazer as escolhas manualmente.</p>
+      <label class="settings-option">Permitir armas sem munição e rituais sem componentes<input type="checkbox" role="switch" id="ignore-supplies" aria-describedby="supply-hint"></label>
+      <p class="hint" id="supply-hint">Dispensa apenas a presença desses itens no inventário em todas as fichas neste navegador.</p>
       <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
       <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites. A preferência vale para todas as fichas atuais e futuras neste navegador.</p>
       <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>

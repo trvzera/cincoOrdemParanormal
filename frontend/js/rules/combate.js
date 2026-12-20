@@ -90,7 +90,8 @@ function attackProfile(character, item, overload, actions = {}) {
   const unsupported = firearm && item.tripod && !item.supported && attributes.Força < 4;
   const sadism = equippedWith(character, "Sádica") ? character.sadismBonus || 0 : 0;
   const accuracy = m.Certeira || (firearm && m.Alongada) ? 2 : 0;
-  const bonus = modifiers.total + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
+  const atroz = item.type === melee ? item.atroz || 0 : 0;
+  const bonus = modifiers.total + (atroz ? atroz > 1 ? 5 : 2 : 0) + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
   const formula = butt ? (item.grip === doubleGrip ? "1d6" : "1d4") :
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [baseCount, faces] = formula.split("d").map(Number);
@@ -117,15 +118,17 @@ function attackProfile(character, item, overload, actions = {}) {
   const extraDice = Number(!!(m.Empuxo && mode === "Arremesso")) + Number(master) + Number(mode === "Rajada") + Number(close && power("Golpe Pesado"));
   const aimed = firearm && item.sniper && item.aimed && skillModifiers(character, "Pontaria").rank >= 10;
   const additional = [];
+  const curse = (item.type === melee ? item : ammo)?.weaponRitual;
+  if (curse && [1,2,4].includes(curse.count)) additional.push({count:curse.count,faces:6,type:curse.element});
   if (ammo?.mods?.Explosiva) additional.push({count:2, faces:6, type:damageType});
   if (m.Lancinante) additional.push({count:1, faces:8, type:energized ? "Energia" : "Sangue", multiply:true});
   if (m.Erosiva) additional.push({count:1, faces:8, type:energized ? "Energia" : "Morte"});
   if (m.Antielemento && actions.anti) additional.push({count:4, faces:8, type:damageType});
   const baseThreat = butt ? 20 : item.threat;
   const margin = 21 - (21 - baseThreat) * (m.Predadora ? 2 : 1);
-  const threat = Math.max(2, margin - (m.Perigosa || (firearm && m["Mira Laser"]) ? 2 : 0) - Number(work) - 2 * Number(master) - Number(power("Golpe de Sorte")) - (aimed ? 5 : 0));
+  const threat = Math.max(2, margin - (atroz === 3 ? 2 : Number(!!atroz)) - (m.Perigosa || (firearm && m["Mira Laser"]) ? 2 : 0) - Number(work) - 2 * Number(master) - Number(power("Golpe de Sorte")) - (aimed ? 5 : 0));
   return { mode, skill, attribute, defaultAttribute, agileWeapon, canUseAgility, modifiers, hasTraining, unsupported, penalties, score, bonus, damageParts,
-    damageBonus, damageAttribute, count, faces, extraDice, damageType, threat, multiplier: butt ? 2 : item.multiplier + Number(!!ammo?.mods?.["Dum Dum"]),
+    damageBonus, damageAttribute, count, faces, extraDice, damageType, threat, multiplier: butt ? 2 : item.multiplier + (atroz === 3 ? 2 : 0) + Number(!!ammo?.mods?.["Dum Dum"]),
     supplies, accuracy, energized, additional, range: weaponRange(item, mode),
     chainsaw: item.chainsaw, ammo: butt ? null : item.ammo };
 }

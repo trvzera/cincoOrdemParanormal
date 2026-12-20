@@ -101,6 +101,7 @@ rollVolume.oninput = () => {
 
 function openSettings() {
   showRollVolume();
+  supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
   guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
   settingsDialog.querySelector(".save-error").hidden = true;
@@ -110,6 +111,7 @@ settingsButton.onclick = openSettings;
 document.querySelector("#catalog-settings").onclick = openSettings;
 
 function refreshPreferences() {
+  supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
   guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
   updateTraining();
@@ -129,7 +131,7 @@ settingsToggle.onchange = () => {
 };
 window.addEventListener("storage", (event) => {
   if (event.key === rollVolumeKey || event.key === null) showRollVolume();
-  if (agent && (event.key === guideKey || event.key === freeModeKey || event.key === null)) refreshPreferences();
+  if (agent && (event.key === supplyKey || event.key === guideKey || event.key === freeModeKey || event.key === null)) refreshPreferences();
 });
 
 // O navegador pode restaurar uma ficha antiga ao voltar pelo histórico.
@@ -141,3 +143,18 @@ window.addEventListener("pageshow", (event) => {
     showPortrait();
   }
 });
+
+const supplyToggle = document.querySelector("#ignore-supplies");
+const supplyKey = "cinco:ignore-supplies";
+function suppliesOptional() {
+  return freeMode() || localStorage.getItem(supplyKey) === "true";
+}
+supplyToggle.onchange = () => {
+  try {
+    localStorage.setItem(supplyKey, String(supplyToggle.checked));
+    refreshPreferences();
+  } catch {
+    supplyToggle.checked = !supplyToggle.checked;
+    settingsDialog.querySelector(".save-error").hidden = false;
+  }
+};

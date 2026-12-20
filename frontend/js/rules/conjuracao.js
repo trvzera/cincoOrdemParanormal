@@ -1,0 +1,75 @@
+// Colunas na ordem normal, discente, verdadeiro. Só role fórmulas conhecidas.
+// O efeito da mesa pode depender do alvo, de um acerto ou de uma resistência.
+const ritualDice = new Map(Object.entries({
+  "Cicatrização": ["3d8+3","5d8+5","7d8+7"],
+  "Consumir Manancial": ["3d6","6d6","3d6"],
+  "Decadência": ["2d8+2","3d8+3","8d8+8"],
+  "Eletrocussão": ["3d6","6d6","8d6"],
+  "Chamas do Caos": [null,"4d6","8d6"],
+  "Descarnar": ["6d8","10d8","4d8"],
+  "Ferver Sangue": ["4d8",null,"4d8"],
+  "Hemofagia": ["6d6","6d6","4d6"],
+  "Inexistir": ["10d12+10","15d12+15","20d12+20"],
+  "Invadir Mente": ["6d6","10d6","10d6"],
+  "Miasma Entrópico": ["4d8","6d8","6d8"],
+  "Paradoxo": ["6d6","4d6","13d6"],
+  "Poeira da Podridão": ["4d8",null,"4d8+16"],
+  "Perturbação": [null,"3d8"],
+  "Tecer Ilusão": [null,null,"6d6"],
+  "Tentáculos de Lodo": ["4d6",null,"6d6"],
+  "Transfigurar Água": ["5d8",null,"10d8"],
+  "Transfigurar Terra": ["10d6"],
+  "Vomitar Pestes": ["5d12"],
+  "Deflagração de Energia": ["3d10×10"],
+  "Presença do Medo": ["10d8"],
+  "Convocar o Algoz": ["6d6"],
+  "Conhecendo o Medo": ["10d6"],
+  "Lâmina do Medo": ["10d8"],
+  "Flagelo de Sangue": ["10d6"],
+  "Contenção Fantasmagórica": [null,null,"2d6+2"],
+  "Purgatório": ["6d6"],
+}));
+const castingVersions = ["normal","discente","verdadeiro"];
+
+function castRequirements(character, row, tier, affinity, ignoreSupplies, unrestricted) {
+  const {entry,data,accessory} = row;
+  const version = castingVersions[tier];
+  const upgrade = tier ? data[version] : "";
+  if (!version || (tier && !upgrade)) return {error:"Versão indisponível."};
+  const header = upgrade.split("·")[0];
+  const extra = tier ? Number(header.match(/\+\s*(\d+)\s*PE/i)?.[1]) : 0;
+  const base = abilityPrice(data.cost);
+  if (!Number.isSafeInteger(extra) || base === null) return {error:"Edite o custo em PE. Nas versões, use o formato (+2 PE, 2º círculo)."};
+  const {element,circle} = data;
+  if (element === "Varia") return {error:"Edite o ritual e escolha o elemento."};
+  const model = componentModels.get(element);
+  if (model && !accessory && !ignoreSupplies && affinity !== element && !hasSupply(character.inventory,model)) {
+    return {error:"Faltam " + model + ". Adicione ao inventário ou desative a exigência nas configurações."};
+  }
+  if (!unrestricted) {
+    const occultist = character.className === "Ocultista" || activePower(character,"Escolhido pelo Outro Lado");
+    const thresholds = occultist ? [5,25,55,85] : [5,45,75];
+    const required = Math.max(accessory ? 0 : circle, Number(header.match(/([1-4])º/)?.[1] || 0));
+    if (!entry.homebrew && element === "Medo" && circle === 4) {
+      if (character.nex < 99 || !activePower(character,entry.name)) return {error:"Exige NEX 99% e o poder de trilha " + entry.name + "."};
+    } else if (required > thresholds.filter(n => n <= character.nex).length) {
+      return {error:"Exige acesso ao " + required + "º círculo."};
+    }
+    if (/afinidade/i.test(header) && affinity !== element) return {error:"Exige afinidade com " + element + "."};
+  }
+  const ruleName = entry.homebrew || entry.custom?.[tier ? version : "description"] ? "" : entry.name;
+  const formula = ritualDice.get(ruleName)?.[tier];
+  const effect = ruleName === "Amaldiçoar Arma" ? "curse" : ruleName === "Arma Atroz" ? "atroz" : "";
+  return {base, extra, effect, formula, ruleName, permanent:element === "Medo" ? tier+1 : 0};
+}
+
+function ritualRoll(formula, bonus = 0, random = Math.random) {
+  const [,count,faces,flat,multiple] = /^(\d+)d(\d+)(?:\+(\d+))?(?:×(\d+))?$/.exec(formula);
+  const dice = Array.from({length:Number(count)}, () => 1 + Math.floor(random() * Number(faces)));
+  return {dice, total:dice.reduce((a,b) => a+b,Number(flat || 0)) * Number(multiple || 1) + bonus};
+}
+
+function canEnchant(item, effect) {
+  return (item.kind === "weapon" && item.type === melee) ||
+    (effect === "curse" && item.group === "Munições");
+}

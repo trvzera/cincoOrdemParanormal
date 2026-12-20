@@ -207,7 +207,8 @@ function weaponCard(item, index) {
       for (const name of Object.keys(p.supplies[0].mods || {})) ammoStatus.textContent += " · " + name;
     }
     ammoStatus.classList.toggle("warning", Boolean(missingAmmo));
-    attack.disabled = Boolean(missingAmmo && !freeMode());
+    attack.disabled = Boolean(missingAmmo && !suppliesOptional());
+    if (item.atroz) warnings.push("Arma Atroz · +" + (item.atroz > 1 ? 5 : 2) + " no ataque");
     if (effortCost()) warnings.push("Cada ataque marcado gasta " + effortCost() + " PE.");
     if (p.energized) warnings.push("Ignora resistência a dano");
     if (trainedOnly.has(p.skill) && !p.modifiers.rank) warnings.push("Esta perícia exige treinamento");

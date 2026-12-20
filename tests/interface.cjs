@@ -762,6 +762,16 @@ async function run(engine) {
     await seeSection(0);
     await click(".weapon-card summary");
     await click(".weapon-card details button");
+    assert.match(await page.textContent("#cast-preview"),/Faltam/);
+    await page.keyboard.press("Escape");
+    await click("#open-settings");
+    await page.check("#ignore-supplies");
+    await page.keyboard.press("Escape");
+    await click(".weapon-card summary");
+    await click(".weapon-card details button");
+    await page.selectOption('#casting [name=sanity]',"table");
+    await click("#cast-confirm");
+    await click("#roll-toast .icon-button");
     assert.match(await page.innerText(".weapon-card summary"),/Cicatrização/);
     await page.reload();
     await seeSection(0);
@@ -769,6 +779,8 @@ async function run(engine) {
     await click(".weapon-card summary");
     await click(".weapon-card details button");
     assert.match(await page.innerText(".weapon-card summary"),/vazia/);
+    assert.match(await page.innerText("#roll-toast"),/3d8/);
+    await click("#roll-toast .icon-button");
     await addModel("Utensílio");
     await page.selectOption('[name=accessorySkill]','Percepção');
     await page.check('#item-editor [name=equipped]');
@@ -832,6 +844,76 @@ async function run(engine) {
     await page.reload();
     await seeSection(1);
     assert.match(await page.textContent("#powers"),/Potência Máxima/);
+    {
+      await page.evaluate(() => {
+        const sheet = { id:"afinidade", name:"João Lúcia", className:"Ocultista", origin:"Investigador",
+          attributes:{Força:2,Agilidade:1,Intelecto:3,Presença:2,Vigor:1}, nex:45, current:{PE:30},
+          rituals:["Decadência","Sangue/Amaldiçoar Arma","Arma Atroz"], initialSetupPending:false,
+          inventory:[{kind:"weapon",model:"Faca",name:"Faca",size:1,equipped:true,category:0,type:"Corpo a corpo",
+            damage:"1d4",damageType:"Corte",proficiency:"simples",threat:19,multiplier:2}] };
+        localStorage.clear();
+        localStorage.setItem("cinco:agents", JSON.stringify([sheet]));
+      });
+      await go("pages/ficha.html?id=afinidade");
+      await page.waitForSelector("#edit-nex:enabled");
+      assert(await page.locator("#affinity").isHidden());
+      await page.selectOption("#edit-nex","50");
+      await page.waitForSelector("#affinity");
+      assert(await page.locator("#elements").isHidden());
+      await click("#start-progress");
+      await page.getByText("Escolher elemento ›").click();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await click("#skip-progress");
+      await click("#affinity");
+      await click('.sigil[data-affinity="Sangue"]');
+      await inspect("afinidade");
+      await click("#bind-element");
+      await go("pages/ficha.html?id=afinidade");
+      await page.waitForSelector('body[data-affinity="Sangue"]');
+      await inspect("agente-sangue");
+      await seeSection(2);
+      const savedAgent = () => page.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0]);
+      const cast = async name => {
+        const card = page.locator("#learned-rituals details").filter({has:page.locator("summary",{hasText:name})});
+        if (!await card.evaluate(el => el.open)) await card.locator("summary").click();
+        await card.locator(".use-ritual").click();
+      };
+      await cast("Decadência");
+      assert.match(await page.textContent("#cast-preview"),/Faltam/);
+      await page.keyboard.press("Escape");
+      await cast("Amaldiçoar Arma");
+      await page.selectOption('#casting [name=tier]',"2");
+      assert.match(await page.textContent("#cast-preview"),/3º círculo/);
+      await page.selectOption('#casting [name=tier]',"1");
+      await page.selectOption('#casting [name=sanity]',"table");
+      await inspect("conjurar",3);
+      const before = (await savedAgent()).current.PE;
+      await click("#cast-confirm");
+      assert.equal((await savedAgent()).current.PE,before - 3);
+      assert.equal((await savedAgent()).inventory[0].weaponRitual.count,2);
+      await page.keyboard.press("Control+z");
+      await page.waitForFunction(() => !agent.inventory[0].weaponRitual);
+      assert.equal((await savedAgent()).current.PE,before);
+      await page.keyboard.press("Meta+Shift+z");
+      await page.waitForFunction(() => agent.inventory[0].weaponRitual?.count === 2);
+      await seeSection(0);
+      assert.match(await page.innerText(".weapon-card"),/2d6/);
+      await click("#open-settings");
+      await page.check("#ignore-supplies");
+      await page.keyboard.press("Escape");
+      await go("pages/ficha.html?id=afinidade");
+      await seeSection(2);
+      await cast("Decadência");
+      assert(await page.locator("#cast-confirm").isDisabled());
+      await page.selectOption('#casting [name=sanity]',"site");
+      await page.evaluate(() => { window.diceSounds = 0; playRollSounds = () => window.diceSounds++; });
+      await click("#cast-confirm");
+      assert.equal(await page.evaluate(() => window.diceSounds),1);
+      assert.match(await page.innerText("#roll-toast"),/DT 16/);
+      assert.match(await page.innerText("#roll-toast"),/2d8/);
+      assert.equal((await savedAgent()).current.PE,before - 4);
+    }
   } finally {
     await browser.close();
   }

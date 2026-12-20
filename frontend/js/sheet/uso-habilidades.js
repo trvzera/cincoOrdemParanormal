@@ -110,7 +110,7 @@ function openAbilityUse(row) {
       damage = total - attack;
       effect = profile ? profile.skill + " · " + profile.attribute + " · " + signed(profile.bonus+attack) +
         " no ataque. Role o dano após confirmar o acerto." : "Aplique os bônus escolhidos na mesa.";
-      if (profile?.ammo && !profile.supplies.length && !freeMode()) problem = "Falta munição para esta arma.";
+      if (profile?.ammo && !profile.supplies.length && !suppliesOptional()) problem = "Falta munição para esta arma.";
     }
     if (options && !variant) problem = "Não há uma opção disponível com os atributos atuais.";
     if (test?.value) effect = "O bônus vale apenas para este teste.";

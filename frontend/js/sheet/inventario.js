@@ -144,6 +144,18 @@ function showInventory() {
     }
     const actions = textNode(body, "div", "");
     actions.className = "entry-actions";
+    for (const [key,label] of [["atroz","Arma Atroz"],["weaponRitual","Amaldiçoar Arma"]]) {
+      if (!item[key]) continue;
+      const line = textNode(body, "p", label + (key === "atroz" ? " · sustentada" :
+        " · +" + item[key].count + "d6 de " + item[key].element + " até o fim da cena"));
+      actions.before(line);
+      const end = textNode(actions,"button","Encerrar " + label);
+      end.onclick = () => {
+        const updated = {...item};
+        delete updated[key];
+        if (saveChanges({inventory:items.map((it,i) => i === index ? updated : it)})) showInventory();
+      };
+    }
     const edit = textNode(actions, "button", "Editar");
     edit.setAttribute("aria-haspopup", "dialog");
     edit.setAttribute("aria-label", "Editar " + item.name);

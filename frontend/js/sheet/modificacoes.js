@@ -307,22 +307,33 @@ function showItemRituals() {
     body.className = "entry-body";
     textNode(body,"p",item.name + " · sem gestos ou componentes." + (known ? " Custo −1 PE, mínimo 1 PE." : ""));
     cardDetails(body,data);
+    const actions = textNode(body, "div", "");
+    actions.className = "entry-actions";
+    const cast = textNode(actions, "button", "Usar");
+    cast.className = "use-ritual";
+    cast.setAttribute("aria-haspopup","dialog");
+    cast.setAttribute("aria-label","Usar " + data.name + " com " + item.name);
+    cast.insertAdjacentHTML("afterbegin",icon("magic"));
+    cast.onclick = () => openCasting({entry,data,accessory:true,known});
   }
 }
 
 function ritualStorage(parent, item, index) {
   const box = textNode(parent,"details","");
   textNode(box,"summary","Ritualística · " + (item.storedRitual || "Arma vazia"));
-  function update(ritual, cost) {
-    const inventory = [...agent.inventory];
-    inventory[index] = {...inventory[index], storedRitual:ritual};
-    if (cost ? spendEquipmentEffort(cost,{inventory},cost) : saveChanges({inventory})) {
-      showCombat();
-      combatWeapons.querySelector(`[data-index="${index}"] details summary`)?.focus();
-    }
-  }
   if (item.storedRitual) {
-    combatButton(box,"Descarregar no alvo atingido",item.name,() => update(null,0));
+    combatButton(box,"Descarregar no alvo atingido",item.name,() => {
+      const inventory = [...agent.inventory];
+      inventory[index] = {...item,storedRitual:null,storedTier:null,storedRule:null};
+      if (!saveChanges({inventory})) return;
+      showCombat();
+      const tier = item.storedTier || 0;
+      const formula = ritualDice.get(item.storedRule)?.[tier];
+      const roll = formula ? ritualRoll(formula) : {};
+      const label = formula ? ritualLabel({ruleName:item.storedRule},tier) : "Resolva o efeito na mesa";
+      presentRoll({...roll, title:item.storedRitual, label, result:"normal",
+        detail:formula || item.name, sound:Boolean(formula)});
+    });
     return;
   }
   const eligible = ownedEntries(agent,true).filter(({data}) =>
@@ -331,8 +342,8 @@ function ritualStorage(parent, item, index) {
     textNode(box,"p","Aprenda um ritual de área ou que tenha um ser como alvo para armazená-lo aqui.");
     return;
   }
-  for (const {data} of eligible) {
-    const cost = (parseInt(data.cost,10) || circleCost[data.circle] || 1) + Number(activeConditions(agent).has("Alquebrado"));
-    combatButton(box,"Armazenar " + data.name + " · " + cost + " PE",item.name,() => update(data.name,cost));
+  for (const row of eligible) {
+    combatButton(box,"Armazenar " + row.data.name,item.name,() => openCasting({...row,storeAt:index}))
+      .setAttribute("aria-haspopup","dialog");
   }
 }
