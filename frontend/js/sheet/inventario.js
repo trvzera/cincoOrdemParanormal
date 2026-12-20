@@ -145,6 +145,7 @@ function showInventory() {
     appendPortrait(info, item);
     const heading = textNode(info, "div", "");
     textNode(heading, "strong", item.name);
+    if (item.maxHp) textNode(heading, "span", (item.broken ? "Quebrado · " : item.repaired ? "Reparado · " : "") + item.hp + "/" + item.maxHp + " PV");
     const isWeapon = item.kind === "weapon" || item.model === "Soqueira";
     if (item.equipped) textNode(heading, "span", isWeapon ? "Em combate" : "Equipado").className = "ready-weapon";
     const size = itemSize(item, agent);
@@ -213,7 +214,7 @@ function showInventory() {
     const remove = textNode(actions, "button", "Remover");
     remove.setAttribute("aria-label", "Remover " + item.name);
     remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
-    if (canEquip(item)) {
+    if (canEquip(item) && !item.broken) {
       const toggle = textNode(actions, "button", item.equipped ? "Guardar" : "Equipar");
       toggle.className = "equip-item";
       actions.prepend(toggle);
@@ -407,7 +408,13 @@ function itemDraft() {
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
   itemFields.baseDamage.setCustomValidity(readWeaponFields(item));
-  if (canEquip(item)) item.equipped = Boolean(item.equipped);
+  if (itemFields.itemMax.value || itemFields.itemHp.value) {
+    item.maxHp = itemFields.itemMax.valueAsNumber;
+    item.hp = itemFields.itemHp.value ? itemFields.itemHp.valueAsNumber : item.maxHp;
+    item.broken = item.hp === 0;
+    if (item.hp !== original?.hp) delete item.repaired;
+  }
+  if (canEquip(item)) item.equipped = !item.broken && Boolean(item.equipped);
   return item;
 }
 
@@ -448,6 +455,9 @@ function loadItemFields(item) {
   const value = itemFields.kind.value;
   const model = equipmentModels.get(value) || gear[value];
   itemFields.namedItem("item").value = item?.name ?? model?.name ?? "";
+  document.querySelector("#item-durability").hidden = !sharedSheet && !item?.maxHp;
+  itemFields.itemHp.value = item?.hp ?? "";
+  itemFields.itemMax.value = item?.maxHp ?? "";
   itemFields.size.value = item?.size ?? model?.size ?? 1;
   itemFields.size.readOnly = Boolean(model && model.kind !== "weapon");
   itemFields.category.value = item?.category ?? model?.category ?? 0;
@@ -548,6 +558,13 @@ itemForm.onsubmit = event => {
   event.preventDefault();
   if (itemPhotoButton.disabled) return;
   const item = itemDraft();
+  if (item.maxHp !== undefined && (!Number.isSafeInteger(item.maxHp) || item.maxHp < 1 ||
+      !Number.isSafeInteger(item.hp) || item.hp < 0 || item.hp > item.maxHp)) {
+    itemError.textContent = "Informe os PV máximos do objeto e um valor atual entre zero e o máximo.";
+    itemError.hidden = false;
+    itemError.scrollIntoView({ block:"nearest" });
+    return;
+  }
   const issue = itemFields.baseDamage.validationMessage || refreshUpgradeFields(item);
   if (issue && (!freeMode() || !itemFields.baseDamage.validity.valid)) {
     itemBudget.textContent = itemBudget.textContent.split(" · " + issue)[0];

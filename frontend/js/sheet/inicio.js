@@ -81,4 +81,9 @@ function loadSheetScripts() {
   }
 }
 
-openSavedAgent();
+if (new URLSearchParams(location.search).has("campanha")) {
+  connectSheet().then(openSavedAgent).catch(error => {
+    document.querySelector("h1").textContent = "Ficha indisponível";
+    document.querySelector(".lead").textContent = error.message;
+  });
+} else openSavedAgent();

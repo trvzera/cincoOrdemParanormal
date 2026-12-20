@@ -16,7 +16,7 @@ O nome CINCO faz referência aos cinco elementos, aos cinco atributos e aos 5% d
 
 Em **Settings → Pages**, selecione **Deploy from a branch → main → / (root)** e salve. Após a publicação, acesse [CINCO no GitHub Pages](https://trvzera.github.io/cincoOrdemParanormal/). O arquivo `.nojekyll` mantém a versão estática com caminhos relativos. O navegador calcula a ficha em JavaScript, sem precisar de Python.
 
-Os dados são locais. Use o mesmo navegador e endereço para reencontrar as fichas. As bibliotecas do Pages e de cada servidor local são independentes. Compartilhar o endereço do site não compartilha os personagens.
+No Pages, a biblioteca é local e a área de campanhas exige um servidor Flask separado. Use o mesmo navegador e endereço para reencontrar as fichas. As bibliotecas do Pages e de cada servidor local são independentes. Compartilhar o endereço do site não compartilha os personagens.
 
 ## Primeiros passos
 
@@ -25,13 +25,40 @@ O site usa HTML, CSS e JavaScript. O backend local usa Python 3 e Flask para cal
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -r backend/requirements.txt
+python3 -m pip install -r requirements.txt
 python3 -m backend.app
 ```
 
-Abra [http://127.0.0.1:5050](http://127.0.0.1:5050). O servidor atende somente o computador local. O endpoint `POST /api/calcular` recebe classe, origem do livro, NEX, atributos, proteções e espaços ocupados. Os textos pessoais e as fichas continuam no navegador.
+Abra [http://127.0.0.1:5050](http://127.0.0.1:5050). O servidor atende somente o computador local. O endpoint `POST /api/calcular` recebe classe, origem do livro, NEX, atributos, proteções e espaços ocupados. A biblioteca continua no navegador. Entrar em uma campanha envia uma cópia da ficha ao servidor da mesa.
 
 Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse modo, os cálculos são feitos em JavaScript. **Cada porta tem uma biblioteca separada.** Se você já tem fichas na porta 5500, continue usando esse endereço para acessá-las.
+
+## Campanhas e escudo do mestre
+
+1. Abra [Campanhas no Flask local](http://127.0.0.1:5050/pages/campanhas.html). Crie a mesa com seu nome, o título e a descrição. A capa é opcional.
+2. Em **Convidar jogadores**, copie o link. Quem o receber poderá entrar com um agente da própria biblioteca ou importar o JSON individual do CINCO. Renovar o link preserva quem já entrou.
+3. Na campanha, abra **Criar cena**. Prepare quantas quiser e inicie uma por vez. O **Escudo do mestre** reúne o registro das últimas 200 ações e rolagens, as fichas, as cenas e as notas privadas.
+4. Use **Abrir ficha** na mesa para editar a cópia compartilhada. A ficha original da biblioteca local continua independente. Use **Exportar** na campanha para levar uma cópia atualizada para outro endereço.
+
+**Acesso.** O navegador recebe um identificador em cookie HttpOnly com duração de um ano. A função de mestre pertence ao navegador que criou a mesa. Ainda não há conta nem recuperação de acesso se o cookie for apagado. Para simular vários jogadores no mesmo computador, use perfis de navegador diferentes. Fichas públicas podem ser consultadas pelos colegas. Privar uma ficha mantém o acesso do dono e do mestre. Ocultar um agente também remove seu nome da lista dos demais e da ordem do combate.
+
+**Hospedagem.** O endereço 127.0.0.1 funciona apenas no próprio computador. Para convidar outros dispositivos, hospede o aplicativo Flask com um servidor WSGI em um endereço HTTPS acessível ao grupo, com armazenamento persistente. Abra o endereço compartilhado antes de criar a mesa. O GitHub Pages e o Live Server só atendem a parte estática. O banco SQLite padrão fica em `instance/cinco.sqlite3`. Use a variável `CINCO_DB` para definir um arquivo fora da pasta pública e inclua o banco nos backups. Evite servir o diretório do banco por um servidor estático.
+
+Para hospedar em Linux, use a raiz do repositório como diretório de trabalho. Configure a instalação e a inicialização com os comandos abaixo, nessa ordem.
+
+```sh
+python3 -m pip install -r requirements.txt
+gunicorn --bind "0.0.0.0:${PORT:-5050}" backend.app:app
+```
+
+Se a hospedagem apagar os arquivos a cada implantação, monte um volume persistente e defina `CINCO_DB` com o caminho do banco nesse volume, por exemplo `/data/cinco.sqlite3`. Abra `/pages/campanhas.html` no domínio do serviço.
+
+### Cenas
+
+- **Investigação** (págs. 79–81). A pista básica aparece na abertura. Defina pontos de interesse, uma DT inicial por ponto e uma pista por linha. Registre a abordagem e o total de cada agente. O mestre pode ajustar a DT e escolher qual pista o sucesso libera. Facilitar dá +2 na próxima busca dos aliados, sem acumular. A urgência limita as rodadas e pode cair a cada três falhas. O prazo esgotado bloqueia novas ações até o mestre encerrar a cena.
+- **Combate** (págs. 82–83 e 87). Os jogadores e o mestre podem informar totais ou rolar. Os inimigos iniciais compartilham um teste com o menor bônus. Escolha o desempate do livro por nova rolagem ou a variante por Agilidade e sorte. Quem entra depois do início das rodadas age a partir da próxima. Para atrasar, informe uma iniciativa menor ou deixe o valor vazio para aguardar. O limite é o negativo do bônus de Iniciativa. A nova posição vale até o fim do combate. O mestre pode pausar, avançar ou encerrar, inclusive sem participantes.
+- **Ameaças** (págs. 178–179, 202–203 e 284). Prepare pelo botão **Ver cena** ou adicione em combate. Há seis modelos editáveis e uma ficha em branco. Os testes de ataque repetidos rolam juntos. Após conferir a Defesa, clique no dano normal ou crítico por acerto. Resistências, efeitos narrativos e a aplicação do dano no alvo ficam a cargo do mestre. Para NPCs que usam uma ficha de agente, o mestre também pode adicionar um agente próprio.
+- **Interlúdio** (págs. 90 e 92–93). Cada agente pode escolher até duas ações. O mestre define as condições, os pratos disponíveis e as DTs de revisão, além de poder atribuir as escolhas. A prévia considera as refeições e as decisões do grupo. O encerramento aplica os benefícios uma vez. Para manutenção, registre os PV máximos e marque 0 PV no item pelo inventário da campanha. Leitura e exercício permitem gastar +1d6 nos testes da ficha. **Finalizar missão** limpa as reservas.
 
 ## Organização
 
@@ -197,11 +224,11 @@ O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volt
 - Para uma ficha, use **••• → Baixar JSON** ou **Compartilhar → Baixar ficha em JSON**. O arquivo inclui o retrato, as anotações e os dados pessoais da ficha. Para enviar apenas o texto, escolha **Copiar resumo**.
 - Para salvar todas, abra **Importar** (ícone de envio no celular) e escolha **Baixar todas as fichas em JSON**.
 - No novo endereço, abra **Importar**, selecione o arquivo e confira a prévia. Confirme para criar cópias com novos identificadores. As fichas existentes são preservadas, inclusive as de mesmo nome. Um arquivo inválido ou que exceda o espaço local impede a gravação do lote.
-- São aceitos arquivos individuais antigos do CINCO e cópias da biblioteca. As fichas levam os homebrews que usam. Os catálogos pessoais e as preferências do navegador ficam no dispositivo original. Ainda não há sincronização com servidor nem conversor de arquivos do CRIS.
+- São aceitos arquivos individuais antigos do CINCO e cópias da biblioteca. As fichas levam os homebrews que usam. Os catálogos pessoais e as preferências do navegador ficam no dispositivo original. O servidor sincroniza apenas as cópias da campanha. Ainda não há conversor de arquivos do CRIS.
 
 ## Em desenvolvimento
 
-Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. O painel do mestre, o controle de cenas e a execução automática de rituais estão em estudo.
+Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. A execução automática de rituais está em estudo. O catálogo de ameaças ainda é parcial.
 
 ## Testes
 

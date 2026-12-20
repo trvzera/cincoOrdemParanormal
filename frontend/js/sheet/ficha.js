@@ -261,7 +261,7 @@ document.querySelectorAll("[data-dismiss]").forEach((button) => {
 displayAgent();
 
 agentHistory.error = notifyError;
-agentHistory.listener = async agents => {
+if (!sharedSheet) agentHistory.listener = async agents => {
   if (calculating || savingPortrait || !calculated) return;
   const previous = agents.find(item => item.id === agent.id);
   if (!previous?.attributes) return;

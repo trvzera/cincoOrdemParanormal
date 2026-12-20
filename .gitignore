@@ -9,3 +9,6 @@ node_modules/
 
 # Testes locais de fontes
 frontend/assets/fonts/local/
+
+# Campanhas locais do Flask
+instance/

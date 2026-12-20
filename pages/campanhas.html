@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101011">
+    <meta name="cinco-api" content="local">
+    <meta name="referrer" content="no-referrer">
+    <title>Campanhas — CINCO</title>
+    <link rel="icon" href="../frontend/assets/cinco.svg">
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="../frontend/css/compartilhado.css">
+    <link rel="stylesheet" href="../frontend/css/campanhas.css">
+    <script src="../frontend/js/shared/icons.js" defer></script>
+    <script src="../frontend/js/shared/agents.js" defer></script>
+    <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/library/transfer.js" defer></script>
+    <script src="../frontend/js/rules/modificacoes.js" defer></script>
+    <script src="../frontend/js/rules/regras-criacao.js" defer></script>
+    <script src="../frontend/js/rules/calculos.js" defer></script>
+    <script src="../frontend/js/rules/pericias.js" defer></script>
+    <script src="../frontend/js/rules/treinamento.js" defer></script>
+    <script src="../frontend/js/rules/inventario.js" defer></script>
+    <script src="../frontend/js/rules/equipamentos.js" defer></script>
+    <script src="../frontend/js/rules/combate.js" defer></script>
+    <script src="../frontend/js/rules/condicoes.js" defer></script>
+    <script src="../frontend/js/campaign/connection.js" defer></script>
+    <script src="../frontend/js/campaign/threats.js" defer></script>
+    <script src="../frontend/js/campaign/table.js" defer></script>
+  </head>
+  <body>
+    <header class="sheet-bar">
+      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
+      <span>Campanhas</span>
+      <a class="exit" href="../index.html"><i data-icon="arrow-left"></i>Minhas fichas</a>
+    </header>
+    <main id="table"><p>Carregando campanhas…</p></main>
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form id="fields"></form>
+    </dialog>
+    <div id="message" role="status" hidden></div>
+  </body>
+</html>

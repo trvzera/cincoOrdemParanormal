@@ -76,10 +76,18 @@ function rollTest(attribute, skill, attack, context = "", ability = null, agains
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
   const situational = context ? Math.max(0,(context === sightBands ? 10 : 5) - modifier.equipment) : 0;
   const baseBonus = profile?.bonus ?? ((modifier?.total || 0) + situational);
-  const { dice, kept, bonus, total } = rollD20(score, baseBonus + (ability?.bonus || 0));
+  const pool = ["Agilidade", "Força", "Vigor"].includes(attribute) ? "Vigor" : "Intelecto";
+  const charges = agent.interlude?.[pool] || 0;
+  let extra = 0;
+  if (charges && confirm("Usar +1d6 de " + (pool === "Vigor" ? "exercício" : "leitura") + " neste teste? Restam " + charges + ".")) {
+    if (!saveChanges({ interlude: { ...agent.interlude, [pool]: charges - 1 } })) return;
+    extra = 1 + Math.floor(Math.random() * 6);
+  }
+  const { dice, kept, bonus, total } = rollD20(score, baseBonus + (ability?.bonus || 0) + extra);
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
   const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
   const notes = [];
+  if (extra) notes.push("Interlúdio · +1d6 → " + extra);
   if (elemental) notes.push("Efeito de " + against + " · " + signed(elemental) + "d20 por afinidade");
   if (ability) notes.push(ability.note);
   if (context) notes.push(context + " · equipamento +" + (modifier.equipment + situational));
@@ -104,6 +112,9 @@ function rollTest(attribute, skill, attack, context = "", ability = null, agains
 }
 
 function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true, price = 0 }) {
+  if (typeof sharedSheet !== "undefined" && sharedSheet) {
+    sharedSheet.roll([title, subtitle, dice.length && "[" + dice.join(", ") + "]", detail, label, total == null ? "" : String(total)].filter(Boolean).join(" · "));
+  }
   clearTimeout(toastTimer);
   if (sound) playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
   else stopRollSounds();

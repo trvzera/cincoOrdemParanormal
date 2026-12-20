@@ -292,7 +292,7 @@ function showCombat() {
     });
   }
   combatEquipmentActions();
-  const tools = items.filter(({item}) => item.kind === "item" && item.damage);
+  const tools = items.filter(({item}) => !item.broken && item.kind === "item" && item.damage);
   if (tools.length) textNode(combatItems,"h3","Itens de combate").className = "entry-section";
   for (const {item} of tools) {
     const [count,faces] = item.damage.split("d").map(Number);

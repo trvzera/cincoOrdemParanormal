@@ -1,0 +1,2 @@
+-r backend/requirements.txt
+gunicorn>=23,<27 ; sys_platform != "win32"

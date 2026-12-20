@@ -20,6 +20,7 @@
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/campaign/connection.js" defer></script>
     <script src="../frontend/js/sheet/inicio.js" defer fetchpriority="high"></script>
     <template id="sheet-scripts">
       <script src="../frontend/js/shared/atributos.js"></script>
@@ -285,6 +286,13 @@
           <label class="field">Espaços base<input name="size" type="number" min="0" step="1" value="1" required></label>
           <div class="field">Categoria final<strong id="final-category"></strong></div>
           <div class="field">Espaços finais<strong id="final-size"></strong></div>
+        </div>
+        <div id="item-durability" hidden>
+          <div class="item-fields">
+            <label class="field">PV do item<input name="itemHp" type="number" min="0" placeholder="Opcional"></label>
+            <label class="field">PV máximos do item<input name="itemMax" type="number" min="1" placeholder="Tabela 4.5"></label>
+          </div>
+          <p class="hint">Use os valores do objeto na pág. 90. Com 0 PV, ele fica quebrado até a manutenção.</p>
         </div>
         <p id="item-rule" class="hint" hidden></p>
         <div id="item-choices"></div>

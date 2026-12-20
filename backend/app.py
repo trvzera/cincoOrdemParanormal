@@ -4,10 +4,13 @@ from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
 
+from .campanhas import api
 from .regras import calcular_ficha
 
 ROOT = Path(__file__).resolve().parents[1]
 app = Flask(__name__, static_folder=ROOT / "frontend", template_folder=ROOT / "pages")
+app.register_blueprint(api)
+app.json.sort_keys = False  # Preserva a ordem de criação das cenas e dos campos de ameaça.
 app.config["MAX_CONTENT_LENGTH"] = 4096
 
 
@@ -20,6 +23,11 @@ def biblioteca():
 @app.get("/pages/nova-ficha.html")
 def criacao():
     return render_template("nova-ficha.html")
+
+
+@app.get("/pages/campanhas.html")
+def campanhas():
+    return send_from_directory(ROOT / "pages", "campanhas.html")
 
 
 @app.get("/pages/ficha.html")

@@ -1,7 +1,9 @@
 const attributeNames = ["Agilidade", "Força", "Intelecto", "Presença", "Vigor"];
 const agentsKey = "cinco:agents";
 
+let sharedSheet;
 function readAgents() {
+  if (sharedSheet) return [structuredClone(sharedSheet.sheet)];
   const raw = localStorage.getItem(agentsKey);
   if (raw === null) return [];
   const saved = JSON.parse(raw);
@@ -13,6 +15,7 @@ function readAgents() {
 }
 
 function writeAgents(agents) {
+  if (sharedSheet) return sharedSheet.save(agents[0]);
   const before = localStorage.getItem(agentsKey);
   const after = JSON.stringify(agents);
   if (before === after) return;

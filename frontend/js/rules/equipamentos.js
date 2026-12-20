@@ -90,6 +90,6 @@ equipment("Paranormais", 2, ["Medidor de estabilidade da Membrana"], { note:"Que
 equipment("Paranormais", 2, ["Scanner de manifestação paranormal"], { chooseElement:true, note:"Ative com uma ação padrão. Por 1 PE por rodada, localize a direção das manifestações ativas do elemento em alcance longo, inclusive quando for um elemento complementar." });
 
 function hasSupply(inventory, model) {
-  return inventory.some(item => item.model === model || (!item.model && item.kind === "item" &&
-    normalized(item.name.trim()) === normalized(model)));
+  return inventory.some(item => !item.broken && (item.model === model || (!item.model && item.kind === "item" &&
+    normalized(item.name.trim()) === normalized(model))));
 }
