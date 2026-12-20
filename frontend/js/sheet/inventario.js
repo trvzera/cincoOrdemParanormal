@@ -10,21 +10,29 @@ function showInventoryLimits() {
   document.querySelector("#patent").textContent = patent;
   document.querySelector("#credit").textContent = credit;
   const panel = document.querySelector("#item-limits");
-  const focused = [...panel.querySelectorAll("input")].indexOf(document.activeElement);
-  panel.replaceChildren();
+  // Preserve os campos durante a edição para que Tab e o toque cheguem à próxima categoria.
+  if (!panel.children.length) {
+    for (const name of categories.slice(1)) {
+      const cell = textNode(panel, "div", "");
+      textNode(cell, "span", name);
+      const counter = textNode(cell, "strong", "");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.setAttribute("aria-label", "Limite da categoria " + name);
+      input.onfocus = () => input.select();
+      counter.append(document.createTextNode(""),input);
+      textNode(cell, "small", "");
+    }
+  }
   const exceeded = [];
   limits.forEach((max, i) => {
-    const cell = textNode(panel, "div", "");
+    const cell = panel.children[i];
     const name = categories[i + 1];
-    textNode(cell, "span", name);
-    const counter = textNode(cell, "strong", counts[i] + " / ");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "numeric";
+    cell.querySelector("strong").firstChild.data = counts[i] + " / ";
+    const input = cell.querySelector("input");
     input.value = max;
-    input.setAttribute("aria-label", "Limite da categoria " + name);
     input.title = "Padrão da ficha · " + base[i] + ". Apague para restaurar.";
-    input.onfocus = () => input.select();
     input.onkeydown = event => {
       if (event.key === "Escape") input.value = max;
       if (["Enter","Escape"].includes(event.key)) input.blur();
@@ -42,14 +50,10 @@ function showInventoryLimits() {
       if (offsets[i] !== extra[i] && saveChanges({extraCategorySlots:offsets})) showInventoryLimits();
       else input.value = max;
     };
-    counter.append(input);
-    if (extra[i]) textNode(cell, "small", "Base " + base[i]);
-    if (counts[i] > max) {
-      exceeded.push(name);
-      cell.className = "exceeded";
-    }
+    cell.querySelector("small").textContent = extra[i] ? "Base " + base[i] : "";
+    cell.classList.toggle("exceeded",counts[i] > max);
+    if (counts[i] > max) exceeded.push(name);
   });
-  if (focused >= 0) panel.querySelectorAll("input")[focused].focus({preventScroll:true});
   const notes = [];
   if (agent.inventory.some(item => effectiveCategory(agent,item) > 4)) notes.push("Há itens acima da categoria IV.");
   if (exceeded.length) notes.push("Acima do limite em " + exceeded.join(", ") + ".");

@@ -588,6 +588,14 @@ async function run(engine) {
 
     await seeSection(3);
     const limitII = page.getByLabel("Limite da categoria II",{exact:true});
+    const limitI = page.getByLabel("Limite da categoria I",{exact:true});
+    const baseI = await limitI.inputValue();
+    await limitI.fill("0");
+    await limitI.press("Tab");
+    assert(await limitII.evaluate(el => el === document.activeElement));
+    await limitI.fill("");
+    await limitI.press("Enter");
+    assert.equal(await limitI.inputValue(),baseI);
     await limitII.fill("1");
     await limitII.press("Enter");
     assert.equal(await limitII.inputValue(),"1");
