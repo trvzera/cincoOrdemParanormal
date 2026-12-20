@@ -11,7 +11,6 @@ body[data-affinity="Morte"] { background: radial-gradient(ellipse at top left,#2
 body[data-affinity]:not([data-affinity=""]) #portrait { box-shadow: 0 0 0 1px var(--tone),0 0 22px var(--tint); }
 body[data-affinity]:not([data-affinity=""]) :is(.column > .section-title h2, .record-title h1, #sheet-nav [aria-pressed=true]) {
   color: color-mix(in srgb, var(--tone) 64%, white);
-  font-family: var(--element-font, var(--serif));
 }
 .sheet-grid { border-top-color: var(--tint,var(--line)); }
 #affinity {
@@ -70,3 +69,16 @@ body[data-affinity]:not([data-affinity=""]) #affinity::before {
   .sigil:is(:hover,:focus-visible) { animation: tremor .25s steps(3) 2; }
 }
 @keyframes tremor { 25% { translate: 1px -2px; } 75% { translate: -2px 1px; } }
+
+@font-face {
+  font-family: "Jim Nightshade";
+  src: url(../assets/fonts/JimNightshade-Regular.ttf) format("truetype");
+  font-display: swap;
+}
+body[data-affinity="Conhecimento"] .record-title h1 { --name-font: "Jim Nightshade"; }
+body[data-affinity="Morte"] .record-title h1 { --name-font: "CINCO Morte", "Bates Shower"; }
+body[data-affinity="Sangue"] .record-title h1 { --name-font: "CINCO Sangue", "Sanguine Frost"; }
+body:is([data-affinity="Sangue"],[data-affinity="Morte"],[data-affinity="Conhecimento"]) .record-title h1 {
+  font-family: var(--name-font),var(--serif); font-weight: 400; letter-spacing: .01em; line-height: 1.2;
+  font-size: clamp(1.9rem,3.1vw,2.75rem);
+}

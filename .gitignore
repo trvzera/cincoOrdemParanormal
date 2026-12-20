@@ -6,3 +6,6 @@ __pycache__/
 .work/
 
 node_modules/
+
+# Fontes de uso pessoal, disponíveis só no servidor local
+frontend/assets/fonts/local/
