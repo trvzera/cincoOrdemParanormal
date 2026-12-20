@@ -265,14 +265,17 @@
         <div id="item-base">
         <input type="hidden" name="kind" value="item">
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
-        <dl id="weapon-stats" hidden></dl>
         <div id="weapon-base" class="item-fields" hidden>
+          <label class="field">Proficiência<select name="proficiency"></select></label>
+          <label class="field">Tipo<select name="weaponType"></select></label>
+          <label class="field">Empunhadura<select name="grip"></select></label>
           <label class="field">Dano base<input name="baseDamage" maxlength="15" placeholder="1d10+2"></label>
-          <label class="field">Dano secundário<input name="secondaryDamage" maxlength="15" placeholder="1d8"></label>
+          <label class="field">Dano com duas mãos<input name="secondaryDamage" maxlength="15" placeholder="Opcional"></label>
           <label class="field">Crítico base<input name="threat" type="number" min="2" max="20" required></label>
           <label class="field">Multiplicador<input name="multiplier" type="number" min="2" max="10" required></label>
           <label class="field">Tipo de dano<select name="damageType"></select></label>
           <label class="field">Alcance base<select name="range"></select></label>
+          <label class="field">Munição<select name="ammo"></select></label>
         </div>
         <div class="item-fields cost-fields">
           <label class="field">Categoria base<select name="category">

@@ -56,14 +56,12 @@
 #item-editor .item-fields > .field { min-width: 0; margin: 0; font-size: .875rem; align-content: end; }
 #item-editor .cost-fields { grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr)); }
 #item-editor .cost-fields strong { display: flex; align-items: center; min-height: 44px; background: var(--control); color: var(--primary); border: 1px solid var(--input-line); padding-inline: 12px; border-radius: 10px; font-size: 1rem; }
-#weapon-stats, .weapon-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(10.5rem,100%),1fr)); gap: 8px; margin: 0; }
+.weapon-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(10.5rem,100%),1fr)); gap: 8px; margin: 0; }
 #items .weapon-stats { margin: 0 14px 14px; grid-template-columns: repeat(auto-fit,minmax(min(7rem,100%),1fr)); }
-:is(#weapon-stats,.weapon-stats) div { background: var(--canvas); padding: 10px 12px; border-radius: 9px; overflow-wrap: anywhere; }
-:is(#weapon-stats,.weapon-stats) dt { font-size: .8125rem; color: var(--secondary); }
-:is(#weapon-stats,.weapon-stats) dd { margin: 3px 0 0; font-weight: 550; font-size: .94rem; }
+.weapon-stats div { background: var(--canvas); padding: 10px 12px; border-radius: 9px; overflow-wrap: anywhere; }
+.weapon-stats dt { font-size: .8125rem; color: var(--secondary); }
+.weapon-stats dd { margin: 3px 0 0; font-weight: 550; font-size: .94rem; }
 @media (max-width: 560px) {
-  #weapon-stats { grid-template-columns: repeat(auto-fit,minmax(min(7.4rem,100%),1fr)); gap: 5px; }
-  #weapon-stats div { padding: 7px 9px; }
   #item-editor .item-fields > .field { overflow-wrap: anywhere; }
 }
 #weapon-base { grid-template-columns: repeat(auto-fit,minmax(min(11rem,100%),1fr)); }

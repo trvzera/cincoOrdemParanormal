@@ -490,11 +490,19 @@ async function run(engine) {
     await knife.locator("summary").click();
     await knife.getByRole("button",{name:"Editar Faca"}).click();
     assert(await mod("Cruel").isVisible());
+    for (const field of ["proficiency","weaponType","grip","baseDamage","secondaryDamage","threat","multiplier","damageType","range","category","size"]) {
+      assert(await page.locator("#item-editor [name=" + field + "]").isEditable(),field);
+    }
+    await page.selectOption("#weapon-base [name=weaponType]", "Fogo");
+    assert(await page.locator("#weapon-base [name=ammo]").isVisible());
+    await page.selectOption("#weapon-base [name=weaponType]", "Corpo a corpo");
+    await page.fill("#weapon-base [name=baseDamage]", "1d6+1");
     await removeMod("Cruel");
     assert.equal(await page.textContent("#final-category"),"0");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     await knife.locator("summary").click();
+    assert.match(await knife.innerText(),/1d6/);
     await click('[aria-label="Guardar Faca"]');
     await seeSection(0);
     assert.equal(await page.locator(".weapon-card").count(),0);

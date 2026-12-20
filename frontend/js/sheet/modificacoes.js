@@ -183,7 +183,7 @@ function buildUpgradeFields(item) {
   add.setAttribute("aria-label","Adicionar melhoria");
   add.setAttribute("aria-haspopup","dialog");
   add.innerHTML = icon("plus");
-  add.onclick = () => openUpgradeCatalog(available);
+  add.onclick = () => openUpgradeCatalog(availableUpgrades(itemDraft()));
   textNode(itemUpgrades,"div","").className = "applied-upgrades";
   textNode(itemUpgrades,"p","Nenhuma melhoria adicionada.").className = "mod-empty";
   for (const entry of available) {
