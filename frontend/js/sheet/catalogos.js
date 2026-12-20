@@ -310,6 +310,7 @@ function appendCatalogEntry(section, entry, index) {
     button.setAttribute("aria-label", button.textContent + " " + title);
     reason.hidden = !issues.length;
     reason.textContent = issues.join(" · ");
+    if (issues.length) reason.insertAdjacentHTML("afterbegin", icon("lock"));
     if (issues.length) summary.setAttribute("aria-describedby", reason.id);
     else summary.removeAttribute("aria-describedby");
   };

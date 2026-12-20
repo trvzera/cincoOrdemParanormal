@@ -129,7 +129,7 @@ function enableMotionIcons() {
   }
   for (const type of ["pointerover","pointerout","pointerdown","focusin","focusout"]) {
     document.addEventListener(type,event => {
-      const control = event.target.closest("button,a,label");
+      const control = event.target.closest("button,a,label,.catalog-reason");
       if (!control || control.contains(event.relatedTarget)) return;
       if (!type.endsWith("out")) activate(control);
       requestAnimationFrame(refresh);

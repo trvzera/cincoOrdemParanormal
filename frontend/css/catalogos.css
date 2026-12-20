@@ -207,3 +207,4 @@
 #cast-text { white-space: pre-line; max-height: 22dvh; overflow-y: auto; }
 #cast-preview { padding: 14px; margin: 12px 0; border-radius: 12px; white-space: pre-line; background: var(--control); font-size: .94rem; line-height: 1.55; }
 #cast-preview.warning { color: #ffb18e; }
+.catalog-reason svg { display: inline-block; width: 15px; height: 15px; vertical-align: middle; margin-right: 5px; }
