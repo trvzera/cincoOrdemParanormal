@@ -1,8 +1,9 @@
+// Frases de abertura e entidades do Livro de Regras, pp. 100–107.
 const elementLore = {
-  Sangue: "O coração dispara. Dor, paixão e instinto tomam o lugar da razão. Tudo o que você sente pede mais.",
-  Morte: "O tempo se dobra em espiral. Cada instante vivido deixa para trás inúmeras vidas que nunca aconteceram.",
-  Conhecimento: "Há uma linguagem por trás da realidade. Cada segredo decifrado apaga um pouco de quem você era.",
-  Energia: "O impossível dura um segundo. Entre o clarão e o trovão, o caos muda todas as certezas.",
+  Sangue: ["O fluxo que banha o Outro Lado", "O Sangue é a entidade dos sentimentos. Da fome à obsessão, toda emoção levada ao extremo o alimenta. Tudo começa pelo Sangue."],
+  Morte: ["Todas as coisas precisam de um fim", "A Morte distorce a percepção do tempo em uma espiral. Nada que foi tocado pela Morte pode voltar ao que era antes."],
+  Conhecimento: ["Saber tudo é perder tudo", "O Conhecimento é a entidade da consciência. Cada segredo desvendado e cada sigilo decifrado aproxima a mente humana do Outro Lado."],
+  Energia: ["O caos é inevitável", "A Energia se manifesta naquilo que escapa ao controle. Do frio ao calor, toda mudança inesperada alimenta a entidade do caos."],
 };
 const affinityButton = document.querySelector("#affinity");
 const elementsDialog = document.querySelector("#elements");
@@ -14,8 +15,7 @@ function currentAffinity() {
   return agent.nex >= 50 && Object.hasOwn(elementLore, agent.affinity) ? agent.affinity : "";
 }
 
-function showAffinity() {
-  const name = currentAffinity();
+function loadElementFont(name) {
   if (name === "Morte" && !document.querySelector("#death-font")) {
     const link = document.createElement("link");
     link.id = "death-font";
@@ -23,6 +23,11 @@ function showAffinity() {
     link.href = "../frontend/css/morte.css";
     document.head.append(link);
   }
+}
+
+function showAffinity() {
+  const name = currentAffinity();
+  loadElementFont(name);
   document.body.dataset.affinity = name;
   affinityButton.hidden = !(agent.nex >= 50);
   affinityButton.textContent = name ? "Afinidade · " + name : "Escolher afinidade";
@@ -30,12 +35,17 @@ function showAffinity() {
 }
 
 function previewElement(name) {
+  loadElementFont(name);
   elementsDialog.dataset.affinity = name;
   elementsDialog.querySelector("h2").textContent = name || "Escolha seu elemento";
-  elementsDialog.querySelector("p").textContent = elementLore[name] || "Selecione um dos quatro símbolos para descobrir sua conexão com o Outro Lado.";
+  const motto = document.querySelector("#element-motto");
+  motto.textContent = elementLore[name]?.[0] || "";
+  motto.hidden = !name;
+  elementsDialog.querySelector("p").textContent = elementLore[name]?.[1] || "Selecione um dos quatro símbolos para descobrir sua conexão com o Outro Lado.";
 }
 
 function chooseAffinity() {
+  loadElementFont("Morte");
   selectedElement = currentAffinity();
   for (const button of elementStage.querySelectorAll(".sigil")) {
     button.setAttribute("aria-pressed", String(selectedElement === button.dataset.affinity));
@@ -44,6 +54,8 @@ function chooseAffinity() {
   bindElement.disabled = true;
   bindElement.textContent = "Confirmar afinidade";
   elementsDialog.showModal();
+  elementsDialog.querySelector("h2").focus({preventScroll:true});
+  elementsDialog.scrollTop = 0;
 }
 
 affinityButton.onclick = chooseAffinity;

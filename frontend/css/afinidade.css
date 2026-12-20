@@ -46,7 +46,7 @@ body[data-affinity]:not([data-affinity=""]) #affinity::before {
 .element-center [data-dismiss] { min-height: 44px; color: #ccc; }
 .sigil {
   position: relative; width: 100%; min-height: 100%; display: grid; align-content: center; justify-items: center;
-  gap: 8px; padding: 10px 0; color: #ccc; touch-action: manipulation;
+  gap: 8px; padding: 10px 0; min-width: 0; color: #ccc; touch-action: manipulation;
 }
 .sigil img { width: min(25vmin,210px); aspect-ratio: 1; opacity: .62; mix-blend-mode: screen; }
 .sigil span { font-size: clamp(.65rem,1.5vmin,.85rem); letter-spacing: .09em; overflow-wrap: anywhere; max-width: 100%; }
@@ -75,9 +75,9 @@ body[data-affinity]:not([data-affinity=""]) #affinity::before {
   src: url(../assets/fonts/JimNightshade-Regular.ttf) format("truetype");
   font-display: swap;
 }
-body[data-affinity="Conhecimento"] .record-title h1 { --name-font: "Jim Nightshade"; }
-body[data-affinity="Morte"] .record-title h1 { --name-font: "Spiral ST"; }
-body[data-affinity="Sangue"] .record-title h1 { --name-font: "Art Dystopia", "Metal Mania"; }
+[data-affinity="Conhecimento"] { --name-font: "Jim Nightshade"; }
+[data-affinity="Morte"] { --name-font: "Spiral ST"; }
+[data-affinity="Sangue"] { --name-font: "Art Dystopia", "Metal Mania"; }
 body:is([data-affinity="Sangue"],[data-affinity="Morte"],[data-affinity="Conhecimento"]) .record-title h1 {
   font-family: var(--name-font),var(--serif); font-weight: 400; letter-spacing: .01em; line-height: 1.2;
   font-size: clamp(1.9rem,3.1vw,2.75rem);
@@ -87,8 +87,9 @@ body:is([data-affinity="Sangue"],[data-affinity="Morte"],[data-affinity="Conheci
   src: url(../assets/fonts/RubikGlitch-Regular.ttf) format("truetype");
   font-display: swap;
 }
+[data-affinity="Energia"] { --name-font: "Rubik Glitch"; }
 body[data-affinity="Energia"] .record-title h1 {
-  font-family: "Rubik Glitch",var(--serif); font-weight: 400; letter-spacing: .015em;
+  font-family: var(--name-font),var(--serif); font-weight: 400; letter-spacing: .015em;
 }
 @font-face {
   font-family: "Art Dystopia";
@@ -99,4 +100,22 @@ body[data-affinity="Energia"] .record-title h1 {
   font-family: "Metal Mania";
   src: url(../assets/fonts/MetalMania-Regular.ttf) format("truetype");
   font-display: swap;
+}
+#elements #elements-title { outline: none; }
+#elements:not([data-affinity=""]) h2 {
+  font-family: var(--name-font),var(--serif);
+  font-size: clamp(1.85rem,min(6.5vmin,6vw),3.8rem);
+  font-weight: 400;
+}
+#element-motto { display: block; margin-block: 4px 10px; text-wrap: balance; font: 600 1.12rem/1.2 var(--serif); }
+#elements .sigil span {
+  font-family: var(--name-font),var(--serif); font-size: clamp(1.05rem,3vmin,1.7rem);
+  font-weight: 400; letter-spacing: .02em; text-transform: none; line-height: 1.25;
+}
+@media (max-height: 740px) and (max-width: 849px) {
+  .sigil img { width: min(20vw,14dvh); }
+  #element-description { font-size: .9rem; }
+  .element-center { padding: 4px; }
+  #elements h2 { margin-block: 6px; }
+  #bind-element { margin-block: 8px 0; }
 }
