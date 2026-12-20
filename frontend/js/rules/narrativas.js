@@ -179,6 +179,7 @@ const ritualIntros = {
   "Canalizar o Medo": "Você abre uma passagem para o Medo e tenta dirigir a força que a atravessa.",
   "Capturar o Coração": "Você sente um segundo pulso na palma da mão. Ele pertence ao coração da vítima.",
   "Chamas do Caos": "As chamas se dobram aos seus gestos e assumem formas que o fogo comum jamais sustentaria.",
+  "Barganha Insana": "Você entrega à Morte parte da sua percepção do tempo. A cada pacto, a pele fica mais cinzenta e o sangue escurece.",
   "Cicatrização": "A carne ferida atravessa em segundos o tempo que levaria para se recompor.",
   "Cinerária": "Uma névoa se adensa ao redor dos símbolos e aproxima a Realidade do Outro Lado.",
   "Coincidência Forçada": "O acaso se inclina a favor do alvo em uma sequência de pequenos acontecimentos impossíveis.",

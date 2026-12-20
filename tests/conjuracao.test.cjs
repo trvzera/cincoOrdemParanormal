@@ -6,7 +6,7 @@ const {runInNewContext} = require("node:vm");
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
   "entradas","equipamentos","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({castRequirements, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
+const r = runInNewContext(code + "\n({bargainRecovery, bargainLoss, castRequirements, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
@@ -51,4 +51,21 @@ test("dispensar componentes não dispensa círculo ou afinidade", () => {
 test("multiplica o dano da Deflagração e soma Ritual Potente uma vez", () => {
   assert.equal(r.ritualRoll("3d10×10",3,()=>0).total,33);
   assert.equal(r.ritualRoll("2d8+2",3,()=>0).total,7);
+});
+
+test("Barganha Insana restaura PV e PE e só cobra SAN permanente ao fim da cena", () => {
+  const spell = row("Barganha Insana");
+  assert.equal(r.castRequirements(agent,spell,0,"Morte",false,false).base,6);
+  const stats = {resources:{PV:24,PE:30,SAN:21},baseResources:{SAN:19}};
+  const saved = {...agent,current:{PV:3,PE:7,SAN:15},conditions:["Fraco"],resourceAdjustments:{PV:1,SAN:2}};
+  const first = {...saved,...r.bargainRecovery(saved,stats.resources,1)};
+  assert.deepEqual({...first.current},{PV:24,PE:30,SAN:15});
+  assert.equal(first.conditions.length,0);
+  assert.equal(first.pendingBargains,1);
+  const next = {...first,...r.bargainRecovery(first,stats.resources,24)};
+  const end = r.bargainLoss(next,stats,3);
+  assert.equal(end.pendingBargains,1);
+  assert.equal(end.current.SAN,12);
+  assert.equal(end.resources.SAN,18);
+  assert.deepEqual({...end.resourceAdjustments},{PV:1,SAN:-1});
 });

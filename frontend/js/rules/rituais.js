@@ -18,7 +18,7 @@ const ritualCatalog = [firstCircle, {
 }, {
   Conhecimento: ["Alterar Memória", "Contato Paranormal", "Mergulho Mental", "Vidência"],
   Energia: ["Convocação Instantânea", "Salto Fantasma", "Transfigurar Água", "Transfigurar Terra"],
-  Morte: ["Âncora Temporal", "Poeira da Podridão", "Tentáculos de Lodo", "Zerar Entropia"],
+  Morte: ["Âncora Temporal", "Barganha Insana", "Poeira da Podridão", "Tentáculos de Lodo", "Zerar Entropia"],
   Sangue: ["Ferver Sangue", "Forma Monstruosa", "Purgatório", "Vomitar Pestes"],
   Medo: ["Dissipar Ritual"],
 }, {

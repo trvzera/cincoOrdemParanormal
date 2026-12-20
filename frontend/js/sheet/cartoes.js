@@ -128,6 +128,7 @@ function showRitualSupplies() {
 function renderLearnedRituals() {
   document.querySelector("#ritual-dt").textContent = "DT " + ritualDifficulty(agent);
   renderOwned(true);
+  showPendingBargain();
   showItemRituals();
   showRitualSupplies();
 }

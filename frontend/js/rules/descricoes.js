@@ -221,6 +221,11 @@ const ritualDescriptions = {
       "Verdadeiro (+7 PE, 3º) · A labareda passa a 8d6.",
     ],
   },
+  "Barganha Insana": {
+    details: ["completa", "pessoal", "você", "instantânea"],
+    effect: "Recupere todos os PV e PE e encerre as condições negativas que afetam você. Ao fim da cena, perca 1d4 de SAN permanentemente.",
+    upgrades: [],
+  },
   "Cicatrização": {
     details: ["padrão", "toque", "1 ser", "instantânea"],
     effect: "Recupere 3d8+3 PV do alvo. Ele envelhece um ano.",

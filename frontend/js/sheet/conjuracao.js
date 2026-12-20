@@ -58,11 +58,15 @@ function openCasting(row) {
     if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
     else if (plan.formula) notes.push(ritualLabel(plan,tier) + " · " + plan.formula + " antes de resistências");
     if (target !== null) notes.push("Aplicar em " + agent.inventory[target].name + ". Encerre o efeito pelo inventário.");
-    if (!storage && target === null && !plan.formula) notes.push("Resolva o efeito na mesa.");
+    const bargain = !storage && plan.ruleName === "Barganha Insana";
+    if (bargain) {
+      notes[0] = payment.cost + " PE · depois recupere todos os PV e PE";
+      notes.push("A ficha vai remover as condições marcadas. Ao fim da cena, resolva a perda permanente de 1d4 SAN em Rituais.");
+    } else if (!storage && target === null && !plan.formula) notes.push("Resolva o efeito na mesa.");
     notes.push("Ajuste a sanidade manualmente.");
     castPreview.textContent = notes.join("\n");
     castConfirm.disabled = !fields.sanity.value;
-    return {...plan,payment,dt,target,tier,online:fields.sanity.value === "site"};
+    return {...plan,payment,dt,target,tier,bargain,online:fields.sanity.value === "site"};
   }
   castForm.oninput = castForm.onchange = preview;
   castForm.onsubmit = event => {
@@ -80,6 +84,9 @@ function openCasting(row) {
       changes.inventory = [...agent.inventory];
       changes.inventory[row.storeAt] = {...storage, storedRitual:data.name, storedRule:plan.ruleName, storedTier:plan.tier};
       plan.formula = null;
+    } else if (plan.bargain) {
+      plan.before = activeConditions(agent,calculated.resources);
+      Object.assign(changes,bargainRecovery(agent,calculated.resources,plan.payment.after));
     } else if (plan.target !== null) {
       const item = {...agent.inventory[plan.target]};
       if (plan.effect === "atroz") item.atroz = plan.tier + 1;
@@ -93,7 +100,11 @@ function openCasting(row) {
       return;
     }
     casting.close();
-    showResources();
+    if (plan.bargain) {
+      refreshStats();
+      renderLearnedRituals();
+      renderLearnedAbilities();
+    } else showResources();
     if (changes.inventory) showInventory();
     resolveCast(data,plan);
   };
@@ -114,6 +125,10 @@ function resolveCast(data,plan) {
   const notes = [];
   const subtitle = ["Normal","Discente","Verdadeiro"][tier] + " · −" + payment.cost + " PE · restam " + payment.after;
   const result = {title:data.name,subtitle,notes,result:"normal",sound:Boolean(online || formula)};
+  if (plan.bargain) {
+    result.subtitle = "PV e PE recuperados · condições removidas";
+    notes.push("Fim da cena · perda permanente de 1d4 SAN pendente em Rituais.");
+  }
   if (target !== null) notes.push("Aplicado em " + agent.inventory[target].name + ". Encerre pelo inventário.");
   if (formula) {
     const bonus = activePower(agent,"Ritual Potente") && ritualLabel(plan,tier) !== "PV temporários"
@@ -128,7 +143,7 @@ function resolveCast(data,plan) {
   if (online) {
     const skill = "Ocultismo";
     const attribute = "Intelecto";
-    const penalty = testPenalty(activeConditions(agent),attribute,skill) + protectionPenalty(agent,attribute);
+    const penalty = testPenalty(plan.before || activeConditions(agent),attribute,skill) + protectionPenalty(agent,attribute);
     const modifier = skillModifiers(agent,skill,calculated.overloaded);
     const roll = rollD20(equipmentAttributes(agent)[attribute] - penalty,modifier.total);
     const passed = roll.total >= dt || roll.kept === 20;
@@ -146,4 +161,27 @@ function resolveCast(data,plan) {
   }
   if (permanent) notes.push("Medo · ajuste −" + payment.cost + " SAN e −" + permanent + " SAN permanente.");
   presentRoll(result);
+}
+
+function showPendingBargain() {
+  if (!agent.pendingBargains) return;
+  const list = document.querySelector("#learned-rituals");
+  const button = textNode(list,"button","Barganha Insana · fim da cena · aplicar −1d4 SAN permanente" +
+    (agent.pendingBargains > 1 ? " (" + agent.pendingBargains + " pendentes)" : ""));
+  button.className = "secondary-button usage-option";
+  list.prepend(button);
+  button.onclick = () => {
+    const saved = readAgents().find(entry => entry.id === agent.id);
+    if (!saved || saved.pendingBargains !== agent.pendingBargains ||
+        saved.current?.SAN !== agent.current?.SAN || saved.resources?.SAN !== agent.resources?.SAN) {
+      return notifyError("A ficha mudou em outra aba. Recarregue antes de aplicar a perda.");
+    }
+    const roll = ritualRoll("1d4");
+    const changes = bargainLoss(agent,calculated,roll.total);
+    if (!saveChanges(changes)) return;
+    calculated.resources = changes.resources;
+    refreshStats();
+    renderLearnedRituals();
+    presentRoll({...roll,title:"Barganha Insana",label:"Perda permanente de SAN",detail:"1d4 · SAN máxima " + changes.resources.SAN,result:"normal"});
+  };
 }

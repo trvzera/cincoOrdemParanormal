@@ -73,3 +73,21 @@ function canEnchant(item, effect) {
   return (item.kind === "weapon" && item.type === melee) ||
     (effect === "curse" && item.group === "Munições");
 }
+
+function bargainRecovery(character, maxima, afterPayment) {
+  return {
+    current:{...character.current, PV:Math.max(character.current?.PV ?? 0,maxima.PV), PE:Math.max(afterPayment,maxima.PE)},
+    conditions:[], pendingBargains:(character.pendingBargains || 0) + 1,
+  };
+}
+
+function bargainLoss(character, stats, loss) {
+  const previous = stats.resources.SAN;
+  const SAN = resourceMaximum(previous,-loss);
+  return {
+    pendingBargains:character.pendingBargains - 1,
+    resources:{...stats.resources,SAN},
+    resourceAdjustments:{...character.resourceAdjustments,SAN:SAN - stats.baseResources.SAN},
+    current:{...character.current,SAN:Math.max(0,(character.current?.SAN ?? previous) - loss)},
+  };
+}

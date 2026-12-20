@@ -24,7 +24,7 @@ test("poderes repetidos mantêm sua classe e cada trilha tem quatro marcos", () 
 
 test("o catálogo mostra uma entrada de Varia e preserva versões já aprendidas", () => {
   assert.equal(new Set(ritualCatalog.map((entry) => entry.id)).size, ritualCatalog.length);
-  assert.deepEqual([1, 2, 3, 4].map((circle) => ritualCatalog.filter((entry) => entry.circle === circle).length), [26, 22, 17, 17]);
+  assert.deepEqual([1, 2, 3, 4].map((circle) => ritualCatalog.filter((entry) => entry.circle === circle).length), [26, 22, 18, 17]);
   assert.equal(ritualCatalog.filter((entry) => entry.element === "Medo" && entry.circle === 4).length, 5);
   assert.equal(ritualCatalog.filter((entry) => entry.variable && entry.circle === 1).length, 1);
   const curse = ritualCatalog.find((entry) => entry.variable);

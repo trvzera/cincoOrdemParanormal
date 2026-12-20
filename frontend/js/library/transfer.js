@@ -63,6 +63,9 @@ function importJSON(text) {
     for (const key of ["description","objective","history","notes","resistances","proficiencies"]) check(key, string);
     check("affinity", v => ["Sangue","Morte","Energia","Conhecimento"].includes(v));
     check("armor", v => ["none","light","heavy"].includes(v));
+    check("pendingBargains", natural);
+    for (const key of ["readingSkill","taughtAttribute","originUse"]) check(key,string);
+    for (const key of ["solo","visionUsed"]) check(key,v => typeof v === "boolean");
     check("resourceAdjustments", v => map(v, Number.isSafeInteger));
     check("bonuses", v => map(v, Number.isSafeInteger));
     check("ranks", v => map(v, rank => [0,5,10,15].includes(rank)));

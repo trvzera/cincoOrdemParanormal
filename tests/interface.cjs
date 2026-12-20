@@ -344,7 +344,8 @@ async function run(engine) {
     await filterInventory("paranormal");
     await page.fill("#inventory-search","");
     assert(await page.locator("#inventory-proficiency").isHidden());
-    assert.equal(await page.locator("#inventory-results .catalog-entry").count(),10);
+    assert.equal(await page.locator("#inventory-results .catalog-entry").count(),11);
+    assert.match(await page.innerText("#inventory-results"),/Faixas da Vidência/);
     await pickInventoryItem("Amarras");
     await page.selectOption('[name="paranormalElement"]',"Morte");
     await page.keyboard.press("Escape");
