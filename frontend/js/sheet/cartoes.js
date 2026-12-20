@@ -78,6 +78,11 @@ function renderOwned(ritual) {
     if (!ritual && row.entry.name === "Perito" && !row.entry.homebrew && agent.expertise?.length) {
       textNode(body, "p", "Especialidades escolhidas · " + agent.expertise.join(" e ") + ".");
     }
+    if (!ritual && !row.entry.homebrew && row.entry.name === "A Favorita" && favoriteReduction(agent)) {
+      const selector = textNode(body, "div", "");
+      selector.className = "favorite-choice";
+      renderFavorite(selector);
+    }
     appendEntryActions(body, row);
   }
   if (!list.children.length && !(ritual && agent.inventory.some(ritualFromAccessory))) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");

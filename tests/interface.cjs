@@ -789,6 +789,32 @@ async function run(engine) {
     assert.match(await page.innerText("#item-rituals"),/Cicatrização/);
     assert.equal(await page.locator("#rituals .use-ability").count(),0);
     await page.evaluate(() => {
+      const fighter = {id:"favorita", name:"Aniquilador", nex:40, className:"Combatente", origin:"Investigador",
+        attributes:{Força:3,Agilidade:1,Intelecto:2,Presença:2,Vigor:2}, prestige:200, initialSetupPending:false,
+        addedAbilities:["A Favorita","Técnica Secreta"].map(name => ({name,category:"Aniquilador",nex:10})),
+        inventory:["Fuzil de precisão","Fuzil de assalto","Lança"].map(model => ({...equipmentModels.get(model),model,equipped:true}))};
+      localStorage.setItem("cinco:agents",JSON.stringify([fighter]));
+    });
+    await go("pages/ficha.html?id=favorita");
+    await page.waitForSelector("#record-attributes .stat-value");
+    await seeSection(1);
+    await page.locator("#powers summary").filter({hasText:"A Favorita"}).click();
+    await page.selectOption(".favorite-choice select","0");
+    await seeSection(3);
+    assert.match(await page.innerText('#items [data-index="0"] summary'),/Cat. I ·/);
+    await seeSection(1);
+    await page.selectOption(".favorite-choice select","1");
+    await page.reload();
+    await page.waitForSelector("#record-attributes .stat-value");
+    await seeSection(3);
+    assert.match(await page.innerText('#items [data-index="0"] summary'),/Cat. III ·/);
+    assert.match(await page.innerText('#items [data-index="1"] summary'),/Cat. 0 ·/);
+    await seeSection(0);
+    assert.equal(await page.locator(".weapon-card").count(),3);
+    await page.getByRole("button",{name:"Arremesso · Lança",exact:true}).click();
+    assert.match(await page.innerText("#roll-toast"),/Pontaria · Agilidade/);
+    await click("#roll-toast .icon-button");
+    await page.evaluate(() => {
       const agent = {id:"usar", name:"Teste de uso", nex:5, className:"Combatente", origin:"Investigador",
         attributes:{Força:2,Agilidade:1,Intelecto:2,Presença:2,Vigor:2}, current:{PE:4}, initialSetupPending:false,
         abilities:["Ataque Especial","Faro para Pistas"], trainedSkills:["Investigação"],

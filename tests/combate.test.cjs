@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const source = ["regras-criacao","calculos","modificacoes", "pericias","treinamento","inventario","equipamentos","condicoes","combate"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
-  ({equipmentModels, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,
+  ({equipmentModels, chooseFavorite, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,
     loadCapacity, capacityOptions, switchGear, equippedLoad, effectiveCategory, protectionPenalty, proficient, rollD20})`);
 const model = name => ({ ...r.equipmentModels.get(name), model: name });
 const agent = { className:"Especialista", nex:5, inventory:[], attributes:{ Força:2, Intelecto:2, Agilidade:3 },
@@ -154,4 +154,18 @@ test("modos independentes ignoram trocas antigas de atributo e perícia", () => 
   }
   const hit = r.attackProfile(agent,{...gun,mode:"Coronhada",attribute:"Agilidade",skill:"Pontaria",damageAttribute:"Agilidade"});
   assert.deepEqual([hit.skill,hit.attribute,hit.ammo,r.damageFormula(hit,true)],["Luta","Força",null,"2d6+2"]);
+});
+
+test("A Favorita troca de arma sem duplicar a redução nem alterar a categoria base", () => {
+  const items = [model("Fuzil de precisão"),{...model("Pistola"), mods:{Alongada:true,Lancinante:true}}];
+  const powers = [{name:"A Favorita",learnedNex:10},{name:"Técnica Secreta",learnedNex:40},{name:"Máquina de Matar",learnedNex:99}];
+  const first = r.chooseFavorite(items,0);
+  const second = r.chooseFavorite(first,1);
+  for (const [nex,reduction] of [[5,0],[10,1],[40,2],[99,3]]) {
+    const a = {...agent,nex,addedAbilities:powers};
+    assert.equal(r.effectiveCategory(a,first[0]),3-reduction);
+    assert.equal(r.effectiveCategory(a,second[0]),3);
+    assert.equal(r.effectiveCategory(a,second[1]),4-reduction);
+    assert.equal(second[1].category,1);
+  }
 });

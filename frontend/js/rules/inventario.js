@@ -13,16 +13,23 @@ const gear = {
   shield: { name: "Escudo", category: 1, size: 2 },
 };
 
+function favoriteReduction(character) {
+  if (!activePower(character, "A Favorita")) return 0;
+  return activePower(character,"Máquina de Matar") ? 3 : activePower(character,"Técnica Secreta") ? 2 : 1;
+}
+
+function chooseFavorite(items, index) {
+  return items.map((item, i) => item.kind === "weapon" ? {...item, favorite:i === index} : item);
+}
+
 function itemBenefits(character, item) {
   const benefits = [];
   if (item.kind === "weapon") {
     if (!character.homebrew && character.origin === "Operário" && item.proficiency !== "pesadas") {
       benefits.push(["workTool", "Ferramenta de Trabalho", 0]);
     }
-    if (activePower(character, "A Favorita")) {
-      const levels = activePower(character, "Máquina de Matar") ? 3 : activePower(character, "Técnica Secreta") ? 2 : 1;
-      benefits.push(["favorite", "A Favorita", levels]);
-    }
+    const reduction = favoriteReduction(character);
+    if (reduction) benefits.push(["favorite", "A Favorita", reduction]);
   } else {
     if (!character.homebrew && character.origin === "Engenheiro") benefits.push(["tool", "Ferramenta Favorita", 1]);
     if (activePower(character, "Mochila de Utilidades")) benefits.push(["utility", "Mochila de Utilidades", 1]);
