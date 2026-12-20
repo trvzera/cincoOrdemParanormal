@@ -341,8 +341,7 @@ function editItem(index, modelChoice, returnFocus, thickAmmo = false) {
   itemForm.querySelector(".primary-button").textContent = item ? "Salvar item" : "Adicionar item";
   itemDialog.showModal();
   itemDialog.scrollTop = 0;
-  if (item && itemTabs.querySelector('[value="item-upgrades"]')) itemTabs.querySelector('[value="item-upgrades"]').click();
-  positionPill(itemTabs);
+  itemPanels.scrollTop = 0;
   if (!item && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
 }
 
@@ -402,7 +401,6 @@ itemForm.onsubmit = event => {
     return;
   }
   if (!item.name || !Number.isSafeInteger(item.size) || item.size < 0) {
-    itemTabs.querySelector("button")?.click();
     itemError.textContent = "Informe o nome e uma quantidade válida de espaços.";
     itemError.hidden = false;
     return;

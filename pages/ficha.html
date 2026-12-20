@@ -261,18 +261,9 @@
         <header class="modal-heading"><h2 id="item-heading">Adicionar item</h2>
           <button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
         </header>
-        <nav id="item-tabs" class="segments catalog-nav"></nav>
         <div id="item-panels">
         <div id="item-base">
         <input type="hidden" name="kind" value="item">
-        <div class="item-photo-tools">
-          <input type="file" id="item-photo-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
-          <button type="button" id="item-photo-button">
-            <i data-icon="camera"></i><img alt="" hidden><span>Adicionar foto</span>
-          </button>
-          <button type="button" id="remove-item-photo" class="icon-button" aria-label="Remover foto do item" title="Remover foto"><i data-icon="trash-2"></i></button>
-        </div>
-        <p id="item-photo-error" role="alert" hidden></p>
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
         <div class="item-fields">
           <label class="field">Categoria<select name="category">
@@ -283,10 +274,17 @@
         </div>
         <div id="item-choices"></div>
         <div id="item-options"></div>
+        <div id="item-upgrades" hidden></div>
+        <div class="item-photo-tools">
+          <input type="file" id="item-photo-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+          <button type="button" id="item-photo-button">
+            <i data-icon="camera"></i><img alt="" hidden><span>Adicionar foto</span>
+          </button>
+          <button type="button" id="remove-item-photo" class="icon-button" aria-label="Remover foto do item" title="Remover foto"><i data-icon="trash-2"></i></button>
+        </div>
+        <p id="item-photo-error" role="alert" hidden></p>
         <label class="field">Anotações<textarea name="notes" rows="2" maxlength="1000" placeholder="Efeitos ou usos especiais"></textarea></label>
         </div>
-        <div id="item-upgrades" hidden></div>
-        <div id="item-curses" hidden></div>
         </div>
         <div class="item-totals">
           <p id="item-preview"></p>
@@ -298,9 +296,10 @@
     </dialog>
     <dialog id="upgrade-catalog" aria-labelledby="upgrade-title">
       <header class="modal-heading">
-        <h2 id="upgrade-title"></h2>
+        <h2 id="upgrade-title">Melhorias</h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar catálogo" autofocus><i data-icon="x"></i></button>
       </header>
+      <nav id="upgrade-tabs" class="segments catalog-nav"></nav>
       <label class="search-field"><i data-icon="search"></i><input id="upgrade-search" type="search" placeholder="Buscar por nome ou efeito" aria-label="Buscar por nome ou efeito"></label>
       <p id="upgrade-status" role="status"></p>
       <div id="upgrade-results" tabindex="0" role="region" aria-label="Opções compatíveis"></div>

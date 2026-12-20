@@ -33,8 +33,8 @@ upgrade("gun", "Silenciador", "Reduz em 2d20 a penalidade de Furtividade para se
 upgrade("gun", "Visão de Calor", "O disparo ignora a camuflagem do alvo.");
 upgrade("bullet", "Dum Dum", "+1 no multiplicador de crítico da arma que disparar esta bala.");
 upgrade("bullet", "Explosiva", "+2d6 de dano adicional, inclusive no crítico.");
-upgrade("heavy", "Antibombas", "+5 nos testes de resistência contra efeitos de área.");
-upgrade("heavy", "Blindada", "Eleva a resistência física de 2 para 5. Ocupa mais 1 espaço.");
+upgrade("heavy", "Antibombas", "O revestimento e a viseira protegem contra calor e estilhaços. Receba +5 nos testes de resistência contra efeitos de área. Apenas para proteção pesada.");
+upgrade("heavy", "Blindada", "Placas de aço e cerâmica elevam a resistência a dano balístico, corte, impacto e perfuração de 2 para 5. Ocupa mais 1 espaço. Apenas para proteção pesada.");
 upgrade("light", "Discreta", concealment + " Incompatível com Reforçada.");
 upgrade("armor", "Reforçada", "+2 na Defesa e +1 espaço. Incompatível com Discreta.");
 upgrade("accessory", "Aprimorado", "O bônus da perícia principal passa a +5.");

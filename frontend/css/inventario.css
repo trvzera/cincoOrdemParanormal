@@ -50,7 +50,7 @@
 }
 
 /* Editor, equipamento e ficha de combate */
-#item-dialog { width: min(510px, 100% - 24px); }
+#item-dialog { width: min(720px, 100% - 24px); }
 #item-editor { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; gap: 14px; background: transparent; }
 #item-editor .modal-heading { margin-bottom: 0; }
 #item-preview, #item-budget, .combat-empty, .weapon-card p { color: var(--secondary); font-size: .875rem; line-height: 1.5; }
@@ -175,17 +175,15 @@
   #items .equip-item { margin: 0; }
 }
 
-#item-dialog:has(.filter-strip:not([hidden])) { width: min(680px, 100% - 24px); }
 #item-heading { min-width: 0; font-size: 1.35rem; overflow-wrap: anywhere; }
 #item-editor .modal-heading button { flex: none; }
 #item-base, #item-choices { display: grid; gap: 12px; }
 #item-base > .field, #item-choices:empty { margin: 0; }
 #item-choices:empty { display: none; }
 #item-panels { min-width: 0; }
-#item-tabs button { min-height: 38px; }
 #item-panels label:not(.field) { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 44px; font-size: .94rem; }
 #item-panels input[type=checkbox], .combat-fields input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #89c1ff; }
-#upgrade-catalog { width: min(620px, 100% - 24px); height: min(660px, 100dvh - 28px); container-type: inline-size; }
+#upgrade-catalog { width: min(720px, 100% - 24px); height: min(660px, 100dvh - 28px); container-type: inline-size; }
 #upgrade-catalog[open] { display: flex; flex-direction: column; gap: 12px; }
 #upgrade-catalog .modal-heading { margin: 0; }
 #upgrade-catalog h2 { font-size: 1.35rem; }
@@ -193,10 +191,17 @@
 #upgrade-catalog .search-field { grid-area: auto; }
 #upgrade-search { min-width: 0; }
 #upgrade-results { flex: 1 0 8rem; overflow: auto; scrollbar-width: thin; padding: 2px 6px 2px 2px; }
-#upgrade-results summary:focus-visible { outline-offset: -2px; border-radius: 8px; }
+#upgrade-catalog .filter-strip { flex: none; }
+#item-upgrades { display: grid; gap: 10px; border-block: 1px solid var(--line); padding-block: 12px; }
+#item-upgrades .add-upgrade, .upgrade-option button { width: 44px; height: 44px; padding: 0; }
+.upgrade-option { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 14px; padding: 14px; background: var(--surface); border-radius: 12px; border-left: 3px solid var(--accent, var(--input-line)); overflow-wrap: anywhere; }
+.upgrade-option + .upgrade-option { margin-top: 10px; }
+.upgrade-option p { color: var(--secondary); font-size: .9375rem; line-height: 1.45; }
+.upgrade-option p strong { color: var(--primary); }
+.upgrade-option button { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+.upgrade-option button svg { width: 18px; }
 #upgrade-results h3 { font-size: .92rem; margin: 16px 0 8px; }
 #upgrade-results h3:first-child { margin-top: 0; }
-#upgrade-results .catalog-entry > button { min-height: 44px; white-space: normal; }
 #upgrade-status, .mod-hint, .mod-empty { font-size: .875rem; line-height: 1.45; color: var(--secondary); }
 .upgrade-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .upgrade-heading h3 { font-size: 1.0625rem; margin: 0; }
@@ -230,15 +235,11 @@
 #item-editor .save-error { margin: 0; font-size: .875rem; }
 .weapon-card .supply-line select { max-width: 100%; min-height: 44px; border-radius: 8px; background: var(--canvas); padding-inline: 8px; }
 @media (min-height: 540px) {
-  #item-editor { max-height: calc(100dvh - 96px); grid-template-rows: auto auto minmax(135px, 1fr) auto auto auto; }
+  #item-editor { max-height: calc(100dvh - 96px); grid-template-rows: auto minmax(135px, 1fr) auto auto auto; }
   #item-panels { overflow: auto; padding: 4px; scrollbar-width: thin; }
-  #item-editor > .filter-strip { grid-row: 2; }
-  #item-panels { grid-row: 3; }
 }
 @media (max-width: 520px) {
-  #item-dialog:has(.filter-strip:not([hidden])) { width: 100%; }
   #item-editor { gap: 10px; }
-  #item-tabs button { padding-inline: 7px; }
   #item-editor .modal-actions { gap: 8px; flex-wrap: wrap; }
   #item-editor .modal-actions button { padding-inline: 12px; }
 }

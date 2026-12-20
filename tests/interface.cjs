@@ -444,8 +444,9 @@ async function run(engine) {
     await knife.getByRole("button",{name:"Editar Faca"}).click();
     const mod = name => page.locator('#item-editor .applied-upgrades [data-name="' + name + '"]');
     const openMods = () => page.locator("#item-panels .add-upgrade:visible").press("Enter");
-    const addMod = async name => {
+    const addMod = async (name, cursed = false) => {
       await openMods();
+      if (cursed) await click('#upgrade-tabs [value="curses"]');
       await page.locator("#upgrade-results").getByRole("button",{name:"Adicionar " + name, exact:true}).click();
       assert(await mod(name).isVisible());
     };
@@ -457,7 +458,7 @@ async function run(engine) {
     assert.equal(await page.locator("#item-upgrades input[type=checkbox]").count(),0);
     await openMods();
     await page.fill("#upgrade-search","cruel");
-    await page.locator("#upgrade-results summary").press("Enter");
+    assert(await page.locator("#upgrade-results .upgrade-option p").isVisible());
     assert.match(await page.innerText("#upgrade-results"),/\+2 no dano/);
     assert.equal(await mod("Cruel").count(),0);
     await inspect("catalogo-modificacoes",3);
@@ -469,8 +470,8 @@ async function run(engine) {
     await page.keyboard.press("Escape");
     assert.match(await page.locator("#item-budget").innerText(),/Categoria I /);
     await inspect("modificacoes",3);
-    await click('#item-tabs [value="item-curses"]');
     await openMods();
+    await click('#upgrade-tabs [value="curses"]');
     await page.fill("#upgrade-search","sangue");
     await inspect("catalogo-maldicoes",3);
     await page.getByRole("button",{name:"Adicionar Lancinante",exact:true}).click();
@@ -626,10 +627,10 @@ async function run(engine) {
     await click("#add-item");
     await pickInventoryItem("Proteção pesada");
     await page.check("#item-editor [name=equipped]");
-    await click('#item-tabs [value="item-upgrades"]');
+    await addMod("Antibombas");
     await addMod("Blindada");
     assert.match(await page.locator("#item-preview").innerText(),/RD 5/);
-    assert.match(await page.locator("#item-budget").innerText(),/Categoria III .*6 esp/);
+    assert.match(await page.locator("#item-budget").innerText(),/Categoria IV .*6 esp/);
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.match(await page.locator("#equipment-summary").textContent(),/Balístico 5/);
@@ -646,10 +647,8 @@ async function run(engine) {
     await pickInventoryItem("Vestimenta");
     await page.selectOption("#item-editor [name=accessorySkill]","Fortitude");
     await page.check("#item-editor [name=equipped]");
-    await click('#item-tabs [value="item-upgrades"]');
     await addMod("Aprimorado");
-    await click('#item-tabs [value="item-curses"]');
-    await addMod("Proteção Elemental");
+    await addMod("Proteção Elemental",true);
     await page.selectOption('[data-name="Proteção Elemental"] select',"Energia");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
@@ -726,25 +725,19 @@ async function run(engine) {
       await click("#add-item");
       await pickInventoryItem(name);
     };
-    const upgradeTab = () => click('#item-tabs [value="item-upgrades"]');
-    const curseTab = () => click('#item-tabs [value="item-curses"]');
     await addModel("Pistola");
     await page.check('#item-editor [name=equipped]');
-    await upgradeTab();
     await addMod("Calibre Grosso");
-    await curseTab();
-    await addMod("Energética");
+    await addMod("Energética",true);
     await saveItem();
     await seeSection(0);
     await click(".supply-line button");
     assert(await page.isChecked('[name=thickAmmo]'));
-    await upgradeTab();
     await addMod("Explosiva");
     await saveItem();
     assert.match(await page.innerText(".attack-preview"),/4d12\+2d6/);
     await addModel("Balas curtas");
     await page.check('[name=thickAmmo]');
-    await upgradeTab();
     await addMod("Dum Dum");
     await saveItem();
     await seeSection(0);
@@ -762,8 +755,7 @@ async function run(engine) {
     await click('[aria-label="Guardar Pistola"]');
     await addModel("Faca");
     await page.check('#item-editor [name=equipped]');
-    await curseTab();
-    await addMod("Ritualística");
+    await addMod("Ritualística",true);
     await saveItem();
     await seeSection(0);
     await click(".weapon-card summary");
@@ -790,8 +782,7 @@ async function run(engine) {
     await addModel("Utensílio");
     await page.selectOption('[name=accessorySkill]','Percepção');
     await page.check('#item-editor [name=equipped]');
-    await curseTab();
-    await addMod("Conjuração");
+    await addMod("Conjuração",true);
     await page.selectOption('[data-name="Conjuração"] select',"Cicatrização");
     await saveItem();
     await seeSection(2);
