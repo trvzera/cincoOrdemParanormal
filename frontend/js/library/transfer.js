@@ -67,7 +67,7 @@ function importJSON(text) {
     check("ranks", v => map(v, rank => [0,5,10,15].includes(rank)));
     check("training", v => record(v) && array(v.chosen, string) && array(v.optional, string));
     check("rounds", v => map(v, marks => array(marks, natural)));
-    check("extraCategorySlots", v => array(v, natural));
+    check("extraCategorySlots", v => array(v, Number.isSafeInteger));
     check("createdAt", v => string(v) && Number.isFinite(Date.parse(v)));
     check("inventory", v => array(v, equipment));
     check("addedAbilities", v => array(v, entry));

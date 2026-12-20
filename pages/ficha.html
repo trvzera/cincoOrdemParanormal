@@ -203,10 +203,9 @@
                   </div>
                   <div class="section-title">
                     <h3>Itens por categoria</h3>
-                    <button type="button" id="edit-item-limits" class="secondary-button" aria-haspopup="dialog">Ajustar limites</button>
                   </div>
                   <div id="item-limits" role="group" aria-label="Itens no inventário por limite" aria-live="polite"></div>
-                  <p id="quota-note"></p>
+                  <p id="quota-note" role="status"></p>
                   <div class="load-heading"><h3>Carga</h3><strong id="load"></strong></div>
                   <progress id="load-bar" aria-label="Carga em espaços"></progress>
                   <p id="load-note" role="status"></p>
@@ -305,23 +304,6 @@
       <label class="search-field"><i data-icon="search"></i><input id="upgrade-search" type="search" placeholder="Buscar por nome ou efeito" aria-label="Buscar por nome ou efeito"></label>
       <p id="upgrade-status" role="status"></p>
       <div id="upgrade-results" tabindex="0" role="region" aria-label="Opções compatíveis"></div>
-    </dialog>
-    <dialog id="item-limits-dialog" aria-labelledby="item-limits-title">
-      <form id="item-limits-editor">
-        <header class="modal-heading">
-          <h2 id="item-limits-title">Ajustar limites de itens</h2>
-          <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
-        </header>
-        <p class="hint">As vagas extras se somam à patente e ao benefício de Profissão.</p>
-        <div class="item-fields" id="extra-category-fields">
-          <label class="field">Extras da categoria I<input name="extra" type="number" min="0" step="1" required></label>
-          <label class="field">Extras da categoria II<input name="extra" type="number" min="0" step="1" required></label>
-          <label class="field">Extras da categoria III<input name="extra" type="number" min="0" step="1" required></label>
-          <label class="field">Extras da categoria IV<input name="extra" type="number" min="0" step="1" required></label>
-        </div>
-        <p id="item-limits-preview" class="hint" role="status"></p>
-        <div class="modal-actions"><button type="submit" class="primary-button">Salvar limites</button></div>
-      </form>
     </dialog>
     <div id="damage-announcement" class="sr-only" role="status"></div>
     <dialog id="damage-dialog" aria-labelledby="damage-title">

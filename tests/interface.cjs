@@ -578,11 +578,11 @@ async function run(engine) {
     await page.keyboard.press("Escape");
 
     await seeSection(3);
-    await click("#edit-item-limits");
-    await page.locator("#extra-category-fields input").nth(1).fill("1");
-    assert.match(await page.locator("#item-limits-preview").innerText(), /II · 1/);
+    const limitII = page.getByLabel("Limite da categoria II",{exact:true});
+    await limitII.fill("1");
+    await limitII.press("Enter");
+    assert.equal(await limitII.inputValue(),"1");
     await inspect("limites-de-itens",3);
-    await click("#item-limits-editor .primary-button");
     await click("#add-item");
     await pickInventoryItem("Fuzil de assalto");
     await click("#item-editor .primary-button");

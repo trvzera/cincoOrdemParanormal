@@ -11,9 +11,14 @@
 .prestige strong { font-size: .9375rem; font-weight: 550; padding-block: 6px; line-height: 1.35; }
 #prestige { color: var(--primary); font-weight: 600; background: var(--canvas); width: min(100%, 86px); min-height: 34px; font-size: 1rem; padding: 4px 8px; border-radius: 8px; }
 #inventory-metrics h3 { font-size: .875rem; font-weight: 550; }
-#item-limits { grid-template-columns: repeat(4, 1fr); margin: 10px 0 0; }
+#item-limits { grid-template-columns: repeat(4, minmax(0,1fr)); margin: 10px 0 0; }
 #item-limits div { text-align: center; padding: 8px 0; background: var(--control); border-radius: 10px; }
-#item-limits strong { font-size: .9375rem; display: block; margin-top: 3px; }
+#item-limits strong { font-size: .9375rem; display: block; margin-top: 3px; overflow-wrap: anywhere; }
+#item-limits input { width: min(44px, 55%); min-height: 40px; border-radius: 7px; color: inherit; background: var(--canvas); font: inherit; font-size: 1rem; text-align: center; }
+#inventory-metrics { container-type: inline-size; }
+@container (max-width: 340px) {
+  #item-limits { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
 #inventory-metrics .exceeded { color: #ffbd75; }
 #quota-note:empty { display: none; }
 .load-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 18px 0 4px; }
@@ -110,10 +115,7 @@
 #ritual-supply-list { padding-inline: 16px; }
 #ritual-supply-list .supply-note { padding: 8px 0 12px; }
 
-#inventory-metrics .section-title:has(#edit-item-limits) { flex-wrap: wrap; gap: 6px 10px; }
-#edit-item-limits { font-size: .8125rem; padding-inline: 10px; }
 #item-limits small { color: var(--secondary); font-size: .75rem; }
-#item-limits-preview { margin-block: 12px; }
 #combat > .receive-damage { margin-bottom: 12px; }
 #resources + .receive-damage { margin-bottom: 12px; width: 100%; }
 .attack-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-block: 10px; }
