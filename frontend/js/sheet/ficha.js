@@ -259,3 +259,33 @@ document.querySelectorAll("[data-dismiss]").forEach((button) => {
   });
 });
 displayAgent();
+
+agentHistory.error = notifyError;
+agentHistory.listener = async agents => {
+  if (calculating || savingPortrait || !calculated) return;
+  const previous = agents.find(item => item.id === agent.id);
+  if (!previous?.attributes) return;
+  previous.inventory = restoreInventory(previous);
+  calculating = true;
+  try {
+    const stats = await calculateSheet(previous, loadOf(previous.inventory, previous), "sheet");
+    return message => {
+      agent = previous;
+      calculated = stats;
+      dismissRoll();
+      abilityResult.hidden = true;
+      sheetError.hidden = true;
+      showPortrait();
+      refreshStats();
+      updateTraining();
+      renderLearnedRituals();
+      showProgressNotice();
+      const finish = document.querySelector("#finish-setup");
+      finish.hidden = agent.initialSetupPending === false || !finish.onclick;
+      for (const field of document.querySelectorAll("#profile-editor textarea")) field.value = agent[field.name] || "";
+      statusLine.textContent = message;
+    };
+  } finally {
+    calculating = false;
+  }
+};

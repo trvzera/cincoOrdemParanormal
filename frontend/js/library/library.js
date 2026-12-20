@@ -460,3 +460,9 @@ confirmImport.onclick = () => {
     confirmImport.disabled = false;
   }
 };
+
+agentHistory.error = showToast;
+agentHistory.listener = () => message => {
+  refreshLibrary();
+  showToast(message);
+};

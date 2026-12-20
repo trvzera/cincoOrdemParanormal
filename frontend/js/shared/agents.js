@@ -13,7 +13,11 @@ function readAgents() {
 }
 
 function writeAgents(agents) {
-  localStorage.setItem(agentsKey, JSON.stringify(agents));
+  const before = localStorage.getItem(agentsKey);
+  const after = JSON.stringify(agents);
+  if (before === after) return;
+  localStorage.setItem(agentsKey, after);
+  if (agentHistory.listener) agentHistory.record(before, after);
 }
 
 function newAgentId() {
@@ -40,3 +44,50 @@ function appendPortrait(container, agent) {
   container.append(image);
   return true;
 }
+
+// Histórico só desta página. Cada gravação agrupa todos os efeitos de uma ação.
+const agentHistory = {
+  past: [], future: [], listener: null, busy: false,
+  record(before, after) {
+    this.future.length = 0;
+    if (before !== this.current) this.past.length = 0;
+    this.current = after;
+    this.past.push(before);
+    let size = after.length;
+    for (let i = this.past.length - 1; i >= 0; i--) {
+      size += this.past[i]?.length || 0;
+      if (this.past.length - i > 30 || size > 8_000_000) {
+        this.past.splice(0, i + 1);
+        break;
+      }
+    }
+  },
+  async restore(redo) {
+    const from = redo ? this.future : this.past;
+    const to = redo ? this.past : this.future;
+    const target = from.at(-1);
+    if (this.busy || !this.listener || target === undefined) return;
+    this.busy = true;
+    try {
+      if (localStorage.getItem(agentsKey) !== this.current) throw Error("A biblioteca mudou em outra aba. Recarregue a página.");
+      const render = await this.listener(JSON.parse(target || "[]"));
+      if (!render || from.at(-1) !== target || localStorage.getItem(agentsKey) !== this.current) return;
+      if (target === null) localStorage.removeItem(agentsKey);
+      else localStorage.setItem(agentsKey, target);
+      to.push(this.current);
+      this.current = from.pop();
+      render(redo ? "Ação refeita." : "Ação desfeita.");
+    } catch (error) {
+      this.error(error.message || "Não foi possível restaurar os dados.");
+    } finally {
+      this.busy = false;
+    }
+  },
+};
+if (typeof document !== "undefined") document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey) ||
+      event.key.toLowerCase() !== "z" || !agentHistory.listener || document.querySelector("dialog[open]") ||
+      event.target.isContentEditable || event.target.closest("textarea,input:not([type=checkbox],[type=button],[type=radio])")) return;
+  event.preventDefault();
+  if (!event.repeat) agentHistory.restore(event.shiftKey);
+});
