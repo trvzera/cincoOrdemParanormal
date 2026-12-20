@@ -57,7 +57,7 @@ A biblioteca começa vazia. Fichas antigas personalizadas e fotos enviadas conti
 | Etapa | Escolhas |
 | --- | --- |
 | Classe | Abra os cards para comparar Combatente, Especialista e Ocultista. Consulte a visão geral, as características e a tabela de progressão do NEX 5% ao 99%. |
-| Origem | Busque entre 26 origens do livro ou abra **Homebrews** para criar e reutilizar origens da mesa. |
+| Origem | Busque entre 33 origens do livro e dos marca-páginas ou abra **Homebrews** para criar e reutilizar origens da mesa. |
 | Atributos | Toque no círculo ou use as setas do teclado para distribuir quatro pontos entre cinco atributos. Todos começam em 1 e podem chegar a 3. Zerar um único atributo libera mais um ponto. |
 | Perfil | Só o nome é obrigatório. Descrição, história e objetivo são opcionais. |
 
@@ -109,16 +109,17 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálogo com busca e abas de armas de disparo (armas de fogo e de projéteis), armas brancas, munições, proteções, equipamentos e itens paranormais. O filtro de proficiência encontra itens que o agente sabe usar, itens que aplicam penalidade ou armas de um grupo específico. Abra o item para ver os detalhes ou use **Adicionar** para conferir carga e categoria no editor antes de salvar. **Item personalizado** cadastra um equipamento fora do catálogo.
 
+- Em **Itens paranormais → Faixas da Vidência**, equipe a faixa para ver a Esquiva em alcance médio no resumo das proteções. Abra Fortitude, Reflexos ou Vontade para usar o bônus de resistência. O cartão do item permite procurar pistas por 2 PE e encerrar o uso na cena.
 - Em **Itens paranormais**, escolha entre os componentes ritualísticos e os equipamentos de investigação e contenção. Amarras e Scanner têm seleção de elemento no editor.
 - No editor, toque na câmera para adicionar uma foto. Use **Trocar foto** ou a lixeira para alterá-la ou removê-la. Confirme ao salvar o item. A miniatura mantém a proporção e usa até 384 pixels no lado maior. A foto acompanha a ficha no JSON.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau. Edite o total à direita da barra de cada categoria. A diferença acompanha a patente e a Profissão. Apague o valor para restaurar o limite padrão.
-- Abra o cartão de um item para consultar os efeitos, editar ou remover. Nas armas, **Equipar** e **Guardar** ficam dentro do cartão. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
+- Abra o cartão de um item para consultar os efeitos, editar ou remover. Armas, proteções e acessórios têm **Equipar** ou **Guardar** junto de **Editar** e **Remover**. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
 - Em **Habilidades → A Favorita**, selecione a arma do Aniquilador ou transfira o benefício no editor da arma. A redução de I passa para II com **Técnica Secreta** e III com **Máquina de Matar**. Os demais benefícios disponíveis no editor são **Ferramenta de Trabalho**, **Ferramenta Favorita**, **Mochila de Utilidades** ou **Ferramentas Paranormais**. Desmarque a escolha anterior para transferir o benefício a outro item.
 - **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
 - A capacidade é de 5 espaços por ponto de Força, ou 2 espaços com Força zero. **Inventário Otimizado** soma o Intelecto à Força para esse cálculo. **Mochila militar** concede 2 espaços adicionais. A sobrecarga reduz em 5 a Defesa e as perícias de carga, e em 3 m o deslocamento. Com as regras ativas, o máximo é o dobro da capacidade.
 
-O editor mostra os atributos da arma, o alcance, os danos, o crítico, a categoria e os espaços finais. Com as restrições desabilitadas, ajuste o dano base (por exemplo, `1d10+2`), o dano secundário de armas com duas empunhaduras, a margem, o multiplicador, o tipo de dano e o alcance à distância. O bônus fixo da fórmula entra uma vez no crítico.
+O editor permite ajustar a proficiência, o tipo de arma, a empunhadura, os danos, o crítico, o alcance, a munição, a categoria e os espaços em cada cópia da arma. Em armas corpo a corpo, um alcance maior indica arremesso. Informe o dano com duas mãos para habilitar a empunhadura alternativa. O bônus fixo de uma fórmula como `1d10+2` entra uma vez no crítico. A prévia inclui as melhorias. Se uma delas for incompatível com o novo tipo, remova-a antes de salvar.
 
 ### Modificações e maldições
 
@@ -137,7 +138,7 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 ### Combate
 
 - Em **Detalhes → Combate**, use **Equipar armas** para abrir o inventário. Selecione **Equipar** ou marque **Equipar agora** no editor. Armas equipadas são atalhos de combate e continuam pesando na mochila. A mesa controla quais estão nas mãos. Para bastão e espada, a empunhadura altera o dado de dano.
-- Cada modo da arma tem botões próprios de ataque, **Dano** e **Crítico**. Tiro, rajada, disparo e arremesso usam Pontaria com Agilidade. Coronhada usa Luta com Força e dispensa munição. A ficha identifica a perícia e o atributo atuais. Nos ataques corpo a corpo ajustáveis, use **Trocar perícia/atributo**. Luta usa Força por padrão. Com armas ágeis, como a faca, o modo automático escolhe Agilidade quando ela é maior que Força. Em **Ajustar ataque e dano**, marque a exceção se uma regra específica do ataque permitir a troca. A Força continua disponível como escolha manual. Os ajustes ficam salvos por arma.
+- Cada modo da arma tem botões próprios de ataque, **Dano** e **Crítico**. Tiro, rajada, disparo e arremesso usam Pontaria com Agilidade. Abra **Coronhada** para acessar o ataque com Luta e Força, o dano e o crítico sem gastar munição. A ficha identifica a perícia e o atributo atuais. Nos ataques corpo a corpo ajustáveis, use **Trocar perícia/atributo**. Luta usa Força por padrão. Com armas ágeis, como a faca, o modo automático escolhe Agilidade quando ela é maior que Força. Em **Ajustar ataque e dano**, marque a exceção se uma regra específica do ataque permitir a troca. A Força continua disponível como escolha manual. Os ajustes ficam salvos por arma.
 - O ataque inclui o grau, o bônus extra da perícia, os ajustes da arma e as penalidades aplicáveis. Sem proficiência na arma, o ataque perde dois dados. Com zero dados, role dois e mantenha o menor. Cada ponto negativo acrescenta mais um dado a essa rolagem.
 - A margem de ameaça é comparada ao dado escolhido. A mesa confere o acerto contra a Defesa do alvo. **Crítico** multiplica os dados básicos, somando os dados adicionais e bônus fixos uma única vez. Por exemplo, um revólver com +3 causa 2d6+3 ou 6d6+3 no crítico.
 - Em **Ajustar ataque e dano**, informe bônus circunstanciais. Ataques que exigem munição verificam se há um pacote adequado no inventário. Adicione o pacote pelo atalho da arma ou pelo inventário. A rolagem preserva o pacote. Em **Rituais**, abra **Componentes ritualísticos** para conferir e adicionar os conjuntos por elemento. Medo e elementos com afinidade dispensam componentes. A mesa controla recargas, efeitos de cena e a resistência do alvo.
@@ -146,6 +147,8 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 
 ### Habilidades, rituais e perfil
 
+- As origens dos marca-páginas são Cientista Forense, Dublê, Escritor, Gaudério Abutre, Ginasta, Professor e Revoltado. Abra a habilidade de origem para ativar bônus situacionais e encerrar os efeitos da cena ou da rodada. Registre o bônus de Aula de Campo na ficha do aliado. Mobilidade Acrobática entra automaticamente na Defesa e no deslocamento.
+- **Barganha Insana** recupera PV e PE e limpa as condições marcadas. No fim da cena, use o botão em **Rituais** para aplicar a perda permanente de 1d4 SAN por conjuração. A pendência fica salva mesmo após fechar a ficha.
 - Os cards ficam em ordem alfabética dentro de cada grupo. As habilidades são separadas por classe, origem, poder, trilha ou homebrew. Os rituais são agrupados por elemento. A etiqueta **Conhecimento 2**, por exemplo, indica um ritual de Conhecimento do 2º círculo.
 - Cada card separa a ambientação da regra. Abra o card e use **Editar** para personalizar nome, custo em PE, ambientação, efeito e dados de uso. Rituais também têm campos para círculo e versões Discente e Verdadeiro. As alterações ficam na ficha atual e preservam o catálogo. **Excluir** pede confirmação antes de remover o card.
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.

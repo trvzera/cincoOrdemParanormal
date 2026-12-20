@@ -232,6 +232,7 @@
 .applied-upgrades .field { margin: 0 16px 14px; font-size: .875rem; }
 .applied-upgrades select { width: 100%; min-width: 0; }
 .usage-option { width: 100%; margin-top: 8px; white-space: normal; }
+.entry-body > .usage-option { display: block; margin: 0 16px 14px; width: calc(100% - 32px); }
 .usage-option[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
 .usage-option[aria-pressed=true]::before { content: "✓"; }
 @media (max-width: 576px) {
@@ -248,6 +249,7 @@
 @media (min-height: 540px) {
   #item-editor { max-height: calc(100dvh - 96px); grid-template-rows: auto minmax(135px, 1fr) auto auto auto; }
   #item-panels { overflow: auto; padding: 4px; scrollbar-width: thin; }
+  #item-editor .item-totals { max-height: 24dvh; overflow: auto; scrollbar-width: thin; }
 }
 @media (max-width: 520px) {
   #item-editor { gap: 10px; }

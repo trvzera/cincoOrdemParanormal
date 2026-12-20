@@ -288,7 +288,7 @@ function renderSkills() {
     }
     const { rank, extra } = skillModifiers(agent, name);
     select.value = state.active[name] || 0;
-    select.title = ranks[rank / 5] + " · " + name;
+    select.title = ranks[select.value / 5] + " · " + name;
     row.dataset.rank = rank;
     const input = document.createElement("input");
     input.type = "number";

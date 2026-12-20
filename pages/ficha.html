@@ -286,6 +286,7 @@
           <div class="field">Categoria final<strong id="final-category"></strong></div>
           <div class="field">Espaços finais<strong id="final-size"></strong></div>
         </div>
+        <p id="item-rule" class="hint" hidden></p>
         <div id="item-choices"></div>
         <div id="item-options"></div>
         <div id="item-upgrades" hidden></div>
@@ -300,7 +301,7 @@
         <label class="field">Anotações<textarea name="notes" rows="2" maxlength="1000" placeholder="Efeitos ou usos especiais"></textarea></label>
         </div>
         </div>
-        <div class="item-totals">
+        <div class="item-totals" tabindex="0" role="region" aria-label="Prévia e limites do item">
           <p id="item-preview"></p>
           <p id="item-budget" role="status"></p>
         </div>

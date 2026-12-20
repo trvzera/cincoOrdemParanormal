@@ -440,7 +440,7 @@ function previewItem() {
   itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
   const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
     ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
-  itemPreview.textContent = [itemSummary(item,false), item.kind !== "weapon" && item.group, item.note, training].filter(Boolean).join(" · ");
+  itemPreview.textContent = [itemSummary(item,false), item.kind !== "weapon" && item.group, training].filter(Boolean).join(" · ");
   itemError.hidden = true;
 }
 
@@ -454,6 +454,9 @@ function loadItemFields(item) {
   itemFields.category.disabled = Boolean(model && model.kind !== "weapon" && !freeMode());
   itemOptions.replaceChildren();
   const base = {...model, ...item, model:value, kind:item?.kind || model?.kind || value};
+  const note = document.querySelector("#item-rule");
+  note.textContent = base.note || "";
+  note.hidden = !base.note;
   loadWeaponFields(base);
   buildUpgradeFields(base);
   function option(key, title) {

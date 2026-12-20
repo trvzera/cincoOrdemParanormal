@@ -31,6 +31,10 @@ function entryError(dialog, message) {
 
 function applyEntry(dialog, row, values) {
   const changes = ownedChanges(agent, row, values);
+  if (!values && row.group === "Origem" && !row.entry.homebrew) {
+    if (agent.originUse === row.entry.name) Object.assign(changes,clearedOriginUse);
+    if (row.entry.name === "Antes Só..." && agent.solo) changes.solo = false;
+  }
   if (values && row.ritual && !freeMode()) {
     const updated = changes.rituals[row.index];
     const others = changes.rituals.filter((_, i) => i !== row.index);
@@ -47,7 +51,16 @@ function applyEntry(dialog, row, values) {
   }
   dialog.close();
   if (row.ritual) renderLearnedRituals();
-  else if (changes.trainingPowers) updateTraining();
+  else if ("originUse" in changes || "solo" in changes) {
+    abilityResult.hidden = true;
+    if ("solo" in changes) {
+      const stats = localSheetStats({...agent,...capacityOptions(agent),load:loadOf(agent.inventory,agent),unrestricted:true});
+      calculated.defense = stats.defense;
+      calculated.effortLimit = stats.effortLimit;
+      renderAttributes();
+    }
+    refreshOriginUse();
+  } else if (changes.trainingPowers) updateTraining();
   else renderLearnedAbilities();
   const card = document.querySelector(`.owned-entry[data-field="${row.field}"][data-index="${row.index}"]`);
   if (values && card) {

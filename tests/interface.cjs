@@ -504,6 +504,13 @@ async function run(engine) {
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     await knife.locator("summary").click();
     assert.match(await knife.innerText(),/1d6/);
+    assert(await knife.locator(".entry-actions").evaluate(actions => {
+      const bounds = actions.getBoundingClientRect();
+      return [...actions.children].every(button => {
+        const box = button.getBoundingClientRect();
+        return box.top >= bounds.top + 8 && box.bottom <= bounds.bottom - 8 && box.height >= 44;
+      });
+    }));
     await click('[aria-label="Guardar Faca"]');
     await seeSection(0);
     assert.equal(await page.locator(".weapon-card").count(),0);

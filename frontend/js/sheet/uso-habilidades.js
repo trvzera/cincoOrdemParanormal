@@ -267,7 +267,7 @@ function refreshOriginUse() {
   renderLearnedAbilities();
   renderSkills();
   showDefense();
-  showCombat();
+  showInventory();
 }
 
 function originControls(body, name) {
