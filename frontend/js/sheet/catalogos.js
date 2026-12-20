@@ -181,6 +181,11 @@ function isKnown(entry) {
   if (isAbility()) {
     if (!entry.homebrew && repeatablePowers.includes(entry.name)) return false;
     if (!entry.homebrew && agent.abilities?.includes(entry.name)) return true;
+    if (!entry.homebrew && entry.name === "Resistir a <Elemento>") {
+      const character = catalogChoice?.character || agent;
+      const copies = knownPowers(character).filter(p => p.name === entry.name && p.element === entry.element).length;
+      return copies >= (affinityOf(character) === entry.element ? 2 : 1);
+    }
     return agent.addedAbilities?.some((owned) => owned.id === entry.id ||
       (!entry.homebrew && !owned.homebrew && owned.name === entry.name));
   }

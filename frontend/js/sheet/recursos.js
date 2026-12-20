@@ -123,11 +123,14 @@ function showDefense() {
   const equipped = agent.inventory.filter((item) => gear[item.kind] && item.equipped).map((item) => item.name);
   const effects = equipmentEffects(agent);
   const resistances = [...damageResistances(agent, calculated.resources)].map(([type, value]) => type + " " + value);
+  const affinity = currentAffinity();
+  if (affinity) resistances.push("Testes contra " + affinity + " +2d20");
   if (effects.fortification) resistances.push("Fortificação " + effects.fortification + "%");
   if (equippedWith(agent, "Escudo Mental")) resistances.push("Mental 10");
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
     ["Resistências", resistances.join(" · ") || "Nenhuma"],
+    ...(affinity ? [["Vulnerabilidade", "Testes contra " + oppressorOf[affinity] + " −2d20"]] : []),
     ["Proficiências", [...new Set(proficiencies)].join(" ")],
   ]) {
     textNode(summary, "h3", name);

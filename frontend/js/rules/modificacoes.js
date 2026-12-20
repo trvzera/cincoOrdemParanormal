@@ -1,3 +1,16 @@
+// Livro básico, pp. 101–107 e 114. O elemento do efeito determina os dados do teste.
+const oppressorOf = {Conhecimento:"Sangue", Energia:"Conhecimento", Morte:"Energia", Sangue:"Morte"};
+
+function affinityOf(character) {
+  return character.nex >= 50 && Object.hasOwn(oppressorOf,character.affinity) ? character.affinity : "";
+}
+
+function affinityDice(character, element) {
+  const own = affinityOf(character);
+  if (!own) return 0;
+  return element === own ? 2 : element === oppressorOf[own] ? -2 : 0;
+}
+
 // Livro básico, pp. 53, 60–66 e 144–147. O item salvo conserva os valores de fábrica.
 // Cada chave aparece no máximo uma vez. O valor é true ou a escolha da melhoria.
 const upgrades = [];
@@ -105,7 +118,7 @@ function upgradeIssue(item) {
   if (m["Aprimorado adicional"] && !m["Função Adicional"]) return "Escolha Função Adicional antes de aprimorá-la.";
   if (m["Função Adicional"] && m["Função Adicional"] === item.accessorySkill) return "Escolha uma perícia diferente para a Função Adicional.";
   const elements = new Set(selectedUpgrades(item).map(entry => entry.element));
-  for (const [a,b] of [["Sangue","Conhecimento"],["Conhecimento","Energia"],["Energia","Morte"],["Morte","Sangue"]]) {
+  for (const [b,a] of Object.entries(oppressorOf)) {
     if (elements.has(a) && elements.has(b)) return a + " e " + b + " são elementos opressores e não podem ficar no mesmo item.";
   }
   return "";

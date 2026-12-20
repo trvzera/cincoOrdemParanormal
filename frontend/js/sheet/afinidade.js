@@ -12,7 +12,7 @@ const bindElement = document.querySelector("#bind-element");
 let selectedElement;
 
 function currentAffinity() {
-  return agent.nex >= 50 && Object.hasOwn(elementLore, agent.affinity) ? agent.affinity : "";
+  return affinityOf(agent);
 }
 
 function loadElementFont(name) {
@@ -94,6 +94,7 @@ bindElement.onclick = () => {
   if (!selectedElement || agent.nex < 50 || !saveChanges({ affinity: selectedElement }, "Afinidade salva.")) return;
   elementsDialog.close();
   showAffinity();
+  showDefense();
   showRitualSupplies();
   if (guideDialog.open) openProgress();
 };

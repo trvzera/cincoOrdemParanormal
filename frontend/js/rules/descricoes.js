@@ -103,7 +103,7 @@ const abilityDescriptions = {
   "Gladiador Paranormal": "Cada acerto corpo a corpo em um inimigo concede 2 PE temporários até o fim da cena, respeitando o limite de PE como teto por cena.",
   "Conjuração Marcial": "Uma vez por rodada, ao conjurar com ação padrão, gaste 2 PE para atacar corpo a corpo como ação livre.",
   "Aprender Ritual": "Aprenda um ritual de 1º círculo e, se quiser, troque um já conhecido. O limite sobe para 2º círculo em NEX 45% e 3º em 75%. Pode repetir até seu Intelecto. Conta como poder do elemento aprendido.",
-  "Resistir a <Elemento>": "Receba resistência 10 ao elemento escolhido. Com afinidade, essa resistência sobe para 20.",
+  "Resistir a <Elemento>": "Receba resistência 10 ao elemento escolhido. Com afinidade, escolha o poder de novo para elevar essa resistência a 20.",
   "Expansão de Conhecimento": "Aprenda um poder de outra classe, respeitando seus requisitos. Com afinidade, aprenda mais um.",
   "Percepção Paranormal": "Ao buscar pistas, role novamente um dado abaixo de 10 e aceite o novo resultado. Com afinidade, pode repetir até dois dados.",
   "Precognição": "Ganhe +2 na Defesa e nos testes de resistência. Com afinidade, fique imune à condição desprevenido.",

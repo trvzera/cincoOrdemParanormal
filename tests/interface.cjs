@@ -866,12 +866,25 @@ async function run(engine) {
       await page.keyboard.press("Escape");
       await click("#skip-progress");
       await click("#affinity");
+      assert.equal(await page.evaluate(() => document.activeElement.id),"elements-title");
       await click('.sigil[data-affinity="Sangue"]');
       await inspect("afinidade");
       await click("#bind-element");
       await go("pages/ficha.html?id=afinidade");
       await page.waitForSelector('body[data-affinity="Sangue"]');
       await inspect("agente-sangue");
+      assert.match(await page.textContent("#equipment-summary"),/Sangue \+2d20/);
+      assert.match(await page.textContent("#equipment-summary"),/Morte −2d20/);
+      await page.setViewportSize({width:390,height:844});
+      await click("#mobile-columns button:nth-child(2)");
+      for (const [element,dice] of [["Sangue",4],["Morte",2]]) {
+        await page.locator(".skill-name").filter({hasText:"Vontade"}).click();
+        await page.selectOption("#test-element",element);
+        await click("#roll-skill");
+        assert.equal(await page.locator("#roll-toast .dice > *").count(),dice);
+        assert.match(await page.innerText("#roll-toast"),new RegExp("Efeito de " + element));
+        await click("#roll-toast .icon-button");
+      }
       await seeSection(2);
       const savedAgent = () => page.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0]);
       const cast = async name => {

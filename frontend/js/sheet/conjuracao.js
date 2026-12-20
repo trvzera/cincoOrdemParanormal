@@ -54,6 +54,7 @@ function openCasting(row) {
     const target = plan.effect && recipient.value !== "" ? Number(recipient.value) : null;
     const dt = 15 + payment.cost;
     const notes = [payment.cost + " PE · Restam " + payment.after + " PE", "Ocultismo · DT " + dt];
+    if (!row.accessory && currentAffinity() === data.element) notes.push("Afinidade com " + data.element + " · sem componentes.");
     if (plan.permanent) notes.push("Medo · perca " + payment.cost + " SAN e " + plan.permanent + " SAN permanente na mesa, independentemente do teste.");
     if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
     else if (plan.formula) notes.push(ritualLabel(plan,tier) + " · " + plan.formula + " antes de resistências");

@@ -50,13 +50,18 @@ function damageResistances(character, resources) {
   }
   // pp. 312–313. Itens usam o maior bônus aplicável. Poder e condição são fontes distintas.
   const general = resistances.get("Qualquer dano") || 0;
-  const powers = new Set();
+  const powers = new Map();
   for (const power of character.addedAbilities || []) {
     if (!power.homebrew && power.name === "Resistir a <Elemento>" &&
         (!power.learnedNex || power.learnedNex <= character.nex) &&
-        paranormalDamageTypes.includes(power.element)) powers.add(power.element);
+        paranormalDamageTypes.includes(power.element)) {
+      powers.set(power.element,(powers.get(power.element) || 0) + 1);
+    }
   }
-  for (const type of powers) add(type, Math.max(general, resistances.get(type) || 0) + 10);
+  for (const [type,count] of powers) {
+    const improved = count >= 2 && affinityOf(character) === type;
+    add(type, Math.max(general, resistances.get(type) || 0) + (improved ? 20 : 10));
+  }
   if (activeConditions(character, resources).has("Petrificado")) {
     for (const [type, value] of resistances) add(type, value + 10);
     add("Qualquer dano", general + 10);

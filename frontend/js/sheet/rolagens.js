@@ -57,7 +57,7 @@ function signed(value) {
   return value >= 0 ? "+" + value : "−" + Math.abs(value);
 }
 
-function rollTest(attribute, skill, attack, context = "", ability = null) {
+function rollTest(attribute, skill, attack, context = "", ability = null, against = "") {
   if (!agent.attributes) return notifyError("Informe os atributos antes de rolar.");
   const active = activeConditions(agent);
   if (skill === "Reflexos" && active.has("Indefeso")) {
@@ -70,7 +70,8 @@ function rollTest(attribute, skill, attack, context = "", ability = null) {
   const penalty = testPenalty(active, attribute, skill);
   const armor = protectionPenalty(agent, attribute);
   const profile = attack?.profile;
-  const score = profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor;
+  const elemental = affinityDice(agent,against);
+  const score = (profile?.score ?? equipmentAttributes(agent)[attribute] - penalty - armor) + elemental;
   const modifier = skill ? skillModifiers(agent, skill, calculated?.overloaded) : null;
   const situational = context ? Math.max(0,5 - modifier.equipment) : 0;
   const baseBonus = profile?.bonus ?? ((modifier?.total || 0) + situational);
@@ -78,6 +79,7 @@ function rollTest(attribute, skill, attack, context = "", ability = null) {
   const result = kept === 1 ? "failure" : kept >= (profile?.threat ?? 20) ? "critical" : "normal";
   const selected = score <= 0 ? "Menor dado" : dice.length === 1 ? "Dado" : "Maior dado";
   const notes = [];
+  if (elemental) notes.push("Efeito de " + against + " · " + signed(elemental) + "d20 por afinidade");
   if (ability) notes.push(ability.note);
   if (context) notes.push(context + " · equipamento +" + (modifier.equipment + situational));
   if (context !== "Ocultar item discreto" && skill && trainedOnly.has(skill) && !modifier.rank && !ability?.trained) notes.push("Esta perícia exige treinamento.");
@@ -203,17 +205,32 @@ function showSkill(name) {
     const kit = agent.inventory.find(item => item.mods?.Instrumental === name || (item.model === "Kit de perícia" && item.accessorySkill === name));
     textNode(info, "p", kit ? "Kit disponível · " + kit.name : "Alguns usos exigem um kit. Sem ele, aplique −5 em Extra.");
   }
+  const affinity = currentAffinity();
+  const against = document.createElement("select");
+  if (affinity) {
+    const field = textNode(info,"label","Efeito contra o qual você está testando");
+    field.className = "field";
+    against.id = "test-element";
+    against.add(new Option("Teste comum ou outro elemento",""));
+    for (const element of [affinity,oppressorOf[affinity]]) {
+      const change = affinityDice(agent,element);
+      const amount = score - testPenalty(activeConditions(agent), attribute, name) - protectionPenalty(agent,attribute) + change;
+      const dice = amount > 0 ? amount + "d20, maior" : (2 - amount) + "d20, menor";
+      against.add(new Option(element + " (" + signed(change) + "d20) · " + dice,element));
+    }
+    field.append(against);
+  }
   for (const context of resistanceContexts(agent,name)) {
     const special = textNode(info,"button", context + " · rolar com +5 de item");
     special.className = "secondary-button";
     special.onclick = () => {
       skillDialog.close();
-      rollTest(attribute, name, null, context);
+      rollTest(attribute, name, null, context, null, against.value);
     };
   }
   const button = document.querySelector("#roll-skill");
   button.disabled = score === undefined;
-  button.onclick = () => { skillDialog.close(); rollSkill(name); };
+  button.onclick = () => { skillDialog.close(); rollTest(attribute,name,null,"",null,against.value); };
   skillDialog.showModal();
 }
 

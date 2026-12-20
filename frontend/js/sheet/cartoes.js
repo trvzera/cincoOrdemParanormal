@@ -94,7 +94,8 @@ function showRitualSupplies() {
   const summary = panel.querySelector("summary");
   const list = document.querySelector("#ritual-supply-list");
   const elements = new Set(ownedEntries(agent, true).map(({ data }) => data.element));
-  const required = [...componentModels].filter(([element]) => elements.has(element) && element !== currentAffinity());
+  const affinity = currentAffinity();
+  const required = [...componentModels].filter(([element]) => elements.has(element) && element !== affinity);
   panel.hidden = required.length === 0;
   list.replaceChildren();
   let missing = 0;
