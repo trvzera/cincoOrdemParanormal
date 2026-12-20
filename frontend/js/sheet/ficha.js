@@ -80,6 +80,7 @@ function updateTraining() {
 let calculating = false;
 
 function refreshStats() {
+  showAffinity();
   document.querySelector("#record-attributes").hidden = false;
   renderAttributes();
   showResources();

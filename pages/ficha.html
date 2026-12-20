@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
     <link rel="stylesheet" href="../frontend/css/ficha.css">
+    <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css">
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
@@ -55,6 +56,7 @@
       <script src="../frontend/js/sheet/modificacoes.js"></script>
       <script src="../frontend/js/sheet/preferencias.js"></script>
       <script src="../frontend/js/sheet/progressao.js"></script>
+      <script src="../frontend/js/sheet/afinidade.js"></script>
       <script src="../frontend/js/sheet/ficha.js"></script>
     </template>
   </head>
@@ -102,6 +104,7 @@
             </div>
             <button id="resume-progress" class="secondary-button" hidden>Revisar avanços de NEX</button>
             <div id="nex-message"></div>
+            <button hidden id="affinity" type="button" aria-haspopup="dialog"></button>
             <section id="resources" aria-label="Recursos atuais"></section>
             <button type="button" class="secondary-button receive-damage" aria-haspopup="dialog" aria-controls="damage-dialog">Receber dano</button>
             <div class="metrics defense">
@@ -506,6 +509,17 @@
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-dismiss autofocus>Cancelar</button>
         <button type="button" class="primary-button" id="confirm-entry-delete">Excluir</button>
+      </div>
+    </dialog>
+    <dialog id="elements" aria-labelledby="elements-title">
+      <div class="element-stage">
+        <div class="element-center">
+          <small>NEX 50% · Afinidade</small>
+          <h2 id="elements-title">Escolha seu elemento</h2>
+          <p id="element-description" aria-live="polite"></p>
+          <button class="primary-button" id="bind-element" disabled>Confirmar afinidade</button>
+          <button data-dismiss autofocus>Voltar à ficha</button>
+        </div>
       </div>
     </dialog>
     <dialog id="sheet-settings" aria-labelledby="settings-title">

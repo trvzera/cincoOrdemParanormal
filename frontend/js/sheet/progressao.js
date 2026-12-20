@@ -52,6 +52,13 @@ function openProgress() {
   const pv = type.lifeGain + agent.attributes.Vigor + Number(!agent.homebrew && agent.origin === "Desgarrado");
   const pe = type.effortGain + agent.attributes.Presença + Number(!agent.homebrew && agent.origin === "Universitário" && level % 2 === 1);
   textNode(guideBody, "p", "Já calculado · +" + pv + " PV · +" + pe + " PE · " + (lost ? "0 SAN (Transcender)" : "+" + gain + " SAN")).className = "hint";
+  if (nex === 50) {
+    const choice = textNode(guideBody, "button", "Afinidade elemental");
+    choice.className = "level-action";
+    choice.setAttribute("aria-haspopup", "dialog");
+    textNode(choice, "span", currentAffinity() || "Escolher elemento ›");
+    choice.onclick = chooseAffinity;
+  }
   const actions = levelActions(agent, nex);
   for (const action of actions) {
     const option = textNode(guideBody, "button", action.label);
