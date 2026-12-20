@@ -30,6 +30,9 @@ function abilitySkills(name) {
   const ranks = trainingState(agent).active;
   switch (name) {
     case "Perito": return (agent.expertise || []).filter(skill => ranks[skill] && skillData[skill]);
+    case "Investigação Científica": return ["Ciências"];
+    case "Destemido": return skills;
+    case "Bagagem de Leitura":
     case "Eclético": return skills.filter(skill => !ranks[skill]);
     case "Engenhosidade": return skills;
     case "110%": return skills.filter(skill => ["AGI","FOR"].includes(skillData[skill][0]) && !["Luta","Pontaria"].includes(skill));
@@ -65,13 +68,16 @@ function openAbilityUse(row) {
     amount.step = twoPerUnit ? "2" : "1";
     amount.value = twoPerUnit ? "2" : entry.homebrew ? "0" : "";
   }
+  const reading = name === "Bagagem de Leitura";
+  const limited = reading || ["Investigação Científica","Aula de Campo","Fraternidade Gaudéria"].includes(name);
+  const taught = name === "Aula de Campo" && useField("Atributo do aliado","taught",attributeNames.map(a => [a,a]));
   const attacks = new Map();
   let weapon, split, test;
   const available = abilitySkills(name);
   if (available) {
     const choices = available.map(skill => [skill, skill]);
     if (name === "Saber é Poder") choices.unshift(["INT","Intelecto"]);
-    test = useField("Teste", "test", choices);
+    test = useField(reading ? "Perícia até o fim da cena" : "Teste", "test", choices);
   }
   if (name === "Ataque Especial") {
     const weapons = [];
@@ -120,6 +126,11 @@ function openAbilityUse(row) {
     }
     if (options && !variant) problem = "Não há uma opção disponível com os atributos atuais.";
     if (test?.value) effect = "O bônus vale apenas para este teste.";
+    if (reading) effect = "Treinado em " + test.value + " até o fim da cena.";
+    if (taught) effect = "O aliado recebe +1 em " + taught.value + " até o fim da cena. Aplique na ficha dele.";
+    if (name === "Investigação Científica") effect = "Procure a pista com Ciências como ação livre.";
+    if (name === "Destemido") effect = "+5 se a falha causar diretamente dano ou uma condição negativa.";
+    if (limited && agent.originUse === name) problem = "Uso já registrado. Encerre o efeito na habilidade antes de usar novamente.";
     if (test?.required && !test.value) {
       problem = "Nenhuma perícia disponível.";
       if (name === "Perito") problem = agent.expertise?.length
@@ -136,7 +147,7 @@ function openAbilityUse(row) {
     textNode(usePreview,"p",problem || "Após o uso, " + payment.after + " PE. " + effect);
     usePreview.classList.toggle("invalid", Boolean(problem));
     useConfirm.disabled = Boolean(problem);
-    useConfirm.textContent = profile || test?.value ? "Usar e rolar" : "Confirmar uso";
+    useConfirm.textContent = profile || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
     return {payment,variant,item,profile,attack,damage,skill:test?.value,balance};
   }
 
@@ -148,7 +159,10 @@ function openAbilityUse(row) {
     const action = preview();
     if (useConfirm.disabled) return;
     useConfirm.disabled = true;
-    if (action.payment.cost && !changeAbilityEffort(action.balance,action.payment.after)) {
+    if (limited) {
+      action.originChanges = {originUse:name, readingSkill:reading ? action.skill : "", taughtAttribute:taught ? taught.value : ""};
+    }
+    if ((action.payment.cost || limited) && !changeAbilityEffort(action.balance,action.payment.after,action.originChanges)) {
       error.textContent = "Não foi possível descontar os PE. Confira o saldo e recarregue a ficha.";
       error.hidden = false;
       return;
@@ -162,11 +176,12 @@ function openAbilityUse(row) {
 }
 
 // Uma aba desatualizada não pode substituir o saldo gravado por outra.
-function changeAbilityEffort(expected, next) {
+function changeAbilityEffort(expected, next, changes) {
   try {
     const saved = readAgents().find(item => item.id === agent.id);
     if (!saved || (saved.current?.PE ?? saved.resources?.PE ?? calculated.resources.PE) !== expected) return false;
-    if (!saveChanges({current:{...saved.current, PE:next}})) return false;
+    if (!saveChanges({...changes,current:{...saved.current, PE:next}})) return false;
+    if (changes) refreshOriginUse();
     showResources();
     return true;
   } catch {
@@ -194,6 +209,13 @@ function resolveAbilityUse(row, action, note) {
         damageRoll(item,boosted,critical);
       };
     }
+  } else if (action.originChanges?.readingSkill) {
+    details.push(skill + " · treinado até o fim da cena");
+  } else if (action.originChanges?.taughtAttribute) {
+    details.push("Aliado · +1 em " + action.originChanges.taughtAttribute + " até o fim da cena");
+  } else if (row.entry.name === "Investigação Científica" && skill) {
+    details.push("Ciências · ação livre");
+    rollSkill(skill);
   } else if (skill) {
     const name = row.entry.name;
     const attributeOnly = skill === "INT";
@@ -213,7 +235,7 @@ function resolveAbilityUse(row, action, note) {
     const undo = textNode(buttons,"button","Desfazer gasto");
     undo.className = "undo-effort";
     undo.onclick = () => {
-      if (availableEffort() !== payment.after || !changeAbilityEffort(payment.after,balance)) {
+      if (availableEffort() !== payment.after || !changeAbilityEffort(payment.after,balance,action.originChanges && clearedOriginUse)) {
         status.textContent = "Não foi possível desfazer. Confira o saldo de PE.";
         return;
       }
@@ -223,4 +245,38 @@ function resolveAbilityUse(row, action, note) {
     };
   }
   abilityResult.scrollIntoView({block:"nearest"});
+}
+
+const clearedOriginUse = {originUse:"", readingSkill:"", taughtAttribute:""};
+
+function refreshOriginUse() {
+  renderLearnedAbilities();
+  renderSkills();
+  showDefense();
+  showCombat();
+}
+
+function originControls(body, name) {
+  if (name === "Antes Só...") {
+    const button = textNode(body,"button","Sem aliados em alcance curto");
+    button.className = "secondary-button usage-option";
+    button.setAttribute("aria-pressed",String(!!agent.solo));
+    button.onclick = async () => {
+      if (await changeStats({solo:!agent.solo},body)) button.setAttribute("aria-pressed",String(agent.solo));
+    };
+  }
+  if (agent.originUse !== name) return;
+  const round = name === "Fraternidade Gaudéria";
+  const effect = agent.readingSkill ? "Treinado em " + agent.readingSkill :
+    agent.taughtAttribute ? "Aliado · +1 em " + agent.taughtAttribute :
+    round ? "No próximo turno, marque o ataque contra o agressor em Combate." : "Usada nesta cena de investigação.";
+  textNode(body,"p",effect);
+  const end = textNode(body,"button",round ? "Encerrar efeito da rodada" : "Encerrar efeito da cena");
+  end.className = "secondary-button usage-option";
+  end.onclick = () => {
+    if (saveChanges(clearedOriginUse)) {
+      abilityResult.hidden = true;
+      refreshOriginUse();
+    }
+  };
 }

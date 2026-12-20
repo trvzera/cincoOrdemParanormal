@@ -41,14 +41,17 @@ function baseSkill(name) {
 
 function skillModifiers(character, name, overloaded) {
   const trained = character.trainedSkills?.some((item) => baseSkill(item) === name);
-  const rank = character.className && character.nex
+  const permanent = character.className && character.nex
     ? trainingState(character).active[name] || 0
     : character.ranks?.[name] ?? (trained ? 5 : 0);
+  const reading = !character.homebrew && character.origin === "Escritor" && character.readingSkill === name;
+  const rank = reading ? Math.max(5, permanent) : permanent;
+  const solo = Number(!character.homebrew && character.origin === "Revoltado" && character.solo === true);
   const extra = character.bonuses?.[name] ?? 0;
   const equipment = equipmentSkill(character, name);
   const stealth = name === "Furtividade" && equippedWith(character, "Sombria");
   const penalty = loadSkills.has(name) && !stealth ? (overloaded ? 5 : 0) + (character.armor === "heavy" ? 5 : 0) : 0;
-  return { rank, extra, equipment, penalty, total: rank + extra + equipment - penalty };
+  return { rank, extra, equipment, penalty, total: rank + extra + equipment - penalty + solo };
 }
 
 function rollD20(score, bonus = 0, random = Math.random) {

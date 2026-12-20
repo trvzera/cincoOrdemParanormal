@@ -83,6 +83,7 @@ function renderOwned(ritual) {
       selector.className = "favorite-choice";
       renderFavorite(selector);
     }
+    if (!ritual && row.group === "Origem" && !row.entry.homebrew) originControls(body,row.entry.name);
     appendEntryActions(body, row);
   }
   if (!list.children.length && !(ritual && agent.inventory.some(ritualFromAccessory))) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");

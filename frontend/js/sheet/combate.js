@@ -82,6 +82,13 @@ function weaponCard(item, index) {
     input.onchange = () => { choices[key] = input.checked; refresh(); };
     field.append(input, label + " · 2 PE ao atacar");
   }
+  if (!agent.homebrew && agent.originUse === "Fraternidade Gaudéria") {
+    const field = textNode(triggers,"label","");
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.onchange = () => { choices.retaliate = check.checked; refresh(); };
+    field.append(check,"Próximo turno contra o agressor · +2 no ataque");
+  }
   triggers.hidden = !triggers.children.length;
   function effortCost() {
     return ["energy","anti","erosion","drain"].filter(key => choices[key]).length * 2;

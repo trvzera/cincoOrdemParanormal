@@ -136,3 +136,21 @@ test("traje hazmat fornece resistência química e diferencia testes de área e 
   assert.equal(r.resistanceContexts(a,"Fortitude").length,2);
   assert.equal(r.resistanceContexts(a,"Luta").length,0);
 });
+
+test("origens dos marca-páginas distinguem bônus fixos, condicionais e treino temporário", () => {
+  const stats = (origin,solo) => r.localSheetStats({...agent,origin,solo,load:0,mode:"sheet"});
+  const base = stats("Acadêmico");
+  assert.equal(stats("Ginasta").speed,base.speed+3);
+  assert.equal(stats("Ginasta").defense,base.defense+2);
+  assert.equal(stats("Revoltado",false).defense,base.defense);
+  assert.equal(stats("Revoltado",true).effortLimit,base.effortLimit+1);
+  const writer = {...agent,origin:"Escritor",readingSkill:"Ciências"};
+  assert.equal(r.skillModifiers(writer,"Ciências").rank,5);
+  assert.equal(r.skillModifiers({...writer,readingSkill:""},"Ciências").rank,0);
+  assert.equal(r.skillModifiers({...writer,homebrew:{}},"Ciências").rank,0);
+  const rebel = {...agent,origin:"Revoltado",solo:true};
+  assert.equal(r.skillModifiers(rebel,"Ciências").total,1);
+  const rider = {...agent,origin:"Gaudério Abutre",originUse:"Fraternidade Gaudéria"};
+  const knife = model("Faca");
+  assert.equal(r.attackProfile(rider,knife,false,{retaliate:true}).bonus,r.attackProfile(rider,knife).bonus+2);
+});

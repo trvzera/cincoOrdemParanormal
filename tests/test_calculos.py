@@ -98,7 +98,7 @@ const samples = [];
 for (const type of agentClasses) for (const entry of origins) for (const load of [0, 6]) {
   for (let level = 1; level <= 20; level++) {
     const input = { className: type.name, origin: entry.name, nex: Math.min(99, level * 5), load, mode: "sheet",
-      armor: load ? "light" : "heavy", shield: level % 2 === 0,
+      armor: load ? "light" : "heavy", solo: level % 2 === 0, shield: level % 2 === 0,
       optimized: level % 5 === 0, backpack: level % 4 === 0, reducedGear: level % 3 === 0,
       attributes: { Agilidade: 1, Força: 1, Intelecto: 3, Presença: 2, Vigor: 2 } };
     samples.push([input, localSheetStats(input)]);

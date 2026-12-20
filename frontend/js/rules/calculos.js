@@ -64,6 +64,7 @@ function localSheetStats(data) {
   const overloaded = total > capacity;
   const level = nex === 99 ? 20 : nex / 5;
   if (!Number.isInteger(level) || level < 1 || nex > 99) throw new Error("Nível de exposição inválido.");
+  const solo = Number(origin === "Revoltado" && data.solo === true);
   const resources = initialResources(type, attributes, origin);
   resources.PV += (level - 1) * (type.lifeGain + attributes.Vigor + Number(origin === "Desgarrado"));
   resources.PE += (level - 1) * (type.effortGain + attributes.Presença);
@@ -77,17 +78,17 @@ function localSheetStats(data) {
   return {
     resources,
     defense: 10 + (data.effective || attributes).Agilidade + (effects?.defense || 0) + armorOptions[armor].defense + (shield ? 2 : 0)
-      + (origin === "Policial" ? 2 : 0) - (overloaded ? 5 : 0),
-    speed: (overloaded ? 6 : 9) + (effects?.speed || 0),
+      + (["Policial","Ginasta"].includes(origin) ? 2 : 0) + solo - (overloaded ? 5 : 0),
+    speed: (overloaded ? 6 : 9) + (origin === "Ginasta" ? 3 : 0) + (effects?.speed || 0),
     capacity, overloaded,
-    effortLimit: level + Number(origin === "Universitário"),
+    effortLimit: level + solo + Number(origin === "Universitário"),
   };
 }
 
 async function baseSheetStats(agent, load = 0, mode = "creation") {
   const data = {
     className: agent.className, attributes: agent.attributes, nex: agent.nex,
-    origin: agent.homebrew ? "" : agent.origin, load, mode, armor: agent.armor, shield: agent.shield,
+    origin: agent.homebrew ? "" : agent.origin, solo: agent.solo === true, load, mode, armor: agent.armor, shield: agent.shield,
     ...capacityOptions(agent),
   };
   // As fichas salvas em modo livre devem continuar legíveis ao restaurar as regras.

@@ -199,6 +199,7 @@ function showSkill(name) {
     textNode(info, "p", rule + ". Bônus total " + signed(total) + " (grau " + signed(rank) +
       ", extra " + signed(extra) + (equipment ? ", equipamento +" + equipment : "") + (penalty ? ", carga −" + penalty : "") + ").");
   }
+  if (agent.solo && !agent.homebrew && agent.origin === "Revoltado") textNode(info,"p","Antes Só... · +1 incluído no teste.");
   if (trainedOnly.has(name)) textNode(info, "p", "O uso desta perícia exige treinamento.");
   if (loadSkills.has(name)) textNode(info, "p", "Sofre penalidades de carga e de proteção pesada.");
   if (kitSkills.has(name)) {
@@ -258,6 +259,8 @@ function renderSkills() {
     heading.setAttribute("aria-haspopup", "dialog");
     heading.onclick = () => showSkill(name);
     const tags = [];
+    if (!agent.homebrew && agent.origin === "Escritor" && agent.readingSkill === name) tags.push("Treinado até o fim da cena");
+    if (!agent.homebrew && agent.origin === "Revoltado" && agent.solo) tags.push("Antes Só... +1");
     if (trainedOnly.has(name)) tags.push("Só treinado");
     if (loadSkills.has(name)) {
       const penalty = skillModifiers(agent, name, calculated?.overloaded).penalty;
@@ -281,7 +284,7 @@ function renderSkills() {
       select.add(option);
     }
     const { rank, extra } = skillModifiers(agent, name);
-    select.value = rank;
+    select.value = state.active[name] || 0;
     select.title = ranks[rank / 5] + " · " + name;
     row.dataset.rank = rank;
     const input = document.createElement("input");
@@ -309,11 +312,11 @@ function renderSkills() {
       const value = Number(select.value);
       const changes = rankChanges(agent, state, name, value);
       if (!changes) {
-        select.value = rank;
+        select.value = state.active[name] || 0;
         return;
       }
       if (!saveChanges(changes)) {
-        select.value = rank;
+        select.value = state.active[name] || 0;
         return;
       }
       const scroll = document.querySelector("#skill-scroll").scrollTop;

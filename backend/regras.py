@@ -36,6 +36,7 @@ def calcular_ficha(dados):
         raise ValueError("Classe inválida.")
     classe = CLASSES[nome]
     origem = dados.get("origin")
+    sozinho = origem == "Revoltado" and dados.get("solo") is True
     if not isinstance(origem, str):
         raise ValueError("Origem inválida.")
     valores = dados.get("attributes")
@@ -77,9 +78,9 @@ def calcular_ficha(dados):
             "SAN": sanidade + (nivel - 1) * classe.ganho_san + (nivel if origem == "Vítima" else 0),
         },
         "defense": 10 + valores["Agilidade"] + defesa + 2 * escudo
-                   + (2 if origem == "Policial" else 0) - (5 if sobrecarga else 0),
-        "speed": 6 if sobrecarga else 9,
+                   + (2 if origem in ("Policial", "Ginasta") else 0) + sozinho - (5 if sobrecarga else 0),
+        "speed": (6 if sobrecarga else 9) + (3 if origem == "Ginasta" else 0),
         "capacity": capacidade,
         "overloaded": sobrecarga,
-        "effortLimit": nivel + (origem == "Universitário"),
+        "effortLimit": nivel + sozinho + (origem == "Universitário"),
     }

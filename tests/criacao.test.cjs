@@ -31,8 +31,8 @@ test("limite inicial de três e bloqueio ao esgotar os pontos", () => {
   for (const name in values) assert.ok(!rules.canAdjust(values, name, 1));
 });
 
-test("as 26 origens dão duas perícias distintas e uma habilidade", () => {
-  assert.equal(new Set(rules.origins.map(({ name }) => name)).size, 26);
+test("as 33 origens dão duas perícias distintas e uma habilidade", () => {
+  assert.equal(new Set(rules.origins.map(({ name }) => name)).size, 33);
   for (const { name } of rules.origins) {
     const chosen = name === "Amnésico" ? ["Crime", "Medicina"] : [];
     const { trainedSkills, abilities } = rules.originBenefits(name, chosen, "");
@@ -47,10 +47,10 @@ test("trocar para uma origem do livro substitui as escolhas anteriores", () => {
   assert.deepEqual([...abilities], ["Faro para Pistas"]);
 });
 
-test("as três classes e as 26 origens têm descrições das habilidades iniciais", () => {
+test("as três classes e as 33 origens têm descrições das habilidades iniciais", () => {
   assert.equal(rules.agentClasses.length, 3);
   const names = [...rules.agentClasses.flatMap((item) => item.abilities), ...rules.origins.map((item) => item.ability)];
-  assert.equal(new Set(names).size, 30);
+  assert.equal(new Set(names).size, 37);
   for (const name of names) assert.ok(rules.abilitySummaries[name]?.length, name);
 });
 

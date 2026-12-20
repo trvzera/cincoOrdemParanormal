@@ -104,7 +104,8 @@ function attackProfile(character, item, overload, actions = {}) {
   const sadism = equippedWith(character, "Sádica") ? character.sadismBonus || 0 : 0;
   const accuracy = m.Certeira || (firearm && m.Alongada) ? 2 : 0;
   const atroz = item.type === melee ? item.atroz || 0 : 0;
-  const bonus = modifiers.total + (atroz ? atroz > 1 ? 5 : 2 : 0) + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
+  const retaliation = actions.retaliate && !character.homebrew && character.originUse === "Fraternidade Gaudéria" ? 2 : 0;
+  const bonus = modifiers.total + retaliation + (atroz ? atroz > 1 ? 5 : 2 : 0) + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
   const formula = butt ? (item.grip === doubleGrip ? "1d6" : "1d4") :
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [baseCount, faces] = formula.split("d").map(Number);

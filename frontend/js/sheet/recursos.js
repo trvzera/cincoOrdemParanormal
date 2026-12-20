@@ -95,8 +95,10 @@ function showResources() {
 
 function showDefense() {
   if (!calculated) return;
-  const reflex = skillModifiers(agent, "Reflexos");
-  const fortitude = skillModifiers(agent, "Fortitude");
+  // O bônus de Antes Só... vale em testes, não é um segundo bônus de reação.
+  const reaction = {...agent, solo:false};
+  const reflex = skillModifiers(reaction, "Reflexos");
+  const fortitude = skillModifiers(reaction, "Fortitude");
   const active = activeConditions(agent, calculated.resources);
   const { defense } = conditionStats(active, calculated.defense, calculated.speed);
   showConditions();
