@@ -149,8 +149,25 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
-- Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. A execução dos rituais, seus custos e as modificações de DT continuam a cargo da mesa. A engrenagem também está acessível de dentro do catálogo.
+- Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. A engrenagem também está acessível de dentro do catálogo.
 - Consulte **Progressão da classe** em **Habilidades** e registre a descrição, a história, o objetivo e as anotações de missão em **Perfil → Salvar perfil**.
+
+### Afinidade elemental
+
+A partir de 50% de NEX, abra **Escolher afinidade** acima da vida ou na progressão de 50%. Selecione um símbolo para ler a descrição e confirme o elemento. É possível voltar sem escolher, alterar a afinidade depois ou reduzir o NEX. A escolha fica salva e seus benefícios ficam suspensos abaixo de 50%.
+
+- Na ficha, a afinidade entra em vigor assim que você confirma. Esta é uma convenção do CINCO. O livro básico prevê a ativação ao transcender depois da escolha.
+- Na janela de uma perícia, escolha o elemento do efeito antes de rolar. A ficha aplica **+2d20** contra o próprio elemento e **−2d20** contra o opressor. A rolagem rápida continua fazendo um teste comum.
+- A redução de dano depende de **Resistir a Elemento**. O poder concede 10 de resistência. Adquiri-lo pela segunda vez para o elemento da afinidade eleva a resistência a 20.
+
+### Conjurar rituais
+
+Abra **Rituais → Usar**, escolha a versão e indique se vai testar Ocultismo no CINCO ou na mesa. A prévia mostra o custo, o saldo de PE e os requisitos de círculo e afinidade. Para esta mesa, a DT do teste é **15 + PE gastos**. O jogador controla os ajustes de SAN, inclusive as perdas permanentes e as de Medo.
+
+- Componentes do mesmo elemento da afinidade são dispensados. A opção **Permitir armas sem munição e rituais sem componentes** vale para todas as fichas do navegador e preserva as demais restrições.
+- **Arma Atroz** afeta a arma corpo a corpo escolhida. **Amaldiçoar Arma** acrescenta dados elementais à arma ou ao pacote de munição. Abra o item no inventário para encerrar o efeito.
+- As fórmulas integradas rolam dano, cura ou PV temporários. Aplique resistências, efeitos condicionais, duração e consequências nos alvos na mesa. Rituais personalizados e efeitos sem fórmula integrada continuam com resolução manual.
+- Uma conjuração reúne os dados do efeito e do teste em um único resultado, com um som de dados.
 
 ### Usar habilidades
 
@@ -164,12 +181,16 @@ Os cálculos e as tabelas usam como referência o livro básico, páginas impres
 
 ## Onde ficam as fichas
 
+Na primeira visita, a página inicial oferece criação, importação ou acesso à biblioteca. Quem já tem fichas salvas vai direto à biblioteca.
+
+**Ctrl+Z** ou **Cmd+Z** desfaz uma gravação da ficha ou da biblioteca. Acrescente **Shift** para refazer. O histórico é temporário, limitado a 30 ações e ao espaço reservado na memória da página. Recarregar a página encerra o histórico. Ao editar texto, os atalhos continuam sob controle do navegador.
+
 O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volte pelo mesmo endereço, porta e perfil de navegador para acessar seus dados. Trocar de `127.0.0.1` para `localhost`, por exemplo, abre uma biblioteca separada.
 
 **Antes de limpar o navegador ou trocar de endereço, guarde o JSON e teste a recuperação em outro perfil.** O CINCO lê o arquivo localmente, inclusive no GitHub Pages.
 
-- Para uma ficha, use **••• → Exportar JSON** ou **Compartilhar → Baixar ficha em JSON**. O arquivo inclui o retrato, as anotações e os dados pessoais da ficha. Para enviar apenas o texto, escolha **Copiar resumo**.
-- Para salvar todas, abra **Importar** (ícone de envio no celular) e escolha **Exportar todas as fichas em JSON**.
+- Para uma ficha, use **••• → Baixar JSON** ou **Compartilhar → Baixar ficha em JSON**. O arquivo inclui o retrato, as anotações e os dados pessoais da ficha. Para enviar apenas o texto, escolha **Copiar resumo**.
+- Para salvar todas, abra **Importar** (ícone de envio no celular) e escolha **Baixar todas as fichas em JSON**.
 - No novo endereço, abra **Importar**, selecione o arquivo e confira a prévia. Confirme para criar cópias com novos identificadores. As fichas existentes são preservadas, inclusive as de mesmo nome. Um arquivo inválido ou que exceda o espaço local impede a gravação do lote.
 - São aceitos arquivos individuais antigos do CINCO e cópias da biblioteca. As fichas levam os homebrews que usam. Os catálogos pessoais e as preferências do navegador ficam no dispositivo original. Ainda não há sincronização com servidor nem conversor de arquivos do CRIS.
 
@@ -207,5 +228,8 @@ Para executar em um único motor, passe apenas o nome dele. Sem argumentos, o te
 - CINCO é um projeto independente e gratuito de trvzera, sem vínculo oficial com os titulares de Ordem Paranormal.
 - Rafael “Cellbit” Lange criou o universo de [Ordem Paranormal](https://ordemparanormal.com.br/). A [Jambô Editora](https://jamboeditora.com.br/) publica o RPG. As descrições são resumos próprios de consulta e o livro básico continua sendo a referência da mesa.
 - O selo segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca). As marcas, elementos narrativos e demais conteúdos de terceiros pertencem aos seus respectivos titulares.
+- Os símbolos dos quatro elementos foram fornecidos pelo responsável pelo projeto. As frases de abertura se referem às páginas 100–107 do livro básico.
+- Fontes de afinidade — [Art Dystopia](frontend/assets/fonts/ArtDystopia.txt) com [Metal Mania](frontend/assets/fonts/OFL-MetalMania.txt) para caracteres ausentes, [Jim Nightshade](frontend/assets/fonts/OFL.txt), [Rubik Glitch](frontend/assets/fonts/OFL-RubikGlitch.txt) e [Spiral ST](https://www.1001fonts.com/spiral-st-font.html) incorporada ao estilo de Morte.
+- Ícones animados fornecidos para o CINCO, com vetores [Font Awesome Free](https://fontawesome.com/license/free) de Fonticons, Inc., adaptados sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Player [Lottie Web](frontend/js/vendor/lottie-web/LICENSE.md).
 - Ícones do [Lucide](frontend/assets/LICENSE-lucide.txt). O responsável pelo projeto forneceu o diagrama de atributos e os efeitos sonoros. A preparação dos sons (ElevenLabs) e dos resumos de regras contou com auxílio de IA. O site não envia dados das fichas para serviços de IA.
 - O código e os demais materiais autorais do projeto estão sujeitos à [licença proprietária do CINCO](LICENSE). A publicação do repositório não concede permissão geral de reutilização.
