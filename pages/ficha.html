@@ -98,6 +98,18 @@
               <h2 id="attributes-heading">Atributos</h2>
               <button id="edit-attributes" class="icon-button" aria-label="Editar atributos" title="Editar atributos"><i data-icon="pencil"></i></button>
             </div>
+            <svg class="diagram-filter" width="0" height="0" aria-hidden="true" focusable="false">
+              <defs>
+                <filter id="diagram-ink" color-interpolation-filters="sRGB">
+                  <!-- O preto da arte e as máscaras dos números ficam transparentes. -->
+                  <feColorMatrix type="matrix" values="
+                    0 0 0 0 1
+                    0 0 0 0 1
+                    0 0 0 0 1
+                    .234 .787 .079 0 -.1"/>
+                </filter>
+              </defs>
+            </svg>
             <div id="record-attributes" class="diagram" role="group" aria-label="Rolar atributo"></div>
             <div class="metrics">
               <label class="nex-control"><span>NEX <i data-icon="chevron-down"></i></span><b id="nex" aria-hidden="true"></b><select id="edit-nex" aria-label="Alterar NEX"></select></label>
