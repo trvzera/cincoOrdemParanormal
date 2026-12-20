@@ -10,7 +10,7 @@ function icon(name) {
   const motion = animatedIcons[name];
   if (motion) {
     const size = motion === "hamburger" ? 1000 : 640;
-    const angle = {upload:45,share:-45,"arrow-left":225,"arrow-right":45}[name] || 0;
+    const angle = {upload:90,share:-90,"arrow-left":225,"arrow-right":45}[name] || 0;
     return `<svg viewBox="0 0 ${size} ${size}" data-motion="${motion}" aria-hidden="true">
       <g transform="rotate(${angle} ${size/2} ${size/2})"><use width="${size}" height="${size}" href="${uiRoot}assets/lotties/icons.svg#${motion}"></use></g></svg>`;
   }

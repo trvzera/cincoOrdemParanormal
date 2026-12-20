@@ -38,6 +38,6 @@ Execute `python3 -m backend.app` na raiz e abra http://127.0.0.1:5050. Instale a
 
 Manter o mapeamento em `frontend/js/shared/ui.js` e os JSONs em `frontend/assets/lotties/`.
 Ao trocar um arquivo, executar `node scripts/lottie-icons.cjs` para gerar o primeiro quadro estático.
-Usar o player SVG local sob demanda e preservar os chevrons estáticos. Importar usa login a 45°,
-compartilhar usa logout-lt a −45°, arquivo usa box, fichas usam clipboard-solid, campanhas usam
+Usar o player SVG local sob demanda e preservar os chevrons estáticos. Importar usa login a 90°,
+compartilhar usa logout-lt a −90°, arquivo usa box, fichas usam clipboard-solid, campanhas usam
 shield, homebrews usam beer e fixar usa thumbstack. Testar foco, toque, movimento reduzido e falha da rede.
