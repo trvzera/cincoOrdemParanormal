@@ -175,7 +175,7 @@ Abra o cartão em **Habilidades** e clique em **Usar** nas habilidades com custo
 
 - **Ataque Especial** permite escolher uma arma equipada e distribuir o bônus entre ataque e dano. Depois do ataque, confirme na mesa se acertou e use **Dano** ou **Crítico** uma vez. Também é possível resolver o ataque na mesa.
 - **Perito** adiciona o dado à especialidade escolhida. **Eclético** e **Engenhosidade** alteram o grau só para aquele teste.
-- Em **Gasto no turno e redução de custo**, informe os PE que já gastou no turno e uma eventual redução. A prévia considera o limite de PE, a exceção do custo mínimo e a condição Alquebrado. A mesa ainda acompanha as rodadas, os alvos, as durações e os efeitos sem rolagem integrada.
+- **Faro para Pistas** oferece Investigação e Percepção. A prévia considera o limite de PE por uso, a exceção do custo mínimo e a condição Alquebrado. A mesa acompanha o total gasto na rodada, os alvos e as durações.
 
 Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 78, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A escolha dos poderes de classe e da trilha inicial cabe ao jogador.
 

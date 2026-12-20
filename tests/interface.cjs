@@ -822,6 +822,8 @@ async function run(engine) {
     assert.equal(await page.locator("#reference-PE").textContent(),"4");
     await page.locator("#powers summary").filter({hasText:"Faro para Pistas"}).click();
     await use("Faro para Pistas");
+    assert.deepEqual(await page.locator('#use-options [name="test"] option').allTextContents(), ["Investigação","Percepção"]);
+    assert.equal(await page.locator('input[name=spent],input[name=reduction],input[name=discount]').count(),0);
     await page.selectOption('#use-options [name="test"]',"Investigação");
     await click("#use-confirm");
     assert.match(await page.locator("#roll-announcement").innerText(),/Faro para Pistas.*\+5/);

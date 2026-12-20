@@ -476,11 +476,6 @@
             <option value="table">Rolar na mesa</option>
           </select>
         </label>
-        <details>
-          <summary>Gasto no turno e redução de custo</summary>
-          <label class="field">PE já gastos neste turno<input name="spent" type="number" value="0" min="0" required></label>
-          <label class="field">Redução de custo em PE<input name="discount" type="number" value="0" min="0" required></label>
-        </details>
         <div id="cast-preview" role="status"></div>
         <div class="modal-actions">
           <button type="button" class="secondary-button" data-dismiss>Cancelar</button>
@@ -497,12 +492,6 @@
         <p id="use-description"></p>
         <div id="use-options"></div>
         <label class="field">Alvo ou nota (opcional)<input name="targetNote" maxlength="120" placeholder="Ex. Agente ao seu lado"></label>
-        <details id="use-adjust">
-          <summary>Gasto no turno e redução de custo</summary>
-          <label class="field">PE já usados neste turno<input name="spent" type="number" min="0" step="1" value="0" required></label>
-          <label class="field">Redução permitida pela mesa (PE)<input name="reduction" type="number" min="0" step="1" value="0" required></label>
-          <p>Informe uma única redução. O custo de uma habilidade paga não pode cair abaixo de 1 PE.</p>
-        </details>
         <div id="use-preview" role="status" aria-atomic="true"></div>
         <p class="save-error" role="alert" hidden></p>
         <div class="modal-actions">

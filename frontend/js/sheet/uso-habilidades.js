@@ -35,7 +35,7 @@ function abilitySkills(name) {
     case "110%": return skills.filter(skill => ["AGI","FOR"].includes(skillData[skill][0]) && !["Luta","Pontaria"].includes(skill));
     case "Desbravador": return ["Adestramento","Sobrevivência"];
     case "Saber é Poder": return skills.filter(skill => skillData[skill][0] === "INT");
-    case "Faro para Pistas":
+    case "Faro para Pistas": return ["Investigação", "Percepção"];
     case "Processo Otimizado": return skills;
     default: return null;
   }
@@ -52,7 +52,6 @@ function openAbilityUse(row) {
   useForm.reset();
   error.hidden = true;
   useOptions.replaceChildren();
-  document.querySelector("#use-adjust").open = false;
   document.querySelector("#use-heading").textContent = data.name;
   document.querySelector("#use-description").textContent = data.description || "Defina o custo deste uso.";
   const option = options && useField("Versão", "variant", options.map((v,i) =>
@@ -71,9 +70,7 @@ function openAbilityUse(row) {
   if (available) {
     const choices = available.map(skill => [skill, skill]);
     if (name === "Saber é Poder") choices.unshift(["INT","Intelecto"]);
-    if (name === "Faro para Pistas") choices.unshift(["","Aplicar o bônus na mesa"]);
     test = useField("Teste", "test", choices);
-    if (name === "Faro para Pistas") test.required = false;
   }
   if (name === "Ataque Especial") {
     const weapons = agent.inventory.flatMap((item,i) =>
@@ -92,7 +89,7 @@ function openAbilityUse(row) {
     const balance = availableEffort();
     const limit = calculated.effortLimit;
     const payment = abilityPayment({base,minimum,surcharge,balance,limit,free:freeMode(),
-      reduction:useForm.elements.reduction.valueAsNumber,spent:useForm.elements.spent.valueAsNumber});
+      reduction:0, spent:0});
     let problem = payment.error;
     let effect = "Aplique os efeitos na mesa.";
     let attack = 0, damage = 0;

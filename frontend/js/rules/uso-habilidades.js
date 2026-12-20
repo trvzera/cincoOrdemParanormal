@@ -35,7 +35,7 @@ function abilityPayment({base, minimum, surcharge, reduction, spent, balance, li
   if (cost > balance) return {error:"PE insuficientes. Você precisa de " + cost + " PE e tem " + balance + "."};
   const exception = spent === 0 && cost === reduced(minimum);
   if (!free && cost && spent + cost > limit && !exception) {
-    return {error:"Limite de " + limit + " PE por turno. Você já gastou " + spent + " PE."};
+    return {error:"Limite de " + limit + " PE por turno." + (spent ? " Você já gastou " + spent + " PE." : "")};
   }
   return {cost, after:balance-cost, exception:!free && exception && cost > limit};
 }

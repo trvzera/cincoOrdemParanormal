@@ -187,9 +187,8 @@
 .entry-actions .use-ability { color: #9acaff; font-weight: 650; }
 #use-dialog { width: min(100%, 520px); overflow-wrap: anywhere; }
 #use-form .modal-heading { margin-bottom: 12px; }
-#use-description, #use-adjust p { color: var(--secondary); font-size: .94rem; line-height: 1.5; white-space: pre-wrap; }
+#use-description { color: var(--secondary); font-size: .94rem; line-height: 1.5; white-space: pre-wrap; }
 #use-form .field { margin: 14px 0; }
-#use-adjust summary { cursor: pointer; padding: 12px 0; font-weight: 550; }
 #use-preview, #ability-result { background: var(--control); padding: 14px 16px; border-radius: 14px; margin-block: 12px; font-size: .93rem; line-height: 1.5; }
 #use-preview p { color: var(--secondary); margin-top: 4px; }
 #use-preview.invalid p:last-child { color: #ffaaa5; }

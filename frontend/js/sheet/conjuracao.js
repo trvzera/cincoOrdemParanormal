@@ -14,7 +14,6 @@ function openCasting(row) {
   const storage = row.storeAt !== undefined ? agent.inventory[row.storeAt] : null;
   castConfirm.textContent = storage ? "Armazenar" : "Conjurar";
   castForm.reset();
-  castForm.querySelector("details").open = false;
   version.replaceChildren();
   recipient.replaceChildren();
   for (const [tier,key] of castingVersions.entries()) {
@@ -47,8 +46,8 @@ function openCasting(row) {
     const payment = abilityPayment({
       base:plan.base + plan.extra, minimum:plan.base, balance:availableEffort(),
       surcharge:Number(activeConditions(agent).has("Alquebrado")),
-      reduction:fields.discount.valueAsNumber + Number(Boolean(row.accessory && row.known)),
-      spent:fields.spent.valueAsNumber, limit:calculated.effortLimit, free:freeMode(),
+      reduction:Number(Boolean(row.accessory && row.known)),
+      spent:0, limit:calculated.effortLimit, free:freeMode(),
     });
     if (payment.error) return block(payment.error);
     const target = plan.effect && recipient.value !== "" ? Number(recipient.value) : null;
