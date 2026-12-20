@@ -81,7 +81,7 @@ bindElement.onclick = () => {
 
 // As fontes de uso pessoal ficam fora da distribuição pública.
 if (["localhost","127.0.0.1","[::1]"].includes(location.hostname)) {
-  for (const name of ["Sangue","Morte"]) {
+  for (const name of ["Morte"]) {
     document.fonts.add(new FontFace("CINCO " + name,
       "url(../frontend/assets/fonts/local/" + name.toLowerCase() + ".ttf)", {display:"swap"}));
   }
