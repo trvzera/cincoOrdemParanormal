@@ -16,6 +16,19 @@
     <script src="frontend/js/library/library.js" defer></script>
   </head>
   <body>
+    <main id="welcome" hidden>
+      <div class="welcome-orbit" aria-hidden="true">
+        <img width="96" height="96" src="frontend/assets/cinco.svg" alt="">
+      </div>
+      <h1>CINCO</h1>
+      <p>Crie seu agente de Ordem Paranormal RPG e leve a ficha para a mesa. Acompanhe recursos, conjure rituais e role os dados em um só lugar.</p>
+      <div class="welcome-actions">
+        <a class="primary-button" href="pages/nova-ficha.html"><i data-icon="plus"></i>Criar ficha</a>
+        <button class="secondary-button" id="enter-library"><i data-icon="layers-3"></i>Minhas fichas</button>
+      </div>
+      <button data-import><i data-icon="upload"></i>Importar ficha JSON</button>
+      <small>Projeto gratuito e não oficial · Fichas salvas neste navegador</small>
+    </main>
     <a class="skip-link" href="#fichas">Ir para as fichas</a>
     <div class="app-shell">
       <aside class="sidebar" aria-label="Navegação principal">
@@ -37,7 +50,7 @@
           <div class="pinned-list"></div>
         </section>
         <footer class="sidebar-footer">
-          <button class="nav-item" title="Importar" data-preview><i data-icon="upload"></i><span>Importar</span></button>
+          <button class="nav-item" title="Importar" data-import><i data-icon="upload"></i><span>Importar</span></button>
           <button class="nav-item" title="Ajustes" data-preview><i data-icon="settings"></i><span>Ajustes</span></button>
           <button class="nav-item profile" title="Giovanni" data-preview><span class="profile-avatar">GT</span><span>Giovanni</span><i data-icon="chevrons-up-down"></i></button>
         </footer>
@@ -165,7 +178,7 @@
       <button data-preview><i data-icon="book-open"></i>Homebrews</button>
       <button data-preview><i data-icon="star"></i>Favoritos</button>
       <button data-preview><i data-icon="archive"></i>Arquivo</button>
-      <button data-preview><i data-icon="upload"></i>Importar</button>
+      <button data-import><i data-icon="upload"></i>Importar</button>
       <button data-preview><i data-icon="settings"></i>Ajustes</button>
     </dialog>
     <div id="toast" role="status"></div>

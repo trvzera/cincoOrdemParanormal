@@ -123,6 +123,9 @@ async function run(engine) {
     assert.equal(await page.locator('head > script[src$="/rules/descricoes.js"]').count(), 0);
     assert(await page.locator(".lead a").isVisible());
     await go("index.html");
+    await inspect("boas-vindas");
+    await click("#enter-library");
+    await go("index.html");
     await checkSkipLink(page);
     await page.locator('[data-filter="Todas"]').press("ArrowRight");
     assert.equal(await page.locator('[data-filter="Combatente"]').getAttribute("aria-pressed"),"true");
@@ -674,7 +677,7 @@ async function run(engine) {
     await restored.route("**/*", local);
     const library = await restored.newPage();
     library.setDefaultTimeout(4500);
-    await library.goto(origin + "/index.html");
+    await library.goto(origin + "/index.html#fichas");
     await library.click("#transfer");
     await library.setInputFiles("#import-file", {name:"teste.json",mimeType:"application/json",buffer:Buffer.from("{}")});
     await library.waitForSelector("#import-preview:not(:empty)");

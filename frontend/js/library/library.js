@@ -466,3 +466,25 @@ agentHistory.listener = () => message => {
   refreshLibrary();
   showToast(message);
 };
+
+const welcome = document.querySelector("#welcome");
+const enteredKey = "cinco:entered";
+welcome.hidden = state.agents.length > 0 || !!location.hash || localStorage.getItem(enteredKey) === "true";
+function enterLibrary() {
+  localStorage.setItem(enteredKey, "true");
+  welcome.hidden = true;
+  document.querySelector("#fichas").focus();
+  window.dispatchEvent(new Event("resize"));
+}
+document.querySelector("#enter-library").onclick = enterLibrary;
+welcome.querySelector("a").onclick = () => localStorage.setItem(enteredKey, "true");
+for (const control of document.querySelectorAll("[data-import]")) {
+  control.onclick = () => {
+    if (mobileMenu.open) mobileMenu.close();
+    if (!welcome.hidden) enterLibrary();
+    document.querySelector("#transfer").click();
+  };
+}
+window.addEventListener("pageshow", () => {
+  if (state.agents.length || localStorage.getItem(enteredKey) === "true") welcome.hidden = true;
+});

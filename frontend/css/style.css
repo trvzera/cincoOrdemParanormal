@@ -589,3 +589,31 @@ dialog[open] { animation: appear .22s var(--ease); }
   .search-field:focus-within { outline-color: Highlight; }
   .segments button:disabled { color: GrayText; }
 }
+
+#welcome:not([hidden]) ~ :is(.app-shell,.skip-link,.bottom-nav) { display: none; }
+#welcome {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100svh; padding: calc(40px + var(--safe-top)) max(20px,var(--safe-left),var(--safe-right)) calc(24px + var(--safe-bottom));
+  background: radial-gradient(ellipse at 50% 30%,#26262b,transparent 55%),#101011; text-align: center;
+}
+.welcome-orbit {
+  width: min(42vw,24vh,198px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid #ffffff25; outline: 1px dashed #ffffff24; outline-offset: 9px; position: relative;
+}
+.welcome-orbit::before, .welcome-orbit::after {
+  position: absolute; content: ""; inset: 13%; border: 1px solid #ffffff22; transform: rotate(45deg);
+}
+.welcome-orbit::after { transform: rotate(15deg); }
+.welcome-orbit img { width: 52%; height: auto; filter: drop-shadow(0 0 10px #ffffff55); }
+#welcome h1 { font: 500 clamp(2.5rem, min(15vw,12vh),7rem)/1 var(--serif); letter-spacing: .09em; padding-left: .09em; margin: 38px 0 16px; }
+#welcome p { max-width: 31rem; color: var(--secondary); line-height: 1.55; text-wrap: balance; }
+.welcome-actions { display: flex; justify-content: center; flex-wrap: wrap; margin: 30px 0 8px; gap: 10px; }
+#welcome :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; white-space: normal; }
+#welcome svg { width: 18px; height: 18px; }
+#welcome [data-import] { color: var(--secondary); font-size: .9rem; }
+#welcome [data-import]:hover { color: white; text-decoration: underline; }
+#welcome small { margin-top: clamp(28px,8vh,92px); color: var(--muted); text-wrap: balance; }
+@media (max-width: 420px) {
+  .welcome-actions { width: 100%; flex-direction: column; }
+  #welcome h1 { font-size: 15vw; }
+}
