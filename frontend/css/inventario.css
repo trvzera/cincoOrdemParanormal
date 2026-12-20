@@ -82,8 +82,10 @@
 .combat-fields label:not(.field) { grid-column: 1 / -1; }
 .weapon-card .attack-preview { color: var(--primary); font-weight: 550; }
 .weapon-card .warning { margin-top: 6px; }
-.combat-actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; margin-top: 12px; }
-.combat-actions button { font-size: .875rem; padding-inline: 4px; gap: 5px; }
+.attack-mode + .attack-mode { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.attack-mode > p:first-child { color: var(--primary); font-weight: 600; }
+.combat-actions { display: grid; grid-template-columns: minmax(0,1.6fr) 1fr 1fr; gap: 6px; margin-top: 12px; }
+.combat-actions button { white-space: normal; overflow-wrap: anywhere; min-height: 44px; font-size: .875rem; padding-inline: 4px; gap: 5px; }
 .combat-actions svg { width: 17px; }
 #record-panels .weapon-card details { border: 0; border-radius: 0; border-top: 1px solid var(--line); margin: 14px 0 -8px; }
 #record-panels .weapon-card summary { padding: 8px 0; font-size: .875rem; color: var(--secondary); min-height: 44px; }
@@ -242,3 +244,6 @@
 }
 #combat-items details button { width: calc(100% - 24px); margin: 0 12px 10px; white-space: normal; }
 #equipment-summary button, #skill-info button, #roll-toast .secondary-button { margin-top: 8px; min-height: 44px; font-size: .875rem; white-space: normal; }
+
+#items .item-info .ready-weapon { color: #87edb1; }
+#items .entry-actions .equip-item { margin: 0 auto 0 0; padding-inline: 14px; }

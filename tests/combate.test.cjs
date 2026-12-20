@@ -28,7 +28,9 @@ test("armas mantêm a carga e não substituem a proteção ao equipar", () => {
   const equipped = r.switchGear(r.switchGear(bag,1),2);
   assert.equal(r.loadOf(equipped),2);
   assert.equal(equipped.filter(i => i.equipped).length,3);
-  assert.match(r.inventoryIssue({...agent,prestige:100},[...equipped,{kind:"shield",equipped:true}],0),/mãos/);
+  assert.equal(r.inventoryIssue({...agent,prestige:100},[...equipped,{kind:"shield",equipped:true},
+    {...model("Fuzil de assalto"),equipped:true}],0),"");
+  assert.match(r.inventoryIssue(agent,Array(3).fill({model:"Utensílio",equipped:true}),0),/mãos/);
   assert.match(r.inventoryIssue(agent,[model("Fuzil de assalto")],0),/Categoria II/);
   assert.equal(r.inventoryIssue(agent,[model("Fuzil de assalto")],10),"");
   assert.equal(r.inventoryIssue({...agent,inventory:bag},bag,0),"");
@@ -141,4 +143,15 @@ test("Arma Atroz e Amaldiçoar Arma alteram o perfil sem multiplicar os dados el
   const shot = r.attackProfile({...agent,inventory},model("Pistola"));
   assert.equal(shot.additional[0].type,"Sangue");
   assert.equal(shot.additional[0].count,4);
+});
+
+test("modos independentes ignoram trocas antigas de atributo e perícia", () => {
+  const gun = {...model("Fuzil de assalto"),skill:"Luta",attribute:"Força",agileAttack:true};
+  for (const mode of ["Fogo","Rajada","Arremesso"]) {
+    const item = mode === "Arremesso" ? {...model("Lança"),attribute:"Força",skill:"Luta"} : gun;
+    const p = r.attackProfile(agent,{...item,mode});
+    assert.deepEqual([p.skill,p.attribute],["Pontaria","Agilidade"]);
+  }
+  const hit = r.attackProfile(agent,{...gun,mode:"Coronhada",attribute:"Agilidade",skill:"Pontaria",damageAttribute:"Agilidade"});
+  assert.deepEqual([hit.skill,hit.attribute,hit.ammo,r.damageFormula(hit,true)],["Luta","Força",null,"2d6+2"]);
 });

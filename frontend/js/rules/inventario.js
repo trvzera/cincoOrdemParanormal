@@ -97,13 +97,10 @@ function loadOf(items = [], character = {}) {
   return items.reduce((sum, item) => sum + (item.equipped && gear[item.kind] ? 0 : itemSize(item, character)), 0);
 }
 
+// Armas equipadas são atalhos de combate, não uma declaração de empunhadura.
 function handsUsed(items) {
-  return items.reduce((total, item) => {
-    if (!item.equipped) return total;
-    if (item.kind === "shield" || item.model === "Utensílio" || item.model === "Soqueira" || item.model === "Vestimenta" && item.mods?.Conjuração && item.held) return total + 1;
-    if (item.kind !== "weapon") return total;
-    return total + ((item.grip === "Duas mãos" && !item.oneHand) || item.twoHands ? 2 : 1);
-  }, 0);
+  return items.filter(item => item.equipped && (item.kind === "shield" || item.model === "Utensílio" ||
+    (item.model === "Vestimenta" && item.mods?.Conjuração && item.held))).length;
 }
 
 // Uma ficha importada ou criada em modo livre pode ter excessos anteriores.

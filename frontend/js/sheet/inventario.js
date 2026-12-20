@@ -107,6 +107,8 @@ function showInventory() {
     appendPortrait(info, item);
     const heading = textNode(info, "div", "");
     textNode(heading, "strong", item.name);
+    const isWeapon = item.kind === "weapon" || item.model === "Soqueira";
+    if (isWeapon && item.equipped) textNode(heading, "span", "Em combate").className = "ready-weapon";
     const size = itemSize(item, agent);
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
@@ -157,8 +159,9 @@ function showInventory() {
     remove.setAttribute("aria-label", "Remover " + item.name);
     remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);
     if (canEquip(item)) {
-      const toggle = textNode(row, "button", item.equipped ? "Guardar" : "Equipar");
+      const toggle = textNode(isWeapon ? actions : row, "button", item.equipped ? "Guardar" : "Equipar");
       toggle.className = "equip-item";
+      if (isWeapon) actions.prepend(toggle);
       toggle.setAttribute("aria-pressed", String(Boolean(item.equipped)));
       toggle.setAttribute("aria-label", (item.equipped ? "Guardar " : "Equipar ") + item.name);
       toggle.onclick = () => updateItems(switchGear(items, index), index, ".equip-item");
@@ -235,7 +238,7 @@ function itemSummary(item) {
     if (p.fortification) stats.push("Fortificação " + p.fortification + "%");
   } else if (item.kind === "weapon" || item.model === "Soqueira") {
     if (!agent) return "";
-    const p = attackProfile(agent, item, calculated?.overloaded);
+    const p = attackProfile(agent, {...item,mode:undefined}, calculated?.overloaded);
     stats.push(damageFormula(p,false) + " " + p.damageType, p.threat + "/×" + p.multiplier,
       p.skill + " " + signed(p.bonus), p.range, item.twoHands ? doubleGrip : item.oneHand ? singleGrip : item.grip);
     if (item.agile) stats.push("Ágil");
@@ -380,6 +383,7 @@ async function updateItems(items, index, selector = ".item-info") {
   }
   const rows = document.querySelectorAll("#items li[data-index]");
   const row = [...rows].find(el => Number(el.dataset.index) === index);
+  if (row && selector === ".equip-item" && row.querySelector("details .equip-item")) row.querySelector("details").open = true;
   (row?.querySelector(selector) || document.querySelector("#add-item")).focus();
 }
 

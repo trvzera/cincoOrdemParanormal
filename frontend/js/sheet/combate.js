@@ -32,6 +32,9 @@ function weaponCard(item, index) {
   card.dataset.index = index;
   const header = textNode(card, "header", "");
   textNode(header, "h3", item.name);
+  const weapon = combatWeapon(agent,item);
+  const modes = weaponModes(weapon);
+  const adjustable = weapon.type === melee;
   const tag = textNode(header, "span", "");
   const description = textNode(card,"p","");
   const attackSetup = textNode(card, "div", "");
@@ -42,6 +45,7 @@ function weaponCard(item, index) {
     fields.hidden = !fields.hidden;
     changeAttack.setAttribute("aria-expanded", String(!fields.hidden));
   });
+  changeAttack.hidden = !adjustable;
   const fields = textNode(card, "div", "");
   fields.className = "combat-fields";
   fields.id = "attack-fields-" + index;
@@ -82,8 +86,7 @@ function weaponCard(item, index) {
   function effortCost() {
     return ["energy","anti","erosion","drain"].filter(key => choices[key]).length * 2;
   }
-  const actions = textNode(card,"div","");
-  actions.className = "combat-actions";
+  const attacks = textNode(card,"div","");
   if (m.Ritualística) ritualStorage(card, item, index);
   const options = textNode(card,"details","");
   textNode(options, "summary", "Ajustar ataque e dano");
@@ -94,12 +97,6 @@ function weaponCard(item, index) {
   let profile;
   function change(key, value) {
     const updated = { ...item, [key]: value };
-    if (key === "mode") {
-      delete updated.skill;
-      delete updated.attribute;
-      delete updated.damageAttribute;
-      delete updated.agileAttack;
-    }
     const inventory = [...agent.inventory];
     inventory[index] = updated;
     if (saveChanges({inventory})) item = updated;
@@ -126,15 +123,15 @@ function weaponCard(item, index) {
     label.append(control);
     controls[key] = control;
   }
-  field(fields,"skill","Perícia",["Luta","Pontaria",...skills.filter(s => !["Luta","Pontaria"].includes(s))]);
-  field(fields,"attribute","Atributo",["Automático", ...attributeNames]);
-  const modes = weaponModes(combatWeapon(agent,item));
-  if (modes.length > 1) field(tweaks,"mode","Modo",modes);
-  field(tweaks,"damageAttribute","Atributo do dano",["Automático","Nenhum",...attributeNames]);
+  if (adjustable) {
+    field(fields,"skill","Perícia",["Luta","Pontaria",...skills.filter(s => !["Luta","Pontaria"].includes(s))]);
+    field(fields,"attribute","Atributo",["Automático", ...attributeNames]);
+    field(tweaks,"damageAttribute","Atributo do dano",["Automático","Nenhum",...attributeNames]);
+  }
   field(tweaks,"attackBonus","Extra no ataque");
   field(tweaks,"damageBonus","Extra no dano");
   for (const [key, text, enabled] of [
-    ["agileAttack","Uma regra deste ataque permite usar Agilidade com Luta",true],
+    ["agileAttack","Uma regra deste ataque permite usar Agilidade com Luta",adjustable],
     ["supported","Arma apoiada",item.tripod],
     ["aimed","Mirar · Veterano em Pontaria",item.sniper],
   ]) {
@@ -147,17 +144,41 @@ function weaponCard(item, index) {
     label.append(check,text);
     controls[key] = check;
   }
-  const attack = combatButton(actions, "Ataque", item.name, () => {
-    const cost = effortCost();
-    if (cost && !spendEquipmentEffort(cost)) return;
-    rollTest(profile.attribute, profile.skill, {item,profile,choices});
-    refresh();
+  const rows = modes.map((mode,i) => {
+    const label = attackLabel(weapon,mode);
+    const row = textNode(attacks,"div","");
+    row.className = "attack-mode";
+    const rule = i ? textNode(row,"p","") : attackRule;
+    rule.id = "attack-rule-" + index + "-" + i;
+    const summary = i ? textNode(row,"p","") : preview;
+    const actions = textNode(row,"div","");
+    actions.className = "combat-actions";
+    const current = () => attackProfile(agent,{...item,mode},calculated.overloaded,choices);
+    const attack = combatButton(actions,label,item.name,() => {
+      const cost = effortCost();
+      if (cost && !spendEquipmentEffort(cost)) return;
+      const profile = current();
+      rollTest(profile.attribute,profile.skill,{item,profile,choices});
+      refresh();
+    });
+    attack.className = "primary-button";
+    attack.setAttribute("aria-describedby",rule.id);
+    attack.insertAdjacentHTML("afterbegin",icon("d20"));
+    const name = label + " · " + item.name;
+    const damage = combatButton(actions,"Dano",name,() => damageRoll(item,current(),false));
+    const critical = combatButton(actions,"Crítico",name,() => damageRoll(item,current(),true));
+    return () => {
+      const p = current();
+      const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
+      rule.textContent = p.skill + " · " + p.attribute + (i ? " · " + p.range + " · " + p.threat + "/×" + p.multiplier : "");
+      summary.textContent = (i ? "" : p.attribute + " · ") + dice + " " + signed(p.bonus) +
+        (i ? " · " + damageFormula(p,false) + " " + p.damageType : "") + " · Crítico " + damageFormula(p,true);
+      if (i && p.penalties.length) summary.textContent += " · " + p.penalties.map(([name,n]) => name + " −" + n + "d20").join(" · ");
+      const blocked = Boolean(p.ammo && !p.supplies.length && !suppliesOptional());
+      attack.disabled = damage.disabled = critical.disabled = blocked;
+      return p;
+    };
   });
-  attack.className = "primary-button";
-  attack.setAttribute("aria-describedby", attackRule.id);
-  attack.insertAdjacentHTML("afterbegin", icon("d20"));
-  combatButton(actions, "Dano", item.name, () => damageRoll(item,profile,false));
-  combatButton(actions, "Crítico", item.name, () => damageRoll(item,profile,true));
   combatButton(options, "Restaurar padrão", item.name, () => {
     const inventory = [...agent.inventory];
     const next = { ...item };
@@ -168,27 +189,27 @@ function weaponCard(item, index) {
   });
 
   function refresh() {
-    profile = attackProfile(agent,item,calculated.overloaded,choices);
+    profile = rows.map(update => update())[0];
     const p = profile;
-    attackRule.textContent = p.skill + " · " + p.attribute;
     for (const [key, field] of Object.entries(controls)) {
       if (field.type === "checkbox") field.checked = Boolean(item[key]);
       else if (field.type === "number") field.value = item[key] ?? 0;
       else if (key === "damageAttribute") field.value = item[key] || "Automático";
       else field.value = item[key] || p[key];
     }
-    const attribute = controls.attribute;
-    attribute.options[0].textContent = "Automático · " + p.defaultAttribute;
-    const agility = [...attribute.options].find(option => option.value === "Agilidade");
-    agility.disabled = p.skill === "Luta" && !p.canUseAgility;
-    attribute.value = (agility.disabled && item.attribute === "Agilidade") ? "Automático" : item.attribute || "Automático";
-    controls.agileAttack.parentElement.hidden = p.skill !== "Luta" || p.agileWeapon;
+    if (adjustable) {
+      controls.attribute.disabled = p.skill === "Pontaria";
+      const attribute = controls.attribute;
+      attribute.options[0].textContent = "Automático · " + p.defaultAttribute;
+      const agility = [...attribute.options].find(option => option.value === "Agilidade");
+      agility.disabled = p.skill === "Luta" && !p.canUseAgility;
+      attribute.value = (attribute.disabled || (agility.disabled && item.attribute === "Agilidade")) ? "Automático" : item.attribute || "Automático";
+      controls.agileAttack.parentElement.hidden = p.skill !== "Luta" || p.agileWeapon;
+    }
     tag.textContent = p.threat + "/×" + p.multiplier;
     description.textContent = [damageFormula(p,false) + " " + p.damageType, p.mode,
       p.range === melee ? "" : p.range, combatWeapon(agent,item).agile && "Ágil",
       ...p.additional.filter(g => g.type !== p.damageType).map(g => "+" + g.count + "d" + g.faces + " " + g.type + " incluso")].filter(Boolean).join(" · ");
-    const dice = p.score > 0 ? p.score + "d20" : (2 - p.score) + "d20 (menor)";
-    preview.textContent = p.attribute + " · " + dice + " " + signed(p.bonus) + " · Crítico " + damageFormula(p,true);
     const warnings = p.penalties.map(([name, count]) => name + " −" + count + "d20");
     if (p.unsupported) warnings.push("Sem apoio −5");
     const missingAmmo = p.ammo && !p.supplies.length;
@@ -207,7 +228,6 @@ function weaponCard(item, index) {
       for (const name of Object.keys(p.supplies[0].mods || {})) ammoStatus.textContent += " · " + name;
     }
     ammoStatus.classList.toggle("warning", Boolean(missingAmmo));
-    attack.disabled = Boolean(missingAmmo && !suppliesOptional());
     if (item.atroz) warnings.push("Arma Atroz · +" + (item.atroz > 1 ? 5 : 2) + " no ataque");
     if (effortCost()) warnings.push("Cada ataque marcado gasta " + effortCost() + " PE.");
     if (p.energized) warnings.push("Ignora resistência a dano");

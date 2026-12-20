@@ -27,6 +27,11 @@ function weaponModes(item) {
   return modes;
 }
 
+function attackLabel(item, mode) {
+  if (mode === gun) return "Tiro";
+  return mode === melee ? item.damageType : mode;
+}
+
 function combatWeapon(character, item) {
   if (item.model !== "Soqueira") return item;
   const martial = activePower(character, "Artista Marcial");
@@ -61,14 +66,14 @@ function attackProfile(character, item, overload, actions = {}) {
   const supplies = butt ? [] : compatibleAmmo(character, item);
   const ammo = supplies[actions.pack] || supplies[0];
   const energized = Boolean(m.Energética && actions.energy);
-  const skill = item.skill || (close ? "Luta" : "Pontaria");
+  const skill = butt ? "Luta" : mode === melee ? item.skill || "Luta" : "Pontaria";
   const agileWeapon = mode === melee && item.agile;
-  const agileAttack = skill === "Luta" && Boolean(agileWeapon || item.agileAttack);
+  const agileAttack = mode === melee && skill === "Luta" && Boolean(agileWeapon || item.agileAttack);
   const canUseAgility = agileAttack && attributes.Agilidade > attributes.Força;
   const defaultAttribute = skill === "Luta"
     ? (canUseAgility ? "Agilidade" : "Força")
     : (attributeCodes[skillData[skill]?.[0]] ?? (close ? "Força" : "Agilidade"));
-  const selectedAttribute = item.attribute;
+  const selectedAttribute = mode === melee && skill !== "Pontaria" ? item.attribute : null;
   const agilityBlocked = skill === "Luta" && selectedAttribute === "Agilidade" && !canUseAgility;
   const attribute = !selectedAttribute || selectedAttribute === "Automático" || agilityBlocked
     ? defaultAttribute
@@ -97,9 +102,9 @@ function attackProfile(character, item, overload, actions = {}) {
   const [baseCount, faces] = formula.split("d").map(Number);
   const count = baseCount + Number(!!(firearm && m["Calibre Grosso"]));
   const damageType = energized ? "Energia" : butt ? "Impacto" : item.damageType;
-  const agileDamage = item.agile && attribute === "Agilidade" &&
+  const agileDamage = mode === melee && item.agile && attribute === "Agilidade" &&
     attributes.Agilidade > attributes.Força;
-  const damageAttribute = (item.damageAttribute !== "Automático" && item.damageAttribute) || (close || mode === "Arremesso" || item.strength
+  const damageAttribute = (mode === melee && item.damageAttribute !== "Automático" && item.damageAttribute) || (close || mode === "Arremesso" || item.strength
     ? (agileDamage ? "Agilidade" : "Força") : "Nenhum");
   const damageParts = [];
   if (damageAttribute !== "Nenhum") damageParts.push([damageAttribute, attributes[damageAttribute]]);

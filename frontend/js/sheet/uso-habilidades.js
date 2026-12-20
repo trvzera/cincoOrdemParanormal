@@ -65,6 +65,7 @@ function openAbilityUse(row) {
     amount.step = twoPerUnit ? "2" : "1";
     amount.value = twoPerUnit ? "2" : entry.homebrew ? "0" : "";
   }
+  const attacks = new Map();
   let weapon, split, test;
   const available = abilitySkills(name);
   if (available) {
@@ -73,15 +74,23 @@ function openAbilityUse(row) {
     test = useField("Teste", "test", choices);
   }
   if (name === "Ataque Especial") {
-    const weapons = agent.inventory.flatMap((item,i) =>
-      item.equipped && (item.kind === "weapon" || item.model === "Soqueira") ? [[i,item.name]] : []);
+    const weapons = [];
+    for (const item of agent.inventory) {
+      if (!item.equipped || (item.kind !== "weapon" && item.model !== "Soqueira")) continue;
+      const base = combatWeapon(agent,item);
+      for (const mode of weaponModes(base)) {
+        const id = String(attacks.size);
+        attacks.set(id,{...item,mode});
+        weapons.push([id,item.name + " · " + attackLabel(base,mode)]);
+      }
+    }
     weapon = useField("Arma", "weapon", [...weapons, ["manual","Resolver na mesa"]]);
     split = useField("Distribuição do bônus", "split", []);
   }
 
   function preview() {
     const variant = options?.[option.value];
-    const item = weapon && agent.inventory[weapon.value];
+    const item = weapon && attacks.get(weapon.value);
     const profile = item && attackProfile(agent,item,calculated.overloaded);
     const base = amount ? amount.valueAsNumber : fixed ?? variant?.cost;
     const minimum = amount ? Math.max(1,Number(amount.min)) : fixed ?? options?.[0]?.cost;

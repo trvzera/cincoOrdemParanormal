@@ -490,7 +490,8 @@ async function run(engine) {
     await removeMod("Cruel");
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
-    await click(".equip-item");
+    await knife.locator("summary").click();
+    await click('[aria-label="Guardar Faca"]');
     await seeSection(0);
     assert.equal(await page.locator(".weapon-card").count(),0);
     await click("#combat-inventory");
@@ -531,6 +532,7 @@ async function run(engine) {
     await page.locator('#items summary').filter({hasText:"Carga de teste"}).click();
     await click('[aria-label="Remover Carga de teste"]');
     assert.match(await page.locator("#speed").textContent(),/9 m/);
+    await page.locator("#items summary").filter({hasText:"Espada"}).click();
     await click('[aria-label="Guardar Espada"]');
     await click("#add-item");
     await pickInventoryItem("Pistola");
@@ -538,7 +540,7 @@ async function run(engine) {
     await click("#item-editor .primary-button");
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     await seeSection(0);
-    const attackButton = page.getByRole("button", {name:"Ataque · Pistola",exact:true});
+    const attackButton = page.getByRole("button", {name:"Tiro · Pistola",exact:true});
     assert(await attackButton.isDisabled());
     await click(".weapon-card .supply-line button");
     assert.equal(await page.locator(model).inputValue(), "Balas curtas");
@@ -555,9 +557,12 @@ async function run(engine) {
     await click('[aria-label="Remover Balas curtas"]');
     await seeSection(0);
     assert(await attackButton.isDisabled());
-    await click(".weapon-card summary");
-    await page.locator('.weapon-card select[name="mode"]').selectOption("Coronhada");
-    assert(await attackButton.isEnabled());
+    const butt = page.getByRole("button",{name:"Coronhada · Pistola",exact:true});
+    assert(await butt.isEnabled());
+    assert(await page.locator(".attack-setup button").isHidden());
+    await butt.click();
+    assert.match(await page.innerText("#roll-toast"),/Luta · Força/);
+    await click("#roll-toast .icon-button");
     await seeSection(4);
     assert(await page.locator("#record-tabs").isHidden());
     assert.equal(await page.locator("#mobile-profile").getAttribute("aria-pressed"),"true");
@@ -753,6 +758,7 @@ async function run(engine) {
     await click("#roll-toast .secondary-button");
     assert.equal(Number(await page.textContent('#reference-SAN')),sanity - 2);
     await seeSection(3);
+    await page.locator("#items summary").filter({hasText:"Pistola"}).click();
     await click('[aria-label="Guardar Pistola"]');
     await addModel("Faca");
     await page.check('#item-editor [name=equipped]');
