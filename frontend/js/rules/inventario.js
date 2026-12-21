@@ -53,12 +53,13 @@ function itemSize(item, character) {
 }
 
 function inventoryLimits(character, professionRank) {
+  const survivor = character.className === "Sobrevivente";
   const patent = patents.findLast((entry) => entry.pp <= (character.prestige || 0)) || patents[0];
   const credit = patent.credit + Number(!character.homebrew && character.origin === "Magnata");
-  const limits = [...patent.limits];
-  if (professionRank) limits[professionRank / 5 - 1]++;
+  const limits = survivor ? [1, 0, 0, 0] : [...patent.limits];
+  if (!survivor && professionRank) limits[professionRank / 5 - 1]++;
   const extra = limits.map((_, i) => {
-    const count = character.extraCategorySlots?.[i];
+    const count = survivor ? 0 : character.extraCategorySlots?.[i];
     return Number.isSafeInteger(count) ? count : 0;
   });
   const counts = [0, 0, 0, 0];
@@ -66,7 +67,7 @@ function inventoryLimits(character, professionRank) {
     const category = effectiveCategory(character, item);
     if (category && category <= 4) counts[category - 1]++;
   }
-  return { base: limits, patent: patent.name, credit: ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits: limits.map((limit, i) => Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, limit + extra[i]))), extra, counts };
+  return { base: limits, patent: survivor ? "Sem patente" : patent.name, credit: survivor ? "—" : ["Baixo", "Médio", "Alto", "Ilimitado"][Math.min(3, credit)], limits: limits.map((limit, i) => Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, limit + extra[i]))), extra, counts };
 }
 
 // Em fichas antigas a proteção era salva à parte. Materialize cada peça só uma vez.
@@ -118,7 +119,7 @@ function inventoryIssue(character, items, professionRank) {
   const cursed = item => item.specialCurse || selectedUpgrades(item).some(entry => entry.element);
   const over = item => effectiveCategory(character, item) > 4;
   const outfit = item => item.equipped && item.model === "Vestimenta";
-  if (!(character.prestige >= 50) && count(items, cursed) > count(old, cursed)) {
+  if ((character.className === "Sobrevivente" || !(character.prestige >= 50)) && count(items, cursed) > count(old, cursed)) {
     return "Itens amaldiçoados exigem ao menos a patente Agente especial (50 PP).";
   }
   if (count(items, over) > count(old, over)) return "A categoria final não pode ultrapassar IV. Aplique uma redução ou remova uma melhoria.";
@@ -126,6 +127,7 @@ function inventoryIssue(character, items, professionRank) {
   const current = inventoryLimits(character, professionRank);
   const next = inventoryLimits({ ...character, inventory: items }, professionRank);
   const i = next.counts.findIndex((n, i) => n > Math.max(current.counts[i], next.limits[i]));
+  if (i !== -1 && character.className === "Sobrevivente") return "O Sobrevivente pode levar um item de categoria I e itens de categoria 0 compatíveis com a origem.";
   if (i !== -1) return `Categoria ${categories[i + 1]} · ${next.counts[i]} de ${next.limits[i]} itens. Sua patente é ${next.patent}.`;
   if (handsUsed(items) > Math.max(2, handsUsed(old))) {
     return "Você só tem duas mãos livres para equipamentos. Guarde um equipamento antes de empunhar outro.";

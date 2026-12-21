@@ -9,6 +9,7 @@
     <link rel="canonical" href="https://trvzera.github.io/cincoOrdemParanormal/">
     <link rel="icon" type="image/svg+xml" href="frontend/assets/cinco.svg">
     <link rel="stylesheet" href="frontend/css/style.css">
+    <link rel="stylesheet" href="frontend/css/afinidade.css">
     <script src="frontend/js/shared/icons.js" defer></script>
     <script src="frontend/js/shared/agents.js" defer></script>
     <script src="frontend/js/shared/ui.js" defer></script>
@@ -26,6 +27,7 @@
         <a class="primary-button" href="pages/nova-ficha.html"><i data-icon="plus"></i>Criar ficha</a>
         <button class="secondary-button" id="enter-library"><i data-icon="layers-3"></i>Minhas fichas</button>
         <a class="secondary-button" href="pages/campanhas.html"><i data-icon="flag"></i>Campanhas</a>
+        <a class="secondary-button" href="pages/homebrews.html"><i data-icon="book-open"></i>Homebrews</a>
       </div>
       <button data-import><i data-icon="upload"></i>Importar ficha JSON</button>
       <small>Projeto gratuito e não oficial · Biblioteca local · Campanhas no servidor</small>
@@ -34,7 +36,7 @@
     <div class="app-shell">
       <aside class="sidebar" aria-label="Navegação principal">
         <header class="sidebar-topbar">
-          <a class="brand" href="#fichas"><span class="brand-mark"></span>CINCO</a>
+          <a class="brand" href="#inicio"><span class="brand-mark"></span>CINCO</a>
           <button class="icon-button" id="sidebar-toggle" aria-label="Recolher menu" aria-expanded="true">
             <i data-icon="panel-left-close"></i>
           </button>
@@ -42,9 +44,7 @@
         <nav class="desktop-nav" aria-label="Biblioteca">
           <a class="nav-item" href="#fichas" title="Fichas" aria-current="page"><i data-icon="layers-3"></i><span>Fichas</span></a>
           <a class="nav-item" title="Campanhas" href="pages/campanhas.html"><i data-icon="flag"></i><span>Campanhas</span></a>
-          <button class="nav-item" title="Homebrews" data-preview><i data-icon="book-open"></i><span>Homebrews</span></button>
-          <button class="nav-item" title="Favoritos" data-preview><i data-icon="star"></i><span>Favoritos</span></button>
-          <button class="nav-item" title="Arquivo" data-preview><i data-icon="archive"></i><span>Arquivo</span></button>
+          <a class="nav-item" title="Homebrews" href="pages/homebrews.html"><i data-icon="book-open"></i><span>Homebrews</span></a>
         </nav>
         <section class="pinned" aria-labelledby="pinned-title">
           <h2 id="pinned-title"><i data-icon="pin"></i><span>Fixados</span></h2>
@@ -59,7 +59,7 @@
 
       <main class="content" id="fichas" tabindex="-1">
         <header class="mobile-brandbar">
-          <a class="brand" href="#fichas"><span class="brand-mark"></span>CINCO</a>
+          <a class="brand" href="#inicio"><span class="brand-mark"></span>CINCO</a>
           <button class="icon-button" aria-label="GT — Perfil de Giovanni" title="Giovanni" data-preview><span class="profile-avatar">GT</span></button>
         </header>
         <div class="library-tools">
@@ -82,6 +82,7 @@
             <button data-filter="Combatente" aria-pressed="false">Combatentes</button>
             <button data-filter="Especialista" aria-pressed="false">Especialistas</button>
             <button data-filter="Ocultista" aria-pressed="false">Ocultistas</button>
+            <button data-filter="Sobrevivente" aria-pressed="false">Sobreviventes</button>
           </div>
           <div class="segments view-switch" role="group" aria-label="Visualização">
             <button data-view="grid" title="Grade" aria-label="Visualização em grade"><i data-icon="grid-2x2"></i></button>
@@ -179,9 +180,7 @@
         <div class="pinned-list"></div>
       </section>
       <a href="pages/campanhas.html"><i data-icon="flag"></i>Campanhas</a>
-      <button data-preview><i data-icon="book-open"></i>Homebrews</button>
-      <button data-preview><i data-icon="star"></i>Favoritos</button>
-      <button data-preview><i data-icon="archive"></i>Arquivo</button>
+      <a href="pages/homebrews.html"><i data-icon="book-open"></i>Homebrews</a>
       <button data-import><i data-icon="upload"></i>Importar</button>
       <button data-preview><i data-icon="settings"></i>Ajustes</button>
     </dialog>

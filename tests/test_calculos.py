@@ -31,6 +31,17 @@ class TestCalculos(unittest.TestCase):
             with self.assertRaises(ValueError):
                 calcular_ficha({**dados, **alteracao})
 
+    def test_sobrevivente_nex_zero(self):
+        attributes = {"Agilidade": 2, "Força": 2, "Intelecto": 1, "Presença": 1, "Vigor": 2}
+        data = agente(className="Sobrevivente", nex=0, origin="Vítima", attributes=attributes)
+        stats = calcular_ficha(data)
+        self.assertEqual(stats["resources"], {"PV": 10, "PE": 3, "SAN": 8})
+        self.assertEqual(stats["effortLimit"], 1)
+        self.assertEqual(calcular_ficha({**data, "origin": "Universitário"})["effortLimit"], 1)
+        for changes in ({"className": "Combatente"}, {"nex": 5}, {"attributes": {**attributes, "Vigor": 3}}):
+            with self.assertRaises(ValueError):
+                calcular_ficha({**data, **changes})
+
     def test_inicio_e_carga(self):
         data = self.client.post("/api/calcular", json=agente(load=2)).get_json()
         self.assertEqual(data, {

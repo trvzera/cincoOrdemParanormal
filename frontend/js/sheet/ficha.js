@@ -88,7 +88,7 @@ function refreshStats() {
   showInventory();
   renderSkills();
   document.querySelector("#add-item").disabled = false;
-  document.querySelector("#edit-nex").disabled = false;
+  document.querySelector("#edit-nex").disabled = agent.className === "Sobrevivente";
   document.querySelector("#equip").disabled = false;
 }
 

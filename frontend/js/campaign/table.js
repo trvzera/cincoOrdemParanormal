@@ -31,7 +31,7 @@
   const section = (name,content,control="") => `<section class="panel">${title(name,control)}${content}</section>`;
   const url = (id,shield=false) => "campanhas.html?id=" + encodeURIComponent(id) + (shield ? "&escudo=1" : "");
   const active = () => state.scenes[state.active];
-  const own = a => state.gm || a.mine;
+  const canEdit = a => a.mine || (state.gm && a.gmEdit !== false);
   function notify(msg) {
     if (dialog.open) {
       const out = form.querySelector("output");
@@ -48,18 +48,18 @@
     submit = save;
     form.onchange = null;
     form.innerHTML = `<header class="between"><h2 id="editor-title">${esc(name)}</h2>${btn("close","Fechar","","x","subtle")}</header>
-      ${body}<output role="status"></output>${save ? `<button class="ctl light">${esc(label)}</button>` : ""}`;
+      ${body}<output role="status"></output>${save && label ? `<button class="ctl light">${esc(label)}</button>` : ""}`;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
-  async function send(action,data={}) {
+  async function send(action,data={},keepOpen=false) {
     const next = await campaignRequest(id, {action,...data});
     if (!id || state.guest) {
       location.replace(url(next.id));
       return;
     }
     state = next;
-    dialog.close();
+    if (!keepOpen) dialog.close();
     render();
   }
   function sceneCmd(action,data={},scene=active()) {
@@ -82,13 +82,14 @@
       field("file","Ou importar ficha do CINCO","","type=file accept=.json,application/json") +
       '<a class="text-link" href="nova-ficha.html" target="_blank" rel="noopener">Criar agente em outra aba ↗</a>' +
       tick("private","Ficha privada · só você e o mestre têm acesso") +
+      tick("gmEdit","Permitir edição pelo mestre",true) +
       hint("A mesa terá uma cópia independente. Fichas públicas, inclusive suas anotações, ficam visíveis para os outros jogadores. Seu acesso fica salvo neste navegador."),
       async data => {
         const sheet = data.file.size ? importJSON(await data.file.text())[0] : agents[data.index];
         if (!sheet) throw Error("Escolha ou importe uma ficha.");
         sheet.inventory = restoreInventory(sheet);
         sheet.resources = (await calculateSheet(sheet,loadOf(sheet.inventory,sheet),"sheet")).resources;
-        await send("join",{sheet,invite,player:data.player,private:!!data.private,initiative:initiativeProfile(sheet)});
+        await send("join",{sheet,invite,player:data.player,private:!!data.private,gmEdit:!!data.gmEdit,initiative:initiativeProfile(sheet)});
       },state.guest ? "Entrar com agente" : "Adicionar agente");
     window.addEventListener("storage", function refresh(e) {
       if (e.key === agentsKey && dialog.open && form.elements.file && !form.elements.file.files.length) {
@@ -125,7 +126,7 @@
   }
   function sheetLink(a) {
     if (!a?.sheet) return "";
-    if (!own(a)) return btn("view","Ver ficha",a.id);
+    if (!canEdit(a)) return btn("view","Ver ficha",a.id);
     return `<a class="ctl" href="ficha.html?id=${a.id}&amp;campanha=${id}${shield ? "&amp;escudo=1" : ""}">Abrir ficha ${icon("arrow-right")}</a>`;
   }
   function agentsPanel() {
@@ -136,7 +137,7 @@
       return `<article class="person"><div class="identity">${data?.photo ? `<img alt="" src="${esc(data.photo)}">` : icon("user")}
         <div><h3>${esc(a.name)}</h3>${hint(info)}${data ? hint(data.className + " · NEX " + data.nex + "%") : ""}</div></div>
         ${data ? balances(data) : ""}${row(sheetLink(a) +
-          (a.mine ? btn("privacy",a.private ? "Tornar pública" : "Privar ficha",a.id) + btn("export","Exportar",a.id) : "") +
+          (a.mine ? btn("sharing","Compartilhamento",a.id,"lock") + btn("export","Exportar",a.id) : "") +
           (state.gm ? btn("hide",a.hidden ? "Reexibir" : "Ocultar",a.id) : ""))}</article>`;
     }).join("");
     return section("Agentes",cards || hint("Nenhum agente visível na campanha."),btn("join","Adicionar agente","","plus"));
@@ -276,61 +277,193 @@
     modal("Encerrar "+s.name+"?",hint(s.kind==="Interlúdio" ? "Aplique a recuperação exibida. Quem não escolheu ações ficará sem benefícios." : "A cena ficará no histórico da campanha.") + reviews.join(""),
       d=>sceneCmd("end",{dts:Object.fromEntries(Object.entries(s.plans||{}).map(([k,p])=>[k,p.reviews.map((_,i)=>+d[k+"-"+i])]))}),"Encerrar cena");
   }
-  function threatForm(scene,key="",template=0) {
-    openScene = scene;
-    const u = key ? scene.units[key] : threatTemplates[template];
-    modal(key ? "Editar ficha" : "Adicionar criatura ou NPC",
-      (key ? "" : select("model","Modelo de ficha",threatTemplates.map((m,i)=>[i,m.name||"Personalizar do zero"]),template)) +
-      field("name","Nome",u.name,"required maxlength=80") + tick("enemy","Inimigo · iniciativa em grupo",u.enemy) +
-      grid(integer("hp","PV atuais",u.hp)+integer("max","PV máximos",u.max)+integer("agi","AGI",u.agi) +
-        integer("dice","Iniciativa · dados",u.dice)+integer("bonus","Iniciativa · bônus",u.bonus) +
-        Object.entries(u.info).slice(0,7).map(([k,v])=>field(k,k,v,"maxlength=100")).join("")) +
-      hint("Separe as ações por linha. Escreva dados como 2d20+5 e 1d6+3 para habilitar os botões de rolagem.") +
-      Object.entries(u.info).slice(7).map(([k,v])=>["Ataques","Habilidades e ações","Condições e notas"].includes(k) ?
-        area(k,k,v,"maxlength=8000") : field(k,k,v,"maxlength=500")).join(""),
-      d=>sceneCmd("threat",{id:key,name:d.name,enemy:!!d.enemy,hp:+d.hp,max:+d.max,agi:+d.agi,dice:+d.dice,bonus:+d.bonus,
-        info:Object.fromEntries(Object.keys(u.info).map(k=>[k,d[k]]))},scene),key ? "Salvar ficha" : "Adicionar à cena");
-    if (!key) form.elements.model.onchange = ()=>threatForm(scene,"",+form.elements.model.value);
-  }
-  function threatCard(scene,key) {
-    openScene = scene;
-    const u = scene.units[key], t=u.info, live = scene.status==="live";
-    let actions=[];
-    function use(label,formula="",test=false) {
-      actions.push({unit:key,label:label.slice(0,160),formula,test});
-      return btn("use",formula || "Usar",actions.length-1,formula ? "d20" : "check");
+  const elements = ["Sangue","Morte","Conhecimento","Energia","Medo","NPC"];
+  const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const elementOf = t => elements.find(e=>t.Elemento===e || (!t.Elemento && t["Tipo e tamanho"]?.includes(e))) || "NPC";
+  let browse, galleryEntries;
+
+  function threatImage(u) {
+    if (isThreatPhoto(u.photo)) return u.photo;
+    const page = u.info?.["Página"];
+    if ((state.portraits?.includes(page) ?? true) && bestiary.some(model => String(model.page) === page)) {
+      return "../frontend/assets/bestiario/" + page + ".jpg";
     }
-    const fields = Object.entries(t).slice(7).filter(([,v])=>v).map(([name,value])=>
-      `<article><h3>${esc(name)}</h3>${value.split("\n").map(line=>{
-        const dice = line.match(/\b\d{1,2}d(?:100|20|12|10|8|6|4)(?:[+-]\d+)?\b/gi)||[];
-        const controls = dice.map((d,i)=>{
-          if (name!=="Ataques") return use(line,d,/d20/i.test(d));
-          const [,threshold=20,multiplier=2] = line.match(/\b(1[0-9]|20)\/x([2-5])\b/i) || [];
-          if (i===0 && /d20/i.test(d)) {
-            const attempts = Number(line.match(/(?:^|\s)[×x](\d+)/)?.[1] || 1);
-            actions.push({unit:key,label:line.slice(0,160),formula:d,test:true,attack:true,threshold:+threshold,attempts});
-            return btn("use","Atacar"+(attempts>1 ? " ×"+attempts : "")+" · "+d,actions.length-1,"d20");
-          }
-          if (i!==1) return use(line,d);
-          const critical = d.replace(/^\d+/,n=>Number(n)*multiplier);
-          const regular = use(line,d);
-          actions.push({unit:key,label:"Crítico · "+line.slice(0,140),formula:critical});
-          return regular + btn("use","Crítico · "+critical,actions.length-1,"d20");
-        }).join("") +
-          (name==="Habilidades e ações" ? use(line) : "");
-        return hint(line) + (live && controls ? row(controls) : "");
-      }).join("")}</article>`).join("");
-    modal(u.name,hint(t["Tipo e tamanho"]+" · VD "+t.VD+" · Defesa "+t.Defesa) +
-      `<div class="callout"><strong>${u.hp} / ${u.max} PV ${u.hp<=Math.floor(u.max/2) ? "· Machucado" : ""}</strong>
-        <meter min="0" max="${u.max}" value="${u.hp}"></meter>${hint("Machucado em "+Math.floor(u.max/2)+" · Iniciativa "+u.dice+"d20 "+(u.bonus<0?"":"+")+u.bonus)}</div>` +
-      grid(integer("hp","Atualizar PV",u.hp)+btn("edit-unit","Editar ficha",key,"pencil")) +
-      `<div class="attributes">${["AGI","FOR","INT","PRE","VIG"].map(k=>`<div>${k}<b>${esc(k==="AGI" ? u.agi : t[k])}</b></div>`).join("")}</div>` +
-      hint("Crítico padrão 20/x2. Atacar rola todos os testes indicados por ×. Role o dano de cada acerto. Ameaças não bloqueiam, esquivam ou contra-atacam.") +
-      fields + (live ? field("formula","Rolagem adicional","","placeholder=2d6+3") + btn("custom","Rolar dados","","d20") : ""),
-      scene.status==="ended" ? null : d=>sceneCmd("threat",{...u,id:key,hp:+d.hp},scene),"Salvar PV");
-    if (scene.status==="ended") form.querySelector(".pair").hidden=true;
+    return "";
+  }
+
+  function initiativePortrait(u, agent) {
+    const photo = agent?.sheet?.photo;
+    const src = u.info ? threatImage(u) : isThreatPhoto(photo) ? photo : "";
+    return src ? `<img class="initiative-portrait" src="${esc(src)}" loading="lazy" alt="">` : "";
+  }
+
+  function threatBanner(u,buttons="") {
+    const t=u.info, element=elementOf(t), src=threatImage(u);
+    const portrait = src ? `<img loading="lazy" alt="" src="${esc(src)}">` : "";
+    return `<div class="threat-banner" data-element="${element}"${isThreatPhoto(u.photo) ? ' data-custom-art' : ""}>
+      <div class="portrait" aria-hidden="true">${portrait}</div>
+      <div class="threat-name"><h3>${esc(u.name)}</h3>
+        <b>VD: ${esc(t.VD)}</b><span>${esc(t["Tipo e tamanho"])}</span></div>
+      ${buttons ? `<div class="threat-buttons" role="group" aria-label="${esc(u.name)}">${buttons}</div>` : ""}
+    </div>`;
+  }
+  document.addEventListener("error", event => {
+    if (event.target.matches?.(".portrait img, .initiative-portrait")) event.target.remove();
+  }, true);
+
+  function threatGallery(scene,restore=false) {
+    openScene=scene;
+    if (!restore) {
+      browse={query:"",element:"",top:0};
+      galleryEntries=threatTemplates.filter(u=>u.name);
+      try {
+        galleryEntries.push(...loadHomebrews("threat"));
+      } catch (error) {
+        browse.warning = error.message;
+      }
+    }
+    const cards=galleryEntries.map((u,i)=>{
+      const t=u.info, element=elementOf(t);
+      const search=normalize([u.name,"VD "+t.VD,element,t["Tipo e tamanho"],t["Elementos secundários"], u.homebrew ? "Homebrews" : "",
+        u.name==="Máscara do Desespero" ? "Magistrada" : ""].join(" "));
+      return `<li data-vd="${esc(t.VD)}" data-filter="${element}" data-homebrew="${Boolean(u.homebrew)}" data-search="${esc(search)}">${threatBanner(u,
+        btn("preview","Ficha",i) + btn("add-threat","Adicionar",i,"plus","add-threat"))}</li>`;
+    }).join("");
+    modal("Adicionar à cena",`<div class="bestiary">
+      <div class="catalog-tools">
+        <div class="catalog-query">${icon("search")}<input type="search" name="query" aria-label="Buscar ameaça" placeholder="Buscar" value="${esc(browse.query)}"></div>
+        <select name="element" aria-label="Filtrar por elemento"><option value="">Todos</option>
+          ${[...elements, "Homebrews"].map(e=>`<option ${e===browse.element?"selected":""}>${e}</option>`).join("")}</select>
+        <div class="between"><span class="muted" role="status"></span>${btn("new-unit","Criar ficha personalizada","","plus","subtle")}</div>
+        <a class="text-link" href="homebrews.html#threat" target="_blank" rel="noopener">Gerenciar homebrews ↗</a>
+        ${browse.warning ? hint(browse.warning) : ""}
+      </div>
+      <ul class="catalog-list">${cards}</ul>
+      <p class="catalog-empty" hidden>Nenhum resultado. Tente outro nome, VD ou elemento.</p>
+    </div>`,null);
+    const {query,element}=form.elements, list=form.querySelector(".catalog-list");
+    function filter() {
+      browse.query=query.value;
+      browse.element=element.value;
+      const terms=normalize(query.value.trim()).replace(/\bvd\s*:?\s*(?=\d)/g,"").split(/\s+/);
+      let count=0;
+      for (const item of list.children) {
+        const matches=terms.every(term=>/^\d+$/.test(term)
+          ? Number(item.dataset.vd)===Number(term)
+          : item.dataset.search.includes(term));
+        const categoryMatch = element.value === "Homebrews"
+          ? item.dataset.homebrew === "true"
+          : !element.value || item.dataset.filter === element.value;
+        item.hidden = !matches || !categoryMatch;
+        if (!item.hidden) count++;
+      }
+      form.querySelector(".catalog-tools span").textContent=count+(count===1?" ficha":" fichas");
+      form.querySelector(".catalog-empty").hidden=!!count;
+      list.scrollTop=0;
+    }
+    query.oninput=element.onchange=filter;
+    filter();
+    if (restore) {
+      list.scrollTop=browse.top;
+      list.querySelector(`[data-cmd="preview"][data-key="${browse.index}"]`)?.focus({preventScroll:true});
+    }
+  }
+
+  async function addThreat(index) {
+    const scene=openScene, u=galleryEntries[index];
+    const names=values(scene.units).map(other=>other.name);
+    let name=u.name;
+    for (let n=2; names.includes(name); n++) name=u.name+" "+n;
+    // O identificador do acervo local nunca identifica um participante da cena.
+    await sceneCmd("threat", { ...u, id: "", name }, scene);
+    if (scene.status==="planned") return handle("details",scene.id);
+    notify(name+" entrou na cena.");
+  }
+
+  function threatForm(scene,key="",template=-1) {
+    openScene = scene;
+    const u = key ? scene.units[key] : galleryEntries?.[template] || threatTemplates.at(-1);
+    const attrs=["Tipo e tamanho","VD","Defesa","FOR","INT","PRE","VIG"];
+    const editable=Object.keys(u.info).filter(k=>!["Página","Iniciativa"].includes(k));
+    modal(key ? "Editar ficha" : "Personalizar ficha",
+      (key ? "" : btn("browse","Voltar ao catálogo","","arrow-left","subtle")) +
+      field("name","Nome",u.name,"required maxlength=80") + (u.info.Iniciativa==="Manual" ? hint("Iniciativa definida pelo mestre.") : tick("enemy","Inimigo · iniciativa em grupo",u.enemy)) +
+      grid(integer("hp","PV atuais",u.hp)+integer("max","PV máximos",u.max)+
+        (u.info.Iniciativa==="Manual" ? "" : integer("agi","AGI",u.agi)+
+          integer("dice","Iniciativa · dados",u.dice)+integer("bonus","Iniciativa · bônus",u.bonus)) +
+        editable.filter(k=>attrs.includes(k)).map(k=>field(k,k,u.info[k],"maxlength=100")).join("")) +
+      field("art","Imagem personalizada","","type=file accept=image/png,image/webp,image/jpeg") +
+      (u.photo ? tick("removeArt","Remover imagem atual") : "") +
+      hint("Separe as ações por linha. Escreva dados como 2d20+5 e 1d6+3 para habilitar os botões de rolagem.") +
+      editable.filter(k=>!attrs.includes(k)).map(k=>["Ataques","Habilidades e ações","Condições e notas","Descrição"].includes(k) ?
+        area(k,k,u.info[k],"maxlength=8000") : field(k,k,u.info[k],"maxlength=500")).join(""),
+      async d => {
+        const photo = d.art.size ? await encodeThreatPhoto(d.art) : d.removeArt ? "" : u.photo;
+        await sceneCmd("threat", { id:key, name:d.name, enemy:!!d.enemy, hp:+d.hp, max:+d.max,
+          agi:+(d.agi ?? 0), dice:+(d.dice ?? 0), bonus:+(d.bonus ?? 0), photo,
+          info:{...u.info,...Object.fromEntries(editable.map(k=>[k,d[k]]))} }, scene);
+      }, key ? "Salvar ficha" : "Adicionar à cena");
+  }
+
+  function threatCard(scene,key,preview) {
+    openScene = scene;
+    const u = key ? scene.units[key] : galleryEntries[preview], t=u.info;
+    const live = key && scene.status==="live", editable = key && scene.status!=="ended";
+    const actions=[], {entries,senses}=threatSkills(u);
+    const wounded = Number(t.Machucado) || Math.floor(u.max/2);
+    const register = (label,roll) => actions.push({unit:key,label:label.slice(0,160),...roll})-1;
+    function skill([name,value]) {
+      const label=`<span>${esc(name)}</span><b>${esc(value)}</b>`;
+      if (!live || !/^-?\d+d20([+-]\d+)?$/i.test(value) || t.Iniciativa==="Manual")
+        return `<div class="skill-roll">${label}</div>`;
+      const i=register(name,{formula:value.replace(/^-/,""),test:true,lowest:value.startsWith("-")});
+      return `<button type="button" class="skill-roll" data-cmd="use" data-key="${i}">${label}${icon("d20")}</button>`;
+    }
+    function action(line,attack=false,usable=true) {
+      let controls="";
+      if (live) {
+        for (const roll of threatRolls(line,attack)) {
+          const label=roll.critical ? "Crítico · " : roll.attack ? "Atacar"+(roll.attempts>1?" ×"+roll.attempts:"")+" · " : "";
+          controls+=btn("use",label+roll.formula,register((roll.critical?"Crítico · ":"")+line,roll),"d20");
+        }
+        if (usable && !attack) controls+=btn("use","Usar",register(line,{}),"check");
+      }
+      const [name,...detail]=line.split(" · ");
+      const heading=attack && detail.length ? name+" · "+detail.shift() : name;
+      return `<article><strong>${esc(heading)}</strong>${detail.length ? hint(detail.join(" · ")) : ""}${controls?row(controls):""}</article>`;
+    }
+    const sectionIf=(title,content)=>content ? `<section><h3>${esc(title)}</h3>${content}</section>` : "";
+    const facts=items=>items.map(([k,v])=>v ? sectionIf(k,hint(v)) : "").join("");
+    const lines=name=>(t[name] || "").split("\n").filter(Boolean);
+    const stats=`<div class="attributes">${["AGI","FOR","INT","PRE","VIG"].map(k=>`<div>${k}<b>${esc(k==="AGI" ? (t.Iniciativa==="Manual"?"—":u.agi) : t[k])}</b></div>`).join("")}</div>
+      <div class="defenses"><div>Defesa<b>${esc(t.Defesa)}</b></div><div>Deslocamento<b>${esc(t.Deslocamento)}</b></div></div>` +
+      sectionIf("Perícias",entries.map(skill).join("")) +
+      facts([["Sentidos",senses],...["Elementos secundários","Resistências","Imunidades","Vulnerabilidades","Condições e notas"].map(k=>[k,t[k]])]);
+    const attacks=lines("Ataques"), powers=lines("Habilidades e ações");
+    const combat=sectionIf("Presença perturbadora",t["Presença perturbadora"] ? action(t["Presença perturbadora"],false,false) : "") +
+      sectionIf("Ataques",attacks.map(line=>action(line,true)).join("")) +
+      (attacks.length ? hint("Crítico padrão 20/x2. Role o dano de cada acerto separadamente.") : "") +
+      sectionIf("Habilidades e ações",powers.map(line=>action(line)).join("")) +
+      (live ? field("formula","Rolagem adicional","","placeholder=2d6+3") + btn("custom","Rolar dados","","d20") : "");
+    const description=hint(t["Descrição"] || "Esta ficha ainda não tem uma descrição.") +
+      facts([["Elemento",t.Elemento],["Fonte",t["Página"] ? "Livro básico · pág. "+t["Página"] : ""],["Condições e notas",t["Condições e notas"]]]);
+    const tabs=["Status","Combate","Descrição"];
+    modal(key ? "Ficha da cena" : "Prévia da ficha",`<div class="threat-sheet" data-element="${elementOf(t)}">
+      ${threatBanner(u)}
+      <div class="hp-bar" style="--health:${100*u.hp/u.max}%">${u.hp} / ${u.max} PV${u.hp<=wounded?" · Machucado":""}</div>
+      ${editable?`<div class="hp-editor">${integer("hp","Atualizar PV",u.hp)}<button class="ctl light">Salvar PV</button>${btn("edit-unit","Editar ficha",key,"pencil")}</div>`:""}
+      <div class="threat-tabs">${tabs.map((name,i)=>btn("unit-tab",name,i)).join("")}</div>
+      <div class="sheet-scroll">${[stats,combat||hint("Sem ações registradas."),description].map((body,i)=>`<div class="unit-page" aria-label="${tabs[i]}" hidden>${body}</div>`).join("")}</div>
+      ${key ? "" : `<div class="threat-footer">${btn("browse","Voltar","","arrow-left","subtle")}${btn("adapt","Personalizar",preview)}${btn("add-threat","Adicionar",preview,"plus","add-threat")}</div>`}
+    </div>`,editable ? d=>sceneCmd("threat",{...u,id:key,hp:+d.hp},openScene) : null,null);
     form.rolls = actions;
     form.unit = key;
+    switchUnitTab(0);
+  }
+  function switchUnitTab(index) {
+    form.querySelectorAll(".threat-tabs button").forEach((button,i)=>button.setAttribute("aria-pressed",i===index));
+    form.querySelectorAll(".unit-page").forEach((page,i)=>page.hidden=i!==index);
+    form.querySelector(".sheet-scroll").scrollTop=0;
   }
   function combat(s) {
     const gm=state.gm, live=s.status==="live";
@@ -343,9 +476,9 @@
         (gm && live && !s.round ? btn("surprise",u.first===2 ? "Remover surpresa" : "Surpreendido",k) : "") +
         (gm && live && u.waiting ? btn("resume","Agir agora",k) : "") +
         (gm && live ? btn("exclude","Remover",k,"","subtle") : "");
-      return `<article class="fighter ${current ? "acting" : ""}"><div class="identity"><b class="score">${u.value ?? "–"}</b><div>
+      return `<article class="fighter ${current ? "acting" : ""}"><div class="identity"><b class="score">${u.value ?? "–"}</b>${initiativePortrait(u,a)}<div>
         <h3>${esc(u.name)}</h3>${hint([current && "Vez de agir",u.first>Math.max(1,s.round) && "A partir da rodada "+u.first,
-          u.waiting && "Aguardando",s.done?.includes(k) && "Já agiu",u.info && u.hp+"/"+u.max+" PV"].filter(Boolean).join(" · "))}</div></div>${row(buttons)}</article>`;
+          u.info?.Iniciativa==="Manual" && u.value==null && "Informe a iniciativa manualmente",u.waiting && "Aguardando",s.done?.includes(k) && "Já agiu",u.info && u.hp+"/"+u.max+" PV"].filter(Boolean).join(" · "))}</div></div>${row(buttons)}</article>`;
     }).join("");
     return (live ? `<div class="callout"><h3>${s.round ? "Rodada "+s.round+" · "+(s.paused ? "Em pausa" : esc(s.units[s.current]?.name || "Aguardando avanço")) : "Iniciativa"}</h3>
       ${!s.round ? hint("Role pelo sistema ou informe o total. Inimigos usam um teste conjunto com o menor bônus.") : ""}
@@ -424,7 +557,10 @@
         history.replaceState(null,"",url(id,shield));
         return render();
       case "notes": return modal("Anotações do mestre",area("notes","Notas privadas",state.notes,"maxlength=50000 rows=12"),d=>send("notes",d));
-      case "privacy": return send(cmd,{id:k,value:!a.private});
+      case "sharing": return modal("Compartilhamento da ficha",
+        tick("private","Ficha privada · somente você e o mestre visualizam",a.private) +
+        tick("gmEdit","Permitir que o mestre edite a ficha",a.gmEdit !== false),
+        data => send("sharing", { id:k, private:!!data.private, gmEdit:!!data.gmEdit }));
       case "hide": return send(cmd,{id:k,value:!a.hidden});
       case "export": return exportAgent(a.sheet);
       case "view": return view(a);
@@ -439,28 +575,30 @@
       case "finish": return finish();
       case "plan": return plan(k);
       case "search": return search(k);
-      case "threat": return threatForm(s);
+      case "threat": return threatGallery(s);
+      case "browse": return threatGallery(openScene,true);
+      case "new-unit": return threatForm(openScene);
+      case "adapt": return threatForm(openScene,"",+k);
+      case "preview":
+        browse.index=+k;
+        browse.top=form.querySelector(".catalog-list").scrollTop;
+        return threatCard(openScene,"",+k);
+      case "add-threat": return addThreat(+k);
+      case "unit-tab": return switchUnitTab(+k);
       case "unit": return threatCard(dialog.open && openScene ? openScene : s,k);
       case "edit-unit": return threatForm(openScene,k);
       case "use": case "custom": {
         const action=cmd==="use" ? form.rolls[k] : {unit:form.unit,label:"Rolagem adicional",formula:form.elements.formula.value};
-        const pos=dialog.scrollTop;
-        const hp = form.elements.hp.value;
-        await sceneCmd("use",action);
-        threatCard(active(),action.unit);
-        form.elements.hp.value=hp;
-        dialog.scrollTop=pos;
-        const result = form.querySelector("output");
-        form.querySelector("header").after(result);
-        result.textContent=state.log[0][1];
-        result.scrollIntoView({block:"nearest"});
+        await send("use",{scene:openScene.id,step:openScene.step,...action},true);
+        openScene=active();
+        if (dialog.open) notify(state.log[0][1]);
         return;
       }
       case "include": return modal("Incluir agente",select("unit","Agente",values(state.agents).filter(a=>!s.units[a.id]).map(a=>[a.id,a.name])) +
         hint("Quem chega após o início das rodadas age na rodada seguinte."),d=>sceneCmd("include",d));
       case "exclude": if (confirm("Retirar "+s.units[k].name+" desta cena?")) return sceneCmd(cmd,{unit:k}); return;
       case "initiative": return modal("Iniciativa · "+s.units[k].name,integer("value","Total informado",s.units[k].value ?? "")+
-        btn("automatic","Rolar pelo sistema",k,"d20"),d=>sceneCmd("initiative",{unit:k,value:+d.value}),"Registrar total");
+        (s.units[k].info?.Iniciativa==="Manual" ? hint("Esta ameaça não faz testes. Escolha quando ela age.") : btn("automatic","Rolar pelo sistema",k,"d20")),d=>sceneCmd("initiative",{unit:k,value:+d.value}),"Registrar total");
       case "automatic": return sceneCmd("initiative",{unit:k});
       case "delay": {
         const u=s.units[s.current];

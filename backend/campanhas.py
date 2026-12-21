@@ -63,8 +63,9 @@ def sheet_input(d, key):
     check(isinstance(sheet, dict))
     sheet["id"] = key
     sheet["name"] = text(sheet["name"], 150)
-    check(sheet["className"] in ("Combatente", "Especialista", "Ocultista"))
-    check(number(sheet["nex"], 5, 99) % 5 == 0 or sheet["nex"] == 99)
+    check(sheet["className"] in ("Combatente", "Especialista", "Ocultista", "Sobrevivente"))
+    check(number(sheet["nex"], 0, 99) % 5 == 0 or sheet["nex"] == 99)
+    check((sheet["nex"] == 0) == (sheet["className"] == "Sobrevivente"))
     for k in ("Agilidade", "Força", "Intelecto", "Presença", "Vigor"):
         number(sheet["attributes"][k], 0, 99)
     for k in ("PV", "PE", "SAN"):
@@ -97,18 +98,20 @@ def update(c, d):
         key = uid()
         sheet, profile = sheet_input(d, key)
         c["agents"][key] = dict(id=key, owner=g.actor, sheet=sheet, initiative=profile, rev=1,
-                                private=d.get("private") is True, hidden=False)
+                                private=d.get("private") is True, gm_edit=d.get("gmEdit", True) is True, hidden=False)
         return
     if g.actor not in c["members"]:
         raise PermissionError
-    if not gm and action not in ("sheet", "roll", "privacy", "plan", "initiative"):
+    if not gm and action not in ("sheet", "roll", "privacy", "sharing", "plan", "initiative"):
         raise PermissionError
-    if action in ("sheet", "privacy", "hide", "roll"):
+    if action in ("sheet", "privacy", "sharing", "hide", "roll"):
         a = c["agents"][d["id"]]
         owner = a["owner"] == g.actor
         if not (owner or gm):
             raise PermissionError
         if action == "sheet":
+            if not (owner or a.get("gm_edit", True)):
+                raise PermissionError
             if a["rev"] != d["rev"]:
                 raise RuntimeError("Ficha alterada em outra tela. Recarregue antes de editar.")
             sheet, profile = sheet_input(d, a["id"])
@@ -120,7 +123,12 @@ def update(c, d):
                 if not active["round"]:
                     unit.update(profile)
         elif action == "roll":
+            if not (owner or a.get("gm_edit", True)):
+                raise PermissionError
             cenas.log(c, f"{a['sheet']['name']} · {text(d['result'], 1000)}")
+        elif action == "sharing" and owner:
+            check(type(d.get("private")) is bool and type(d.get("gmEdit")) is bool)
+            a.update(private=d["private"], gm_edit=d["gmEdit"])
         elif action == "privacy" and owner:
             a["private"] = d["value"] is True
         elif action == "hide" and gm:
@@ -182,6 +190,8 @@ def project(c, version):
             continue
         item = dict(id=key, name=a["sheet"]["name"], mine=mine, private=a["private"],
                     player=c["members"][a["owner"]]["id"])
+        if gm or mine:
+            item["gmEdit"] = a.get("gm_edit", True)
         if gm:
             item["hidden"] = a["hidden"]
         if mine or gm or not a["private"]:
@@ -192,6 +202,8 @@ def project(c, version):
                   scenes={k: show_scene(c, s, gm, agents) for k, s in c["scenes"].items()})
     if gm:
         result.update(invite=c["invite"], notes=c["notes"], log=c["log"])
+        directory = Path(current_app.static_folder) / "assets" / "bestiario"
+        result["portraits"] = [p.stem for p in directory.glob("[0-9][0-9][0-9].jpg")]
     return result
 
 

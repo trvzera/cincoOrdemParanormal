@@ -19,7 +19,10 @@ const sources = document.querySelector("#sources");
 const editor = document.querySelector("#origin-editor");
 const homebrewDialog = document.querySelector("#homebrew");
 const homebrewKey = "cinco:origins";
-let selectedClass;
+let selectedClass, normalClass;
+const survivorMode = () => selectedClass === survivorClass;
+const attributeBudget = () => survivorMode() ? 3 : 4;
+const creationNex = () => survivorMode() ? 0 : initialNex;
 let selectedOrigin;
 let homebrewMode = false;
 
@@ -55,7 +58,7 @@ function updateControls() {
   const valid = [
     () => Boolean(selectedClass),
     () => selectedOrigin && new Set(benefits().trainedSkills).size === 2,
-    () => freeMode() || remainingPoints(attributes) === 0,
+    () => freeMode() || remainingPoints(attributes, attributeBudget()) === 0,
     () => Boolean(fields.name.value.trim()),
   ];
   next.disabled = saving || !valid[step]();
@@ -80,8 +83,9 @@ function goTo(index) {
   });
   const last = step === panels.length - 1;
   next.innerHTML = last ? `Criar ficha ${icon("check")}` : `Continuar ${icon("arrow-right")}`;
-  if (last) document.querySelector("#overview").textContent = [selectedClass.name, selectedOrigin.name, `NEX ${initialNex}%`].join(" · ");
+  if (last) document.querySelector("#overview").textContent = [selectedClass.name, selectedOrigin.name, `NEX ${creationNex()}%`, survivorMode() && "Estágio 1"].filter(Boolean).join(" · ");
   if (step === 1) {
+    document.querySelector("#survivor-option").setAttribute("aria-pressed", String(survivorMode()));
     positionPill(sources);
     next.innerHTML = `<span></span>${icon("arrow-right")}`;
     next.querySelector("span").textContent = selectedOrigin ? "Usar " + selectedOrigin.name : "Usar origem";
@@ -112,10 +116,24 @@ function addText(parent, tag, text) {
 }
 
 setupClasses((entry) => {
-  selectedClass = entry;
-  updateControls();
+  selectedClass = normalClass = entry;
+  refreshScores();
   goTo(1);
 });
+
+document.querySelector("#start-survivor").onclick = () => {
+  selectedClass = survivorClass;
+  refreshScores();
+  goTo(1);
+};
+
+document.querySelector("#survivor-option").onclick = event => {
+  const active = survivorMode();
+  selectedClass = active ? normalClass : survivorClass;
+  event.currentTarget.setAttribute("aria-pressed", String(survivorMode()));
+  refreshScores();
+  if (!selectedClass) goTo(0);
+};
 
 const manualSkills = document.querySelector("#skill-choice");
 
@@ -239,8 +257,8 @@ showOrigins(false);
 
 if (freeMode()) document.querySelector("#score-help").textContent =
   "Toque nos círculos ou use as setas. As restrições estão desativadas nas configurações da ficha.";
-const { refreshScores, activateScore } = setupAttributeControls(diagram, attributes, canAdjust, () => {
-  const points = remainingPoints(attributes);
+const { refreshScores, activateScore } = setupAttributeControls(diagram, attributes, (values, name, change) => canAdjust(values, name, change, attributeBudget()), () => {
+  const points = remainingPoints(attributes, attributeBudget());
   document.querySelector("#remaining").innerHTML = `<b>${points}</b> ${points === 1 ? "ponto disponível" : "pontos disponíveis"}`;
   if (freeMode()) document.querySelector("#remaining").textContent = "Distribuição livre";
   updateControls();
@@ -263,7 +281,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const originData = benefits();
     const agent = {
-      id: newAgentId(), className: selectedClass.name, origin: selectedOrigin.name, nex: initialNex,
+      id: newAgentId(), className: selectedClass.name, origin: selectedOrigin.name, nex: creationNex(),
       originSkills: originData.trainedSkills,
       trainedSkills: trainingPlan(selectedClass, attributes.Intelecto, originData.trainedSkills).fixed,
       homebrew: selectedOrigin.homebrew ? selectedOrigin : undefined,

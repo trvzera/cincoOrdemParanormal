@@ -55,15 +55,18 @@ function stepResource(current, maximum, delta) {
 // permanece local, mantendo as fichas no endereço original do navegador.
 function localSheetStats(data) {
   const { className, attributes, origin, load, nex, armor = "none", shield } = data;
-  const type = agentClasses.find((entry) => entry.name === className);
+  const type = classInfo(className);
   const capacity = loadCapacity(data);
   const total = load + equippedLoad(data);
   if (!Number.isInteger(load) || load < 0 || (!data.unrestricted && total > 2 * capacity)) {
     throw new Error("A carga total não pode exceder o dobro da capacidade.");
   }
   const overloaded = total > capacity;
-  const level = nex === 99 ? 20 : nex / 5;
-  if (!Number.isInteger(level) || level < 1 || nex > 99) throw new Error("Nível de exposição inválido.");
+  const survivor = className === "Sobrevivente";
+  const level = nex === 99 ? 20 : survivor ? 1 : nex / 5;
+  if (!type || !Number.isInteger(level) || level < 1 || nex > 99 || survivor !== (nex === 0)) {
+    throw new Error("Classe ou nível de exposição inválido.");
+  }
   const solo = Number(origin === "Revoltado" && data.solo === true);
   const resources = initialResources(type, attributes, origin);
   resources.PV += (level - 1) * (type.lifeGain + attributes.Vigor + Number(origin === "Desgarrado"));
@@ -81,7 +84,7 @@ function localSheetStats(data) {
       + (["Policial","Ginasta"].includes(origin) ? 2 : 0) + solo - (overloaded ? 5 : 0),
     speed: (overloaded ? 6 : 9) + (origin === "Ginasta" ? 3 : 0) + (effects?.speed || 0),
     capacity, overloaded,
-    effortLimit: level + solo + Number(origin === "Universitário"),
+    effortLimit: survivor ? 1 : level + solo + Number(origin === "Universitário"),
   };
 }
 
@@ -116,8 +119,8 @@ async function baseSheetStats(agent, load = 0, mode = "creation") {
 function transcendenceCost(character) {
   const powers = (character.addedAbilities || []).filter((power) =>
     !power.homebrew && power.name === "Transcender" && (power.learnedNex || 5) <= character.nex);
-  if (!powers.length) return 0;
-  const type = agentClasses.find((entry) => entry.name === character.className);
+  if (!powers.length || character.nex === 0) return 0;
+  const type = classInfo(character.className);
   const gain = type.sanityGain + Number(!character.homebrew && character.origin === "Vítima");
   const increases = (character.nex === 99 ? 20 : character.nex / 5) - 1;
   return Math.min(increases, powers.length) * gain;

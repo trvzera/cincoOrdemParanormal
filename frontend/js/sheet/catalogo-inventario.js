@@ -5,6 +5,7 @@ const inventoryGroups = {
   armor: "Proteções",
   equipment: "Equipamentos",
   paranormal: "Itens paranormais",
+  homebrew: "Homebrews",
 };
 const inventoryGroupOrder = Object.keys(inventoryGroups);
 const inventoryCategories = document.querySelector("#inventory-categories");
@@ -69,7 +70,9 @@ function appendInventoryEntry(parent, item, known) {
     const penalty = item.section === "armor" ? "nos testes de Força e Agilidade" : "no ataque";
     textNode(body, "p", "Sem proficiência, aplique −2d20 " + penalty + ".").className = "catalog-reason";
   }
-  const quantity = agent.inventory.filter(entry => (entry.model || entry.kind) === item.model).length;
+  const quantity = agent.inventory.filter(entry => item.homebrew
+    ? entry.kind === "item" && entry.name === item.name
+    : (entry.model || entry.kind) === item.model).length;
   if (quantity) textNode(body, "p", "No inventário · " + quantity);
   if (!body.children.length) textNode(body, "p", "Ocupa " + item.size + space + " no inventário.");
 
@@ -78,7 +81,9 @@ function appendInventoryEntry(parent, item, known) {
   add.className = "secondary-button";
   add.setAttribute("aria-label", "Adicionar " + item.name);
   add.setAttribute("aria-haspopup", "dialog");
-  add.onclick = () => editItem(-1, item.model);
+  add.onclick = item.homebrew
+    ? () => editItem(-1, "item", undefined, false, item)
+    : () => editItem(-1, item.model);
 }
 
 function renderInventoryCatalog() {
@@ -89,7 +94,14 @@ function renderInventoryCatalog() {
   let count = 0;
   inventoryResults.replaceChildren();
   inventoryResults.scrollTop = 0;
-  for (const item of inventoryEntries) {
+  let custom = [];
+  let unreadable = false;
+  try {
+    custom = loadHomebrews("item").map(item => ({ ...item, homebrew: true, kind: "item", section: "homebrew", note: item.description, notes: item.description }));
+  } catch {
+    unreadable = true;
+  }
+  for (const item of [...inventoryEntries, ...custom]) {
     if (section && item.section !== section) continue;
     if (term && !normalized(item.name).includes(term)) continue;
     const hasRequirement = item.kind === "weapon" || item.section === "armor";
@@ -106,12 +118,13 @@ function renderInventoryCatalog() {
     count++;
   }
   inventoryCatalogStatus.textContent = count === 1 ? "1 item encontrado" : `${count} itens encontrados`;
+  if (unreadable) inventoryCatalogStatus.textContent += " · Não foi possível ler os homebrews.";
   if (!count) textNode(inventoryResults, "p", "Nenhum item com esses filtros.").className = "catalog-empty";
 }
 
 function changeInventoryCategory() {
   const section = inventoryCategories.dataset.value;
-  const nonCombat = ["ammo","equipment","paranormal"].includes(section);
+  const nonCombat = ["ammo","equipment","paranormal","homebrew"].includes(section);
   const armor = section === "armor";
   inventoryProficiency.parentElement.hidden = nonCombat;
   for (const option of [...inventoryProficiency.options].slice(3)) option.disabled = armor;

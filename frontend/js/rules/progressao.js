@@ -16,6 +16,7 @@ const classMilestones = {
 };
 
 function progression(className) {
+  if (className === "Sobrevivente") return [{ nex: 0, limit: 1, feature: "Estágio 1 · Empenho" }];
   return Array.from({ length: 20 }, (_, index) => {
     const limit = index + 1;
     const nex = Math.min(99, limit * 5);

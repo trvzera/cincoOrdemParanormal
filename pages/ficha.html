@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="../frontend/css/catalogos.css">
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/shared/homebrews.js" defer></script>
     <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/campaign/connection.js" defer></script>
@@ -66,9 +67,9 @@
   <body>
     <a class="skip-link" href="#conteudo">Ir para a ficha</a>
     <header class="sheet-bar">
-      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
+      <a href="../index.html#inicio" class="brand"><span class="brand-mark"></span>CINCO</a>
       <span>Ficha do agente</span>
-      <a class="exit" href="../index.html"><i data-icon="arrow-left"></i>Minhas fichas</a>
+      <a class="exit" href="../index.html#fichas"><i data-icon="arrow-left"></i>Minhas fichas</a>
     </header>
     <main class="sheet record" id="conteudo" tabindex="-1">
       <header class="record-title">
@@ -563,6 +564,13 @@
         <h2 id="settings-title">Configurações da ficha</h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar configurações"><i data-icon="x"></i></button>
       </div>
+      <section id="sheet-sharing" hidden aria-labelledby="sharing-heading">
+        <h3 id="sharing-heading">Compartilhamento na campanha</h3>
+        <label class="settings-option">Ficha privada<input type="checkbox" role="switch" id="private-sheet" aria-describedby="private-sheet-hint"></label>
+        <p class="hint" id="private-sheet-hint">Somente você e o mestre veem a ficha. O nome do agente continua visível na mesa.</p>
+        <label class="settings-option">Permitir que o mestre edite a ficha<input type="checkbox" role="switch" id="gm-edit"></label>
+        <p id="sharing-status" role="status"></p>
+      </section>
       <label class="field roll-volume-field" for="roll-volume">Volume das rolagens
         <output id="roll-volume-value" for="roll-volume"></output>
       </label>

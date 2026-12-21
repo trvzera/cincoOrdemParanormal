@@ -3,6 +3,8 @@ import re
 from secrets import randbelow, token_hex
 from time import time
 
+THREAT_PHOTO = re.compile(r"data:image/(webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*")
+
 MEALS = ("Favorito", "Nutritivo", "Energético", "Rápido")
 REST = {"Precária": .5, "Normal": 1, "Confortável": 2, "Luxuosa": 3}
 ACTIONS = ("Alimentar-se", "Dormir", "Exercitar-se", "Ler", "Manutenção", "Relaxar", "Revisar caso")
@@ -73,7 +75,12 @@ def threat(s, data):
     unit = dict(name=text(data["name"], 80), agi=number(data["agi"], 0, 30),
                 dice=number(data["dice"], -10, 30), bonus=number(data["bonus"]),
                 info=fields, hp=number(data["hp"], 0, maximum), max=maximum,
-                enemy=data["enemy"] is True, value=None, first=s["round"] + 1, group=uid())
+                enemy=data["enemy"] is True and fields.get("Iniciativa") != "Manual", value=None, first=s["round"] + 1, group=uid())
+    photo = data.get("photo", old.get("photo") if old else None)
+    if photo:
+        check(isinstance(photo, str) and len(photo) <= 180000 and THREAT_PHOTO.fullmatch(photo),
+              "Imagem da ameaça inválida.")
+        unit["photo"] = photo
     if old:
         unit.update({k: old[k] for k in ("value", "first", "group", "rank", "delayed", "waiting") if k in old})
     if not s["round"] and (not old or any(old[k] != unit[k] for k in ("enemy", "bonus", "agi", "dice"))):
@@ -100,6 +107,7 @@ def initiative(c, s, key, value, gm):
     base = min(group, key=lambda u: u["bonus"])
     details = "manual"
     if value is None:
+        check(unit.get("info", {}).get("Iniciativa") != "Manual", "Informe a iniciativa manualmente.")
         value, details = roll(base)
     for u in group:
         u.update(value=number(value), rank=[])
@@ -192,7 +200,7 @@ def combat(c, s, d, gm):
         units[key]["first"] = 2 if units[key]["first"] == 1 else 1
     elif cmd == "rollAll":
         for k, u in units.items():
-            if u["value"] is None:
+            if u["value"] is None and u.get("info", {}).get("Iniciativa") != "Manual":
                 initiative(c, s, k, None, gm)
         break_ties(c, s)
     elif cmd == "begin":
@@ -228,15 +236,18 @@ def combat(c, s, d, gm):
         formula = text(d.get("formula", ""), 50, False).replace(" ", "").lower()
         result = ""
         if formula:
-            match = re.fullmatch(r"([0-9]{1,2})d(4|6|8|10|12|20|100)([+-][0-9]{1,3})?", formula)
+            match = re.fullmatch(r"([0-9]{1,2})d(2|3|4|6|8|10|12|20|100)([+-][0-9]{1,3})?", formula)
             check(match, "Use uma expressão como 2d20+5 ou 1d6.")
             count, sides, bonus = match.groups()
             attempts = number(d.get("attempts", 1), 1, 12)
             threshold = number(d.get("threshold", 20), 1, 20)
             results = []
+            result_fn = sum
+            if d.get("test"):
+                result_fn = min if d.get("lowest") else max
             for _ in range(attempts):
                 dice = [randbelow(int(sides)) + 1 for _ in range(number(int(count), 1, 60))]
-                total = (max(dice) if d.get("test") else sum(dice)) + int(bonus or 0)
+                total = result_fn(dice) + int(bonus or 0)
                 critical = " (ameaça de crítico)" if d.get("attack") and max(dice) >= threshold else ""
                 results.append(f"{dice} → {total}{critical}")
             result = f" · {formula} " + " / ".join(results)
@@ -337,7 +348,7 @@ def recovery(c, s):
         meals = p["meals"][:2 if chef else 1]
         origin = "" if a.get("homebrew") else a.get("origin")
         level = 20 if a["nex"] == 99 else a["nex"] // 5
-        limit = level + int(origin == "Universitário") + int(origin == "Revoltado" and a.get("solo") is True)
+        limit = 1 if a["nex"] == 0 else level + int(origin == "Universitário") + int(origin == "Revoltado" and a.get("solo") is True)
         factor = REST[s["rest"]]
         gain = dict(PV=0, PE=0, SAN=0)
         if "Dormir" in acts:

@@ -6,6 +6,8 @@ let supplyFocus;
 function showInventoryLimits() {
   const profession = skillModifiers(agent, "Profissão").rank;
   const { patent, credit, limits, base, extra, counts } = inventoryLimits(agent, profession);
+  const survivor = agent.className === "Sobrevivente";
+  prestige.closest(".prestige").hidden = survivor;
   prestige.value = agent.prestige || 0;
   document.querySelector("#patent").textContent = patent;
   document.querySelector("#credit").textContent = credit;
@@ -32,6 +34,7 @@ function showInventoryLimits() {
     cell.querySelector("strong").firstChild.data = counts[i] + " / ";
     const input = cell.querySelector("input");
     input.value = max;
+    input.readOnly = survivor;
     input.title = "Padrão da ficha · " + base[i] + ". Apague para restaurar.";
     input.onkeydown = event => {
       if (event.key === "Escape") input.value = max;
@@ -57,8 +60,9 @@ function showInventoryLimits() {
   const notes = [];
   if (agent.inventory.some(item => effectiveCategory(agent,item) > 4)) notes.push("Há itens acima da categoria IV.");
   if (exceeded.length) notes.push("Acima do limite em " + exceeded.join(", ") + ".");
-  if (profession) notes.push("Profissão concede 1 item adicional de categoria " + categories[profession / 5] + ".");
-  if (!agent.homebrew && agent.origin === "Magnata") notes.push("Crédito ajustado pela origem Magnata.");
+  if (survivor) notes.push("Até um item de categoria I e itens de categoria 0 compatíveis com a origem.");
+  if (!survivor && profession) notes.push("Profissão concede 1 item adicional de categoria " + categories[profession / 5] + ".");
+  if (!survivor && !agent.homebrew && agent.origin === "Magnata") notes.push("Crédito ajustado pela origem Magnata.");
   const note = document.querySelector("#quota-note");
   note.textContent = notes.join(" ");
   note.classList.toggle("exceeded", exceeded.length > 0);
@@ -492,10 +496,10 @@ function loadItemFields(item) {
   previewItem();
 }
 
-function editItem(index, modelChoice, returnFocus, thickAmmo = false) {
+function editItem(index, modelChoice, returnFocus, thickAmmo = false, initialItem = null) {
   supplyFocus = returnFocus;
   editingItem = index;
-  const item = agent.inventory[index];
+  const item = agent.inventory[index] ?? initialItem;
   const model = modelChoice ?? item?.model ?? item?.kind;
   itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
   photoRequest++;
@@ -503,12 +507,12 @@ function editItem(index, modelChoice, returnFocus, thickAmmo = false) {
   showItemPhoto(item?.photo);
   itemFields.notes.value = item?.notes || "";
   loadItemFields(item || (thickAmmo ? {thickAmmo:true} : null));
-  document.querySelector("#item-heading").textContent = item ? item.name : "Adicionar item";
-  itemForm.querySelector(".primary-button").textContent = item ? "Salvar item" : "Adicionar item";
+  document.querySelector("#item-heading").textContent = item?.name || "Adicionar item";
+  itemForm.querySelector(".primary-button").textContent = index >= 0 ? "Salvar item" : "Adicionar item";
   itemDialog.showModal();
   itemDialog.scrollTop = 0;
   itemPanels.scrollTop = 0;
-  if (!item && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
+  if (index < 0 && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
 }
 
 async function updateItems(items, index, selector = ".item-info") {

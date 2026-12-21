@@ -45,8 +45,8 @@ function importJSON(text) {
       natural(item.multiplier) && item.multiplier <= 10 && natural(item.threat) && named(item.type)));
 
   function validate(a) {
-    if (!record(a) || !named(a.name) || !["Combatente","Especialista","Ocultista"].includes(a.className) ||
-        !validNex(a.nex) || !string(a.origin) || !record(a.attributes) ||
+    if (!record(a) || !named(a.name) || !["Combatente","Especialista","Ocultista","Sobrevivente"].includes(a.className) ||
+        (a.className === "Sobrevivente" ? a.nex !== 0 : !validNex(a.nex)) || !string(a.origin) || !record(a.attributes) ||
         !attributeNames.every(key => natural(a.attributes[key]) && a.attributes[key] <= 99) ||
         Object.keys(a.attributes).length !== attributeNames.length) {
       throw new Error("Escolha um JSON de ficha exportado pelo CINCO, com nome, classe, origem, NEX e atributos.");

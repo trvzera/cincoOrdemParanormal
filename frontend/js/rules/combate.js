@@ -5,7 +5,7 @@ function workWeapon(character, item) {
 
 function proficient(character, item) {
   const extra = character.extraProficiencies || [];
-  if (item.kind === "light") return character.className !== "Ocultista" || extra.includes("light");
+  if (item.kind === "light") return ["Combatente", "Especialista"].includes(character.className) || extra.includes("light");
   if (item.kind === "heavy" || item.kind === "shield") return activePower(character, "Proteção Pesada") || extra.includes("heavy");
   if (item.proficiency === "simples" || extra.includes(item.proficiency) || workWeapon(character, item)) return true;
   if (item.type === gun && item.ammo === "Balas longas" && activePower(character, "Mira de Elite")) return true;

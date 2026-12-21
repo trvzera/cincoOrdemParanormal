@@ -29,6 +29,8 @@ python3 -m pip install -r requirements.txt
 python3 -m backend.app
 ```
 
+Também é possível executar `python3 backend/app.py` ou abrir `backend/app.py` pelo botão de executar do editor, usando o mesmo interpretador da instalação. Escolha uma forma de iniciar por vez. Para encerrar o servidor no terminal, pressione **Ctrl+C**.
+
 Abra [http://127.0.0.1:5050](http://127.0.0.1:5050). O servidor atende somente o computador local. O endpoint `POST /api/calcular` recebe classe, origem do livro, NEX, atributos, proteções e espaços ocupados. A biblioteca continua no navegador. Entrar em uma campanha envia uma cópia da ficha ao servidor da mesa.
 
 Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse modo, os cálculos são feitos em JavaScript. **Cada porta tem uma biblioteca separada.** Se você já tem fichas na porta 5500, continue usando esse endereço para acessá-las.
@@ -44,6 +46,8 @@ Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse mod
 
 **Hospedagem.** O endereço 127.0.0.1 funciona apenas no próprio computador. Para convidar outros dispositivos, hospede o aplicativo Flask com um servidor WSGI em um endereço HTTPS acessível ao grupo, com armazenamento persistente. Abra o endereço compartilhado antes de criar a mesa. O GitHub Pages e o Live Server só atendem a parte estática. O banco SQLite padrão fica em `instance/cinco.sqlite3`. Use a variável `CINCO_DB` para definir um arquivo fora da pasta pública e inclua o banco nos backups. Evite servir o diretório do banco por um servidor estático.
 
+Se o banco já estiver em `backend/instance/cinco.sqlite3` e não houver um banco em `instance/`, o CINCO continuará usando o arquivo existente em todos os modos de inicialização.
+
 Para hospedar em Linux, use a raiz do repositório como diretório de trabalho. Configure a instalação e a inicialização com os comandos abaixo, nessa ordem.
 
 ```sh
@@ -57,8 +61,18 @@ Se a hospedagem apagar os arquivos a cada implantação, monte um volume persist
 
 - **Investigação** (págs. 79–81). A pista básica aparece na abertura. Defina pontos de interesse, uma DT inicial por ponto e uma pista por linha. Registre a abordagem e o total de cada agente. O mestre pode ajustar a DT e escolher qual pista o sucesso libera. Facilitar dá +2 na próxima busca dos aliados, sem acumular. A urgência limita as rodadas e pode cair a cada três falhas. O prazo esgotado bloqueia novas ações até o mestre encerrar a cena.
 - **Combate** (págs. 82–83 e 87). Os jogadores e o mestre podem informar totais ou rolar. Os inimigos iniciais compartilham um teste com o menor bônus. Escolha o desempate do livro por nova rolagem ou a variante por Agilidade e sorte. Quem entra depois do início das rodadas age a partir da próxima. Para atrasar, informe uma iniciativa menor ou deixe o valor vazio para aguardar. O limite é o negativo do bônus de Iniciativa. A nova posição vale até o fim do combate. O mestre pode pausar, avançar ou encerrar, inclusive sem participantes.
-- **Ameaças** (págs. 178–179, 202–203 e 284). Prepare pelo botão **Ver cena** ou adicione em combate. Há seis modelos editáveis e uma ficha em branco. Os testes de ataque repetidos rolam juntos. Após conferir a Defesa, clique no dano normal ou crítico por acerto. Resistências, efeitos narrativos e a aplicação do dano no alvo ficam a cargo do mestre. Para NPCs que usam uma ficha de agente, o mestre também pode adicionar um agente próprio.
+- **Ameaças** (págs. 178–179 e 182–284). Em **Ver cena** ou durante o combate, abra **Adicionar criatura ou NPC**. Busque por nome, VD ou elemento. Há 49 fichas de criaturas e relíquias do livro básico, o Empecilho, três NPCs e uma ficha em branco. Use **Ficha** para consultar e personalizar ou **Adicionar** para inserir uma cópia independente. Para a Anomalia, o mestre indica a iniciativa manualmente. Os testes de ataque repetidos rolam juntos. Após conferir a Defesa, clique no dano normal ou crítico por acerto. Resistências, efeitos narrativos e a aplicação do dano no alvo ficam a cargo do mestre. Para NPCs que usam uma ficha de agente, o mestre também pode adicionar um agente próprio.
 - **Interlúdio** (págs. 90 e 92–93). Cada agente pode escolher até duas ações. O mestre define as condições, os pratos disponíveis e as DTs de revisão, além de poder atribuir as escolhas. A prévia considera as refeições e as decisões do grupo. O encerramento aplica os benefícios uma vez. Para manutenção, registre os PV máximos e marque 0 PV no item pelo inventário da campanha. Leitura e exercício permitem gastar +1d6 nos testes da ficha. **Finalizar missão** limpa as reservas.
+
+### Retratos locais do bestiário
+
+Sem retratos, os cards usam os símbolos dos elementos. No macOS, para gerar as 49 miniaturas a partir da sua cópia do PDF de maio de 2026, execute na raiz do projeto e atualize a página da campanha.
+
+```sh
+swift scripts/retratos.swift "/caminho/para/LIVROREGRAS(MAIO-26).pdf"
+```
+
+As miniaturas ficam em `frontend/assets/bestiario/`, fora do Git. O servidor local as disponibiliza como arquivos estáticos. Mantenha o PDF e os retratos fora de publicações.
 
 ## Organização
 
@@ -228,7 +242,7 @@ O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volt
 
 ## Em desenvolvimento
 
-Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. A execução automática de rituais está em estudo. O catálogo de ameaças ainda é parcial.
+Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. A execução automática de rituais está em estudo. O bestiário cobre as criaturas e relíquias do livro básico. A seleção de NPCs é parcial.
 
 ## Testes
 

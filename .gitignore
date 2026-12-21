@@ -12,3 +12,6 @@ frontend/assets/fonts/local/
 
 # Campanhas locais do Flask
 instance/
+
+# Retratos extraídos da cópia pessoal do livro
+frontend/assets/bestiario/

@@ -107,7 +107,7 @@ function showDefense() {
   document.querySelector("#block").textContent = Math.max(0, fortitude.total);
   const summary = document.querySelector("#equipment-summary");
   summary.replaceChildren();
-  const type = agentClasses.find((entry) => entry.name === agent.className);
+  const type = classInfo(agent.className);
   const proficiencies = [type.proficiencies];
   for (const [power, group] of [
     ["Armamento Pesado","Armas pesadas"], ["Ninja Urbano","Armas táticas corpo a corpo e de disparo, exceto de fogo"],
@@ -173,8 +173,9 @@ function showDefense() {
 
 function renderAttributes() {
   const levels = progression(agent.className);
-  const classType = agentClasses.find((entry) => entry.name === agent.className);
+  const classType = classInfo(agent.className);
   document.querySelector("#progression-gains").textContent =
+    agent.nex === 0 ? "Sobrevivente · NEX 0% · Estágio 1" :
     `Por nível após 5% · +${classType.lifeGain} PV + VIG · +${classType.effortGain} PE + PRE · +${classType.sanityGain} SAN`;
   const table = document.querySelector("#sheet-progression tbody");
   table.replaceChildren();
@@ -203,7 +204,7 @@ const attributeEditor = setupAttributeControls(
   document.querySelector("#attribute-inputs"), draftAttributes,
   (values, name, delta) => values[name] + delta >= 0 && (delta < 0 || values[name] < (freeMode() ? 99 : 5)),
   () => {
-    const expected = 9 + [20, 50, 80, 95].filter((level) => agent.nex >= level).length;
+    const expected = (agent.nex === 0 ? 8 : 9) + [20, 50, 80, 95].filter((level) => agent.nex >= level).length;
     const used = Object.values(draftAttributes).reduce((sum, value) => sum + value, 0);
     document.querySelector("#attribute-hint").textContent = `${used} pontos · ${expected} previstos no NEX ${agent.nex}%`;
   },

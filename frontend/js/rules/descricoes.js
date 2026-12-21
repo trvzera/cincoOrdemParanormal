@@ -132,6 +132,7 @@ const abilityDescriptions = {
 };
 
 function abilityDescription(entry) {
+  if (entry.name === "Empenho") return "Gaste 1 PE para somar +2 a um teste de perícia.";
   return abilityDescriptions[entry.name] || entry.description;
 }
 

@@ -585,3 +585,7 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
 .roll-volume-field { display: flex; flex-wrap: wrap; justify-content: space-between; }
 #roll-volume-value { color: var(--secondary); }
 #roll-volume { width: 100%; height: 44px; accent-color: #87b8ff; }
+
+#sheet-sharing { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
+#sheet-sharing h3 { margin-bottom: 10px; font-size: 1rem; }
+#sharing-status:empty { display: none; }

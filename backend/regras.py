@@ -17,6 +17,7 @@ CLASSES = {
     "Especialista": Classe(16, 3, 16, 3, 3, 4),
     "Ocultista": Classe(12, 4, 20, 2, 4, 5),
 }
+SOBREVIVENTE = Classe(8, 2, 8, 2, 1, 2)
 ATRIBUTOS = {"Agilidade", "Força", "Intelecto", "Presença", "Vigor"}
 NEX = (*range(5, 100, 5), 99)
 # Bônus na Defesa e espaços ocupados.
@@ -28,13 +29,14 @@ def calcular_ficha(dados):
     if not isinstance(dados, dict):
         raise ValueError("Dados inválidos.")
     nex = dados.get("nex")
-    if type(nex) is not int or nex not in NEX:
+    if type(nex) is not int or nex not in (0, *NEX):
         raise ValueError("Nível de exposição inválido.")
-    nivel = NEX.index(nex) + 1
+    sobrevivente = nex == 0
+    nivel = 1 if sobrevivente else NEX.index(nex) + 1
     nome = dados.get("className")
-    if not isinstance(nome, str) or nome not in CLASSES:
+    if (sobrevivente and nome != "Sobrevivente") or (not sobrevivente and (not isinstance(nome, str) or nome not in CLASSES)):
         raise ValueError("Classe inválida.")
-    classe = CLASSES[nome]
+    classe = SOBREVIVENTE if sobrevivente else CLASSES[nome]
     origem = dados.get("origin")
     sozinho = origem == "Revoltado" and dados.get("solo") is True
     if not isinstance(origem, str):
@@ -47,7 +49,7 @@ def calcular_ficha(dados):
         raise ValueError("Cada atributo deve ser um inteiro entre 0 e 5.")
     # A compra inicial é restrita. Na ficha, o mestre pode conceder ajustes.
     if dados.get("mode", "creation") != "sheet":
-        if nex != 5 or max(pontos) > 3 or pontos.count(0) > 1 or sum(pontos) != 9:
+        if nex not in (0, 5) or max(pontos) > 3 or pontos.count(0) > 1 or sum(pontos) != (8 if sobrevivente else 9):
             raise ValueError("Confira o NEX e a distribuição inicial de atributos.")
     protecao = dados.get("armor", "none")
     escudo = dados.get("shield", False)
@@ -72,15 +74,15 @@ def calcular_ficha(dados):
     return {
         "resources": {
             "PV": classe.vida + (nivel - 1) * classe.ganho_pv
-                  + nivel * (valores["Vigor"] + (origem == "Desgarrado")),
+                  + nivel * (valores["Vigor"] + (not sobrevivente and origem == "Desgarrado")),
             "PE": classe.esforco + (nivel - 1) * classe.ganho_pe
                   + nivel * valores["Presença"] + ((nivel + 1) // 2 if origem == "Universitário" else 0),
-            "SAN": sanidade + (nivel - 1) * classe.ganho_san + (nivel if origem == "Vítima" else 0),
+            "SAN": sanidade + (nivel - 1) * classe.ganho_san + (nivel if not sobrevivente and origem == "Vítima" else 0),
         },
         "defense": 10 + valores["Agilidade"] + defesa + 2 * escudo
                    + (2 if origem in ("Policial", "Ginasta") else 0) + sozinho - (5 if sobrecarga else 0),
         "speed": (6 if sobrecarga else 9) + (3 if origem == "Ginasta" else 0),
         "capacity": capacidade,
         "overloaded": sobrecarga,
-        "effortLimit": nivel + sozinho + (origem == "Universitário"),
+        "effortLimit": 1 if sobrevivente else nivel + sozinho + (origem == "Universitário"),
     }

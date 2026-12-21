@@ -25,9 +25,9 @@
   <body class="creating">
     <a class="skip-link" href="#conteudo">Ir para a criação da ficha</a>
     <header class="sheet-bar">
-      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
+      <a href="../index.html#inicio" class="brand"><span class="brand-mark"></span>CINCO</a>
       <span>Nova ficha</span>
-      <a class="exit" href="../index.html">Cancelar</a>
+      <a class="exit" href="../index.html#fichas">Cancelar</a>
     </header>
     <main class="sheet" id="conteudo" tabindex="-1">
       <nav class="segments steps" aria-label="Etapas de criação">
@@ -41,11 +41,13 @@
           <h1 tabindex="-1" id="class-title">Escolha sua classe</h1>
           <p class="lead">Sua classe indica o treinamento que você recebeu na Ordem para enfrentar os perigos do Outro Lado. Ela define o que você faz e qual é o seu papel no grupo de investigadores.</p>
           <div class="choices" id="classes"></div>
+          <button class="secondary-button survivor-choice" type="button" id="start-survivor">Criar Sobrevivente · NEX 0%</button>
           <p class="hint">As perícias concedidas entram automaticamente na ficha. Você pode escolher as demais depois de criar o agente.</p>
         </section>
         <section id="origin-step" aria-labelledby="origin-title" hidden>
           <h1 tabindex="-1" id="origin-title">Escolha sua origem</h1>
           <p class="lead">A origem conta o que seu agente fazia antes de entrar na Ordem. Ela concede duas perícias treinadas e uma habilidade.</p>
+          <button class="secondary-button survivor-choice" type="button" id="survivor-option" aria-pressed="false"><i data-icon="check"></i>Sobrevivente · NEX 0%</button>
           <div class="segments" id="sources" role="group" aria-label="Catálogo de origens">
             <button type="button" aria-pressed="true">Livro básico</button>
             <button type="button" aria-pressed="false">Homebrews</button>

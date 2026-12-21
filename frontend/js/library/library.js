@@ -50,6 +50,7 @@ function createCard(agent) {
   const card = document.createElement("article");
   card.className = "agent-card";
   card.dataset.agentId = agent.id;
+  if (["Sangue", "Morte", "Conhecimento", "Energia"].includes(agent.affinity)) card.dataset.affinity = agent.affinity;
   const photo = document.createElement("span");
   photo.className = "agent-photo";
   if (appendPortrait(photo, agent)) {
@@ -66,6 +67,14 @@ function createCard(agent) {
     <span class="agent-name"></span>
     <span class="agent-class"></span>
     <span class="nex">NEX <span class="nex-value"></span></span>`;
+  const date = new Date(agent.createdAt ?? NaN);
+  if (Number.isFinite(date.getTime())) {
+    const time = document.createElement("time");
+    time.className = "agent-created";
+    time.dateTime = date.toISOString();
+    time.textContent = "Criada em " + new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
+    info.append(time);
+  }
   info.querySelector(".agent-name").textContent = agent.name;
   info.querySelector(".agent-class").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");
   info.querySelector(".nex-value").textContent = `${agent.nex}%`;
@@ -475,9 +484,16 @@ agentHistory.listener = () => message => {
 
 const welcome = document.querySelector("#welcome");
 const enteredKey = "cinco:entered";
-welcome.hidden = state.agents.length > 0 || !!location.hash || localStorage.getItem(enteredKey) === "true";
+function syncWelcome() {
+  welcome.hidden = location.hash !== "#inicio" &&
+    (state.agents.length > 0 || !!location.hash || localStorage.getItem(enteredKey) === "true");
+  window.dispatchEvent(new Event("resize"));
+}
+syncWelcome();
+window.addEventListener("hashchange", syncWelcome);
 function enterLibrary() {
   localStorage.setItem(enteredKey, "true");
+  if (location.hash !== "#fichas") history.pushState(null, "", "#fichas");
   welcome.hidden = true;
   document.querySelector("#fichas").focus();
   window.dispatchEvent(new Event("resize"));
@@ -491,6 +507,4 @@ for (const control of document.querySelectorAll("[data-import]")) {
     document.querySelector("#transfer").click();
   };
 }
-window.addEventListener("pageshow", () => {
-  if (state.agents.length || localStorage.getItem(enteredKey) === "true") welcome.hidden = true;
-});
+window.addEventListener("pageshow", syncWelcome);

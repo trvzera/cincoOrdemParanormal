@@ -45,7 +45,7 @@ function openProgress() {
   document.querySelector("#progress-label").textContent = agent.className + " · Destino " + agent.nex + "%";
   guideBody.replaceChildren();
   textNode(guideBody, "h3", feature);
-  const type = agentClasses.find((item) => item.name === agent.className);
+  const type = classInfo(agent.className);
   const lost = agent.addedAbilities?.some((entry) => !entry.homebrew && entry.name === "Transcender" && entry.learnedNex === nex);
   const gain = type.sanityGain + Number(!agent.homebrew && agent.origin === "Vítima");
   const level = nex === 99 ? 20 : nex / 5;

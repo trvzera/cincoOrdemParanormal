@@ -49,7 +49,7 @@ function setupInitialChoices() {
   const editor = document.querySelector("#training-editor");
   const message = editor.querySelector(".save-error");
   const submit = editor.querySelector(".primary-button");
-  const type = agentClasses.find((entry) => entry.name === agent.className);
+  const type = classInfo(agent.className);
   const plan = trainingPlan(type, agent.attributes.Intelecto, (agent.originSkills || []).map(baseSkill));
   document.querySelector("#initial-granted").textContent = plan.fixed.length
     ? "Já treinadas pela classe ou origem · " + plan.fixed.join(", ")

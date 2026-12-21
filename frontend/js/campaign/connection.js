@@ -27,7 +27,9 @@ async function connectSheet() {
   const id = params.get("campanha"), key = params.get("id");
   const campaign = await campaignRequest(id);
   const entry = campaign.agents[key];
-  if (!entry || !(campaign.gm || entry.mine)) throw Error("Abra a visualização pela campanha.");
+  if (!entry?.sheet || !(entry.mine || (campaign.gm && entry.gmEdit !== false))) {
+    throw Error("Esta ficha está disponível para consulta na página da campanha.");
+  }
   const back = document.querySelector(".sheet-bar .exit");
   back.href = "campanhas.html?id=" + encodeURIComponent(id) + (params.has("escudo") ? "&escudo=1" : "");
   back.innerHTML = icon("arrow-left") + "Campanha";
@@ -59,6 +61,12 @@ async function connectSheet() {
   }
   sharedSheet = {
     sheet: entry.sheet,
+    sharing: entry.mine ? { private: entry.private, gmEdit: entry.gmEdit !== false } : null,
+    async saveSharing(values) {
+      const data = await campaignRequest(id, { action:"sharing", id:key, ...values });
+      const updated = data.agents[key];
+      sharedSheet.sharing = { private: updated.private, gmEdit: updated.gmEdit };
+    },
     save(next) {
       if (failed) throw Error("Ficha desatualizada");
       const sheet = structuredClone(next);
@@ -92,6 +100,11 @@ async function connectSheet() {
       if (!fresh || pending || fresh.version <= version) return;
       version = fresh.version;
       const a = fresh.agents[key];
+      if (!a?.sheet || (!a.mine && a.gmEdit === false)) {
+        location.assign(back.href);
+        return;
+      }
+      if (a.mine) sharedSheet.sharing = { private: a.private, gmEdit: a.gmEdit !== false };
       if (a.rev !== rev) {
         if (document.querySelector("dialog[open], input:focus, textarea:focus, select:focus")) {
           warn("A ficha mudou na campanha.");

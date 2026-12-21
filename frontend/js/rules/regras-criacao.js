@@ -61,17 +61,22 @@ function freeMode() {
   }
 }
 
-function remainingPoints(values) {
-  return 4 - Object.values(values).reduce((total, value) => total + value - 1, 0);
+function remainingPoints(values, budget = 4) {
+  return budget - Object.values(values).reduce((total, value) => total + value - 1, 0);
 }
 
-function canAdjust(values, name, change) {
+function canAdjust(values, name, change, budget = 4) {
   const score = values[name];
   if (freeMode()) return score + change >= 0 && score + change <= 99;
-  if (change === 1) return score < 3 && remainingPoints(values) > 0;
+  if (change === 1) return score < 3 && remainingPoints(values, budget) > 0;
   if (change === -1) return score > 1 || (score === 1 && !Object.values(values).includes(0));
   return false;
 }
+
+const survivorClass = {
+  name: "Sobrevivente", life: 8, effort: 2, sanity: 8, lifeGain: 2, effortGain: 1, sanityGain: 2,
+  granted: [], choices: [], extra: 1, proficiencies: "Armas simples.", abilities: ["Empenho"],
+};
 
 const agentClasses = [
   {
@@ -108,14 +113,18 @@ const agentClasses = [
     abilities: ["Escolhido pelo Outro Lado"],
   },
 ];
+function classInfo(name) {
+  return name === survivorClass.name ? survivorClass : agentClasses.find(entry => entry.name === name);
+}
 
 // Apenas para agentes novos, no NEX inicial. As origens do livro com bônus
 // permanentes já alteram o total que aparece na ficha.
 function initialResources(type, attributes, origin) {
+  const exposed = type.name !== "Sobrevivente";
   return {
-    PV: type.life + attributes.Vigor + Number(origin === "Desgarrado"),
+    PV: type.life + attributes.Vigor + Number(exposed && origin === "Desgarrado"),
     PE: type.effort + attributes.Presença + Number(origin === "Universitário"),
-    SAN: origin === "Cultista Arrependido" ? type.sanity / 2 : type.sanity + Number(origin === "Vítima"),
+    SAN: origin === "Cultista Arrependido" ? type.sanity / 2 : type.sanity + Number(exposed && origin === "Vítima"),
   };
 }
 

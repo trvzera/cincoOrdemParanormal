@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101011">
+    <title>Homebrews — CINCO</title>
+    <link rel="icon" href="../frontend/assets/cinco.svg">
+    <link rel="stylesheet" href="../frontend/css/style.css">
+    <link rel="stylesheet" href="../frontend/css/compartilhado.css">
+    <link rel="stylesheet" href="../frontend/css/homebrews.css">
+    <script src="../frontend/js/shared/icons.js" defer></script>
+    <script src="../frontend/js/shared/agents.js" defer></script>
+    <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/shared/navigation.js" defer></script>
+    <script src="../frontend/js/shared/homebrews.js" defer></script>
+    <script src="../frontend/js/rules/pericias.js" defer></script>
+    <script src="../frontend/js/library/homebrews.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell" data-library-section="homebrews">
+      <div class="section-content">
+        <header class="sheet-bar section-bar">
+          <a href="../index.html#inicio" class="brand"><span class="brand-mark"></span>CINCO</a>
+          <span>Homebrews</span>
+        </header>
+        <main class="homebrew-library">
+          <h1>Homebrews</h1>
+          <div class="homebrew-categories" role="group" aria-label="Categorias de homebrew">
+            <button type="button" data-kind="threat" aria-pressed="true">Ameaças</button>
+            <button type="button" data-kind="ability" aria-pressed="false">Habilidades</button>
+            <button type="button" data-kind="ritual" aria-pressed="false">Rituais</button>
+            <button type="button" data-kind="item" aria-pressed="false">Itens</button>
+            <button type="button" data-kind="origin" aria-pressed="false">Origens</button>
+          </div>
+          <div class="homebrew-tools">
+            <label class="search-field"><i data-icon="search"></i><input type="search" id="homebrew-search" aria-label="Buscar homebrews" placeholder="Buscar"></label>
+            <button id="new-homebrew" class="primary-button"><i data-icon="plus"></i><span>Nova ameaça</span></button>
+          </div>
+          <p id="homebrew-status" role="status"></p>
+          <div id="homebrew-list"></div>
+        </main>
+      </div>
+    </div>
+    <dialog id="homebrew-editor" aria-labelledby="editor-title">
+      <form id="homebrew-form">
+        <header class="modal-heading">
+          <h2 id="editor-title"></h2>
+          <button type="button" class="icon-button" data-cancel aria-label="Fechar"><i data-icon="x"></i></button>
+        </header>
+        <label>Nome<input name="title" maxlength="80" required></label>
+        <div id="homebrew-fields"></div>
+        <label>Descrição<textarea name="description" maxlength="8000" rows="4"></textarea></label>
+        <p id="homebrew-error" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-cancel>Cancelar</button>
+          <button class="primary-button">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="homebrew-delete" aria-labelledby="homebrew-delete-title">
+      <h2 id="homebrew-delete-title">Excluir homebrew?</h2>
+      <p></p>
+      <form method="dialog" class="modal-actions">
+        <button class="secondary-button" value="no" autofocus>Cancelar</button>
+        <button class="primary-button" value="yes">Excluir</button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -32,6 +32,7 @@ function abilitySkills(name) {
     case "Perito": return (agent.expertise || []).filter(skill => ranks[skill] && skillData[skill]);
     case "Investigação Científica": return ["Ciências"];
     case sightBands:
+    case "Empenho":
     case "Destemido": return skills;
     case "Bagagem de Leitura":
     case "Eclético": return skills.filter(skill => !ranks[skill]);
@@ -237,7 +238,7 @@ function resolveAbilityUse(row, action, note) {
     const grade = name === "Eclético" ? 5 : name === "Engenhosidade" ? (variant.cost === 4 ? 10 : 15) : 0;
     const die = variant?.faces;
     const bonus = grade ? Math.max(0,grade - skillModifiers(agent,skill).rank) :
-      die ? 1 + Math.floor(Math.random()*die) : 5;
+      die ? 1 + Math.floor(Math.random()*die) : name === "Empenho" ? 2 : 5;
     const summary = title + (die ? " · 1d" + die : "") + " · +" + bonus;
     details.push(skill + " +" + bonus);
     rollTest(attribute,attributeOnly ? null : skill,null,"",{bonus, note:summary, trained:grade > 0});

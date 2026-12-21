@@ -99,7 +99,35 @@ rollVolume.oninput = () => {
   showRollVolume();
 };
 
+const sharing = document.querySelector("#sheet-sharing");
+const privateSheet = document.querySelector("#private-sheet");
+const gmEdit = document.querySelector("#gm-edit");
+const sharingStatus = document.querySelector("#sharing-status");
+
+function refreshSharing() {
+  const values = sharedSheet?.sharing;
+  sharing.hidden = !values;
+  if (!values) return;
+  privateSheet.checked = values.private;
+  gmEdit.checked = values.gmEdit;
+}
+
+sharing.onchange = async () => {
+  privateSheet.disabled = gmEdit.disabled = true;
+  try {
+    await sharedSheet.saveSharing({ private:privateSheet.checked, gmEdit:gmEdit.checked });
+    sharingStatus.textContent = "Compartilhamento atualizado.";
+  } catch (err) {
+    sharingStatus.textContent = err.message;
+  } finally {
+    refreshSharing();
+    privateSheet.disabled = gmEdit.disabled = false;
+  }
+};
+
 function openSettings() {
+  refreshSharing();
+  sharingStatus.textContent = "";
   showRollVolume();
   supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
   guideToggle.checked = manualProgress();

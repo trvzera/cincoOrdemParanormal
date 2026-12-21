@@ -3,7 +3,7 @@ const powerLevels = [15, 30, 45, 50, 60, 75, 90];
 const advancesPerClass = { Combatente: 2, Especialista: 5, Ocultista: 3 };
 
 function trainingState(character) {
-  const type = agentClasses.find((entry) => entry.name === character.className);
+  const type = classInfo(character.className);
   const intellect = character.attributes?.Intelecto ?? 0;
   const plan = trainingPlan(type, intellect, (character.originSkills || []).map(baseSkill));
   const fixed = new Set(plan.fixed);

@@ -13,7 +13,9 @@
     <link rel="stylesheet" href="../frontend/css/campanhas.css">
     <script src="../frontend/js/shared/icons.js" defer></script>
     <script src="../frontend/js/shared/agents.js" defer></script>
+    <script src="../frontend/js/shared/homebrews.js" defer></script>
     <script src="../frontend/js/shared/ui.js" defer></script>
+    <script src="../frontend/js/shared/navigation.js" defer></script>
     <script src="../frontend/js/library/transfer.js" defer></script>
     <script src="../frontend/js/rules/modificacoes.js" defer></script>
     <script src="../frontend/js/rules/regras-criacao.js" defer></script>
@@ -25,16 +27,20 @@
     <script src="../frontend/js/rules/combate.js" defer></script>
     <script src="../frontend/js/rules/condicoes.js" defer></script>
     <script src="../frontend/js/campaign/connection.js" defer></script>
+    <script src="../frontend/js/campaign/bestiary.js" defer></script>
     <script src="../frontend/js/campaign/threats.js" defer></script>
     <script src="../frontend/js/campaign/table.js" defer></script>
   </head>
   <body>
-    <header class="sheet-bar">
-      <a href="../index.html" class="brand"><span class="brand-mark"></span>CINCO</a>
-      <span>Campanhas</span>
-      <a class="exit" href="../index.html"><i data-icon="arrow-left"></i>Minhas fichas</a>
-    </header>
-    <main id="table"><p>Carregando campanhas…</p></main>
+    <div class="app-shell" data-library-section="campanhas">
+      <div class="section-content">
+        <header class="sheet-bar section-bar">
+          <a href="../index.html#inicio" class="brand"><span class="brand-mark"></span>CINCO</a>
+          <span>Campanhas</span>
+        </header>
+        <main id="table"><p>Carregando campanhas…</p></main>
+      </div>
+    </div>
     <dialog id="editor" aria-labelledby="editor-title">
       <form id="fields"></form>
     </dialog>

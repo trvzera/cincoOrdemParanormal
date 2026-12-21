@@ -134,6 +134,57 @@ class Table(unittest.TestCase):
         self.cmd("pause")
         self.cmd("next", status=400)
 
+    def test_player_controls_gm_edit_permission(self):
+        private = self.get(self.p)["agents"][self.a]
+        self.assertTrue(private["private"])
+        self.assertTrue(private["gmEdit"])  # Campanhas anteriores mantêm a edição pelo mestre.
+        updated = self.post("sharing", self.p, id=self.a, private=True, gmEdit=False)
+        self.assertFalse(updated["agents"][self.a]["gmEdit"])
+        self.assertIn("sheet", self.get()["agents"][self.a])
+        self.assertNotIn("sheet", self.get(self.q)["agents"][self.a])
+        self.post("sheet", status=403, id=self.a, rev=private["rev"], **agent("Mestre"))
+        self.post("sharing", status=403, id=self.a, private=False, gmEdit=True)
+        self.post("sharing", self.q, 403, id=self.a, private=False, gmEdit=True)
+        survivor = agent("Eva", origin="Investigador")
+        survivor["sheet"].update(className="Sobrevivente", nex=0)
+        self.post("sheet", self.p, id=self.a, rev=private["rev"], **survivor)
+        self.assertEqual(self.get()["agents"][self.a]["sheet"]["nex"], 0)
+
+    def test_threat_art_remains_private_and_can_be_removed(self):
+        self.start()
+        art = "data:image/png;base64,AA=="
+        fields = dict(name="Vulto", enemy=True, hp=15, max=15, dice=2, agi=2, bonus=5, info={})
+        self.cmd("threat", photo=art, **fields)
+        key = next(k for k, u in self.live()["units"].items() if u["name"] == "Vulto")
+        self.assertEqual(self.live()["units"][key]["photo"], art)
+        self.assertNotIn("photo", self.live(self.p)["units"][key])
+        self.cmd("threat", id=key, photo="data:image/svg+xml;base64,AA==", status=400, **fields)
+        self.cmd("threat", id=key, **fields)
+        self.assertEqual(self.live()["units"][key]["photo"], art)
+        self.cmd("threat", id=key, photo="", **fields)
+        self.assertNotIn("photo", self.live()["units"][key])
+
+    def test_special_threat_rolls(self):
+        self.start()
+        self.cmd("threat", name="Anomalia", enemy=True, hp=1000, max=1000, dice=0, agi=0,
+                 bonus=0, info={"Iniciativa": "Manual"})
+        key = next(k for k, u in self.live()["units"].items() if u["name"] == "Anomalia")
+        self.cmd("rollAll")
+        self.assertIsNone(self.live()["units"][key]["value"])
+        self.cmd("initiative", unit=key, status=400)
+        self.cmd("initiative", unit=key, value=12)
+        self.assertEqual(self.live()["units"][key]["value"], 12)
+        self.cmd("threat", name="Anárquico", enemy=True, hp=30, max=30, dice=3, agi=3, bonus=5, info={})
+        key = next(k for k, u in self.live()["units"].items() if u["name"] == "Anárquico")
+        with patch("backend.cenas.randbelow", side_effect=[2, 18, 2, 18, 0, 2]):
+            self.cmd("use", unit=key, label="Percepção", formula="2d20", test=True, lowest=True)
+            self.assertTrue(self.get()["log"][0][1].endswith("→ 3"))
+            self.cmd("use", unit=key, label="Dano", formula="2d20+20")
+            self.assertTrue(self.get()["log"][0][1].endswith("→ 42"))
+            self.cmd("use", unit=key, label="Duração", formula="1d2")
+            self.cmd("use", unit=key, label="Duração", formula="1d3")
+            self.assertTrue(self.get()["log"][0][1].endswith("→ 3"))
+
     def test_book_tie(self):
         self.start(tie="book")
         for key in (self.a, self.b):
