@@ -33,6 +33,7 @@ function cardDetails(body, data) {
     ["Execução", data.execution], ["Alcance", data.range], [data.targetLabel, data.target],
     ["Duração", data.duration], ["Resistência", data.resistance],
     ["Custo", data.cost && (/\bPE\b/i.test(data.cost) ? data.cost : data.cost + " PE")],
+    ["Bônus", data.bonus && [data.bonus, data.bonusLabel].filter(Boolean).join(" · ")],
     ["Alquebrado", surcharge && data.cost !== "0" && (data.cost && /^\d+$/.test(data.cost) ? (Number(data.cost) + 1) + " PE no total" : "+1 PE no custo")],
   ].filter(([, value]) => value);
   if (attributes.length) {

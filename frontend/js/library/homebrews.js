@@ -59,11 +59,17 @@
         const meta = {
           threat: entry.info && [entry.info["Tipo e tamanho"], "VD " + entry.info.VD, entry.max + " PV"].join(" · "),
           ritual: entry.circle && entry.circle + "º círculo · " + entry.element,
-          item: entry.size !== undefined && "Categoria " + ["0", "I", "II", "III", "IV"][entry.category] + " · Espaços " + entry.size,
+          item: entry.size !== undefined && [
+            "Categoria " + ["0", "I", "II", "III", "IV"][entry.category], "Espaços " + entry.size,
+            entry.specialCurse && "Amaldiçoado · " + entry.paranormalElement,
+          ].filter(Boolean).join(" · "),
           origin: entry.skills?.join(" · "),
         }[kind];
         if (meta) node(summary, "small", meta);
+        const bonus = kind === "threat" ? "" : entry.custom?.bonus ?? entry.bonus;
+        if (bonus) node(details, "p", "Bônus · " + bonus);
         node(details, "p", entry.description || entry.info?.Descrição || entry.effect || "Sem descrição.");
+        if (kind === "item" && entry.specialCurse && entry.curseEffect) node(details, "p", "Maldição · " + entry.curseEffect);
         const actions = node(card, "div");
         actions.className = "homebrew-actions";
         button(actions, "Editar", () => edit(entry));
@@ -129,6 +135,7 @@
     preview.alt = "Prévia da arte";
     preview.id = "homebrew-photo";
     const file = input(fields, "art", "Arte da ameaça", "", "file", { accept: "image/png,image/webp,image/jpeg" });
+    const reframe = button(fields, "Reenquadrar imagem", () => adjust(photo));
     const remove = button(fields, "Remover imagem", () => {
       revision++;
       photoTask = null;
@@ -138,16 +145,15 @@
       error.textContent = "";
     });
     function updatePreview() {
-      preview.hidden = remove.hidden = !photo;
+      preview.hidden = remove.hidden = reframe.hidden = !photo;
       if (photo) preview.src = photo;
       else preview.removeAttribute("src");
     }
-    file.onchange = () => {
-      if (!file.files.length) return;
+    function adjust(source) {
       const current = ++revision;
       error.textContent = "";
-      photoTask = encodeThreatPhoto(file.files[0]).then(value => {
-        if (current !== revision) return;
+      photoTask = editPhoto(source, "threat").then(value => {
+        if (!value || current !== revision) return;
         photo = value;
         updatePreview();
       }).catch(err => {
@@ -155,6 +161,11 @@
         file.value = "";
         error.textContent = err.message;
       });
+    }
+    file.onchange = () => {
+      const source = file.files[0];
+      file.value = "";
+      if (source) adjust(source);
     };
     updatePreview();
   }
@@ -170,6 +181,10 @@
     document.querySelector("#editor-title").textContent = labels[kind][entry ? 1 : 0];
     form.elements.title.value = entry?.name || "";
     form.elements.description.value = entry?.info?.Descrição ?? entry?.description ?? "";
+    form.elements.description.maxLength = 8000;
+    if (kind === "item") form.elements.description.removeAttribute("maxlength");
+    if (kind !== "threat") input(fields, "entryBonus", "Bônus", entry?.custom?.bonus ?? entry?.bonus,
+      "text", { maxLength:180, placeholder:"Ex. +2 na Defesa" });
     if (kind === "ritual") {
       const group = grid();
       input(group, "element", "Elemento", entry?.element ?? elements[0], "select", { choices: [...elements, "Varia"] });
@@ -183,6 +198,13 @@
       const group = grid();
       number(group, "size", "Espaços", entry?.size ?? 1, 0, 99);
       number(group, "category", "Categoria (0 a 4)", entry?.category ?? 0, 0, 4);
+      const element = input(fields, "curseElement", "Elemento da maldição", entry?.specialCurse ? entry.paranormalElement : "",
+        "select", { choices:["", ...homebrewCurseElements] });
+      element.options[0].textContent = "Sem maldição";
+      const effect = input(fields, "curseEffect", "Efeito da maldição", entry?.curseEffect, "textarea");
+      const update = () => { effect.closest("label").hidden = !element.value; };
+      element.onchange = update;
+      update();
     }
     if (kind === "origin") {
       const group = grid();
@@ -220,7 +242,14 @@
     const description = data.get("description").trim();
     if (!name) throw new Error("Informe um nome.");
     const entry = { ...original, id: original?.id ?? newAgentId(), name, description, homebrew: true };
-    if (kind === "item") Object.assign(entry, { size: +data.get("size"), category: +data.get("category") });
+    if (kind !== "threat") {
+      entry.bonus = data.get("entryBonus").trim();
+      if (entry.custom?.bonus != null) entry.custom = {...entry.custom, bonus:entry.bonus};
+    }
+    if (kind === "item") {
+      Object.assign(entry, { size: +data.get("size"), category: +data.get("category") });
+      setHomebrewItemCurse(entry, data.get("curseElement"), data.get("curseEffect"));
+    }
     if (kind === "ritual") {
       entry.element = data.get("element");
       entry.circle = Number(data.get("circle"));

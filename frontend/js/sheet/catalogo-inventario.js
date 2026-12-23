@@ -45,7 +45,10 @@ function inventoryAttributes(item) {
     if (compatible.length) details.push("Compatível com " + compatible.join(", ") + ".");
   }
   if (item.group && item.section === "equipment") details.push(item.group);
+  if (item.bonus) details.push("Bônus · " + item.bonus);
   if (item.note) details.push(item.note);
+  if (item.homebrew && item.notes) details.push(item.notes);
+  if (item.specialCurse && item.curseEffect) details.push("Maldição · " + item.curseEffect);
   return details;
 }
 
@@ -59,6 +62,7 @@ function appendInventoryEntry(parent, item, known) {
   const category = effectiveCategory(agent, item);
   const space = item.size === 1 ? " espaço" : " espaços";
   textNode(heading, "small", "Categoria " + categories[category] + " · " + item.size + space);
+  if (item.specialCurse) textNode(heading, "small", "Amaldiçoado · " + item.paranormalElement);
   if (known !== null) {
     const status = textNode(heading, "small", known ? "Com proficiência" : "Sem proficiência");
     status.className = known ? "inventory-trained" : "inventory-untrained";
@@ -97,7 +101,8 @@ function renderInventoryCatalog() {
   let custom = [];
   let unreadable = false;
   try {
-    custom = loadHomebrews("item").map(item => ({ ...item, homebrew: true, kind: "item", section: "homebrew", note: item.description, notes: item.description }));
+    custom = loadHomebrews("item").map(({description, ...item}) =>
+      ({...item, homebrew:true, kind:"item", section:"homebrew", notes:description}));
   } catch {
     unreadable = true;
   }

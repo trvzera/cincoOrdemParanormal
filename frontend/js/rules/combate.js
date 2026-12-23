@@ -62,6 +62,11 @@ function weaponRange(item, mode) {
   return ranges[Math.min(3, Math.max(0, ranges.indexOf(item.range)) + step)];
 }
 
+function atrozAttackBonus(effect) {
+  if (typeof effect === "object" && effect) return effect.bonus || 0;
+  return effect ? effect > 1 ? 5 : 2 : 0;
+}
+
 function attackProfile(character, item, overload, actions = {}) {
   item = combatWeapon(character, item);
   const attributes = equipmentAttributes(character);
@@ -103,9 +108,11 @@ function attackProfile(character, item, overload, actions = {}) {
   const unsupported = firearm && item.tripod && !item.supported && attributes.Força < 4;
   const sadism = equippedWith(character, "Sádica") ? character.sadismBonus || 0 : 0;
   const accuracy = m.Certeira || (firearm && m.Alongada) ? 2 : 0;
-  const atroz = item.type === melee ? item.atroz || 0 : 0;
-  const retaliation = actions.retaliate && !character.homebrew && character.originUse === "Fraternidade Gaudéria" ? 2 : 0;
-  const bonus = modifiers.total + retaliation + (atroz ? atroz > 1 ? 5 : 2 : 0) + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
+  const atrozEffect = item.type === melee ? item.atroz : null;
+  const atroz = atrozEffect?.tier ?? atrozEffect ?? 0;
+  const retaliation = actions.retaliate && !character.homebrew && character.originUse === "Fraternidade Gaudéria"
+    ? learnedBonus(character, "Fraternidade Gaudéria") : 0;
+  const bonus = modifiers.total + retaliation + atrozAttackBonus(atrozEffect) + accuracy + sadism + (energized ? 5 : 0) + Number(work) + (item.attackBonus || 0) - (unsupported ? 5 : 0);
   const formula = butt ? (item.grip === doubleGrip ? "1d6" : "1d4") :
     item.twoHands && item.twoHandDamage ? item.twoHandDamage : item.damage;
   const [baseCount, faces] = formula.split("d").map(Number);
@@ -121,11 +128,11 @@ function attackProfile(character, item, overload, actions = {}) {
   if (m.Cruel) damageParts.push(["Cruel", 2]);
   if (sadism) damageParts.push(["Sádica", sadism]);
   if (work) damageParts.push(["Ferramenta de Trabalho", 1]);
-  if (close && !character.homebrew && character.origin === "Lutador") damageParts.push(["Mão Pesada", 2]);
-  if (firearm && !character.homebrew && character.origin === "Militar") damageParts.push(["Para Bellum", 2]);
-  if (firearm && power("Balística Avançada")) damageParts.push(["Balística Avançada", 2]);
+  if (close && !character.homebrew && character.origin === "Lutador") damageParts.push(["Mão Pesada", learnedBonus(character, "Mão Pesada")]);
+  if (firearm && !character.homebrew && character.origin === "Militar") damageParts.push(["Para Bellum", learnedBonus(character, "Para Bellum")]);
+  if (firearm && power("Balística Avançada")) damageParts.push(["Balística Avançada", learnedBonus(character, "Balística Avançada")]);
   if (firearm && item.ammo === "Balas longas" && power("Mira de Elite")) damageParts.push(["Mira de Elite", attributes.Intelecto]);
-  if (!firearm && mode !== "Arremesso" && power("Ninja Urbano")) damageParts.push(["Ninja Urbano", 2]);
+  if (!firearm && mode !== "Arremesso" && power("Ninja Urbano")) damageParts.push(["Ninja Urbano", learnedBonus(character, "Ninja Urbano")]);
   if (ranged && power("Tiro Certeiro")) damageParts.push(["Tiro Certeiro", attributes.Agilidade]);
   const fixed = item.twoHands && item.twoHandDamage ? item.twoHandBonus : item.baseDamageBonus;
   if (!butt && fixed) damageParts.push(["Arma",fixed]);
@@ -135,7 +142,9 @@ function attackProfile(character, item, overload, actions = {}) {
   const aimed = firearm && item.sniper && item.aimed && skillModifiers(character, "Pontaria").rank >= 10;
   const additional = [];
   const curse = (item.type === melee ? item : ammo)?.weaponRitual;
-  if (curse && [1,2,4].includes(curse.count)) additional.push({count:curse.count,faces:6,type:curse.element});
+  if (Number.isInteger(curse?.count) && curse.count > 0 && curse.count <= 20) {
+    additional.push({count:curse.count,faces:6,type:curse.element});
+  }
   if (ammo?.mods?.Explosiva) additional.push({count:2, faces:6, type:damageType});
   if (m.Lancinante) additional.push({count:1, faces:8, type:energized ? "Energia" : "Sangue", multiply:true});
   if (m.Erosiva) additional.push({count:1, faces:8, type:energized ? "Energia" : "Morte"});

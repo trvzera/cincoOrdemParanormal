@@ -37,12 +37,14 @@ Também é possível iniciar o Live Server do VS Code em `index.html`. Nesse mod
 
 ## Campanhas e escudo do mestre
 
-1. Abra [Campanhas no Flask local](http://127.0.0.1:5050/pages/campanhas.html). Crie a mesa com seu nome, o título e a descrição. A capa é opcional.
+1. Abra [Campanhas no Flask local](http://127.0.0.1:5050/pages/campanhas.html). Crie a mesa com seu nome, o título e a descrição. A capa é opcional. Depois de escolher a imagem, ajuste o zoom e arraste para enquadrá-la. Use **Usar recorte** e depois **Salvar**.
 2. Em **Convidar jogadores**, copie o link. Quem o receber poderá entrar com um agente da própria biblioteca ou importar o JSON individual do CINCO. Renovar o link preserva quem já entrou.
 3. Na campanha, abra **Criar cena**. Prepare quantas quiser e inicie uma por vez. O **Escudo do mestre** reúne o registro das últimas 200 ações e rolagens, as fichas, as cenas e as notas privadas.
 4. Use **Abrir ficha** na mesa para editar a cópia compartilhada. A ficha original da biblioteca local continua independente. Use **Exportar** na campanha para levar uma cópia atualizada para outro endereço.
 
 **Acesso.** O navegador recebe um identificador em cookie HttpOnly com duração de um ano. A função de mestre pertence ao navegador que criou a mesa. Ainda não há conta nem recuperação de acesso se o cookie for apagado. Para simular vários jogadores no mesmo computador, use perfis de navegador diferentes. Fichas públicas podem ser consultadas pelos colegas. Privar uma ficha mantém o acesso do dono e do mestre. Ocultar um agente também remove seu nome da lista dos demais e da ordem do combate.
+
+**Mensagens do mestre.** Em **Jogadores**, clique em **Enviar mensagem** ao lado do destinatário. A mensagem aparece na campanha ou na ficha compartilhada do jogador. Ela fica pendente até que ele confirme em **Entendi**, inclusive se estiver fora da mesa quando for enviada.
 
 **Hospedagem.** O endereço 127.0.0.1 funciona apenas no próprio computador. Para convidar outros dispositivos, hospede o aplicativo Flask com um servidor WSGI em um endereço HTTPS acessível ao grupo, com armazenamento persistente. Abra o endereço compartilhado antes de criar a mesa. O GitHub Pages e o Live Server só atendem a parte estática. O banco SQLite padrão fica em `instance/cinco.sqlite3`. Use a variável `CINCO_DB` para definir um arquivo fora da pasta pública e inclua o banco nos backups. Evite servir o diretório do banco por um servidor estático.
 
@@ -61,6 +63,8 @@ Se a hospedagem apagar os arquivos a cada implantação, monte um volume persist
 
 - **Investigação** (págs. 79–81). A pista básica aparece na abertura. Defina pontos de interesse, uma DT inicial por ponto e uma pista por linha. Registre a abordagem e o total de cada agente. O mestre pode ajustar a DT e escolher qual pista o sucesso libera. Facilitar dá +2 na próxima busca dos aliados, sem acumular. A urgência limita as rodadas e pode cair a cada três falhas. O prazo esgotado bloqueia novas ações até o mestre encerrar a cena.
 - **Combate** (págs. 82–83 e 87). Os jogadores e o mestre podem informar totais ou rolar. Os inimigos iniciais compartilham um teste com o menor bônus. Escolha o desempate do livro por nova rolagem ou a variante por Agilidade e sorte. Quem entra depois do início das rodadas age a partir da próxima. Para atrasar, informe uma iniciativa menor ou deixe o valor vazio para aguardar. O limite é o negativo do bônus de Iniciativa. A nova posição vale até o fim do combate. O mestre pode pausar, avançar ou encerrar, inclusive sem participantes.
+- **Duração e PE** (págs. 23, 33, 88 e 120). Abra **Efeitos em andamento** no Escudo para registrar efeitos de habilidades, ameaças e outros acontecimentos. Conjurações com duração entram na lista pela ficha compartilhada. O avanço do mestre controla o fim de turnos, rodadas e cenas, o gasto acumulado de PE e as marcações de Morrendo e Enlouquecendo. Pague 1 PE no início do turno do conjurador em **Sustentar**, na ficha ou na campanha. O efeito termina ao avançar sem o pagamento. Períodos em minutos, horas ou dias e efeitos permanentes têm encerramento manual.
+- **Testes estendidos** (págs. 76–78). No Escudo, crie um teste aberto ou com perícia ou atributo fixo. Defina DT, participantes e complexidade. Registre os totais ou a ajuda de cada agente na rodada do teste. A tarefa acaba ao atingir 3, 5 ou 7 sucessos ou ao acumular três falhas. O mestre pode usar DT crescente, penalidade cumulativa e consequências narrativas.
 - **Ameaças** (págs. 178–179 e 182–284). Em **Ver cena** ou durante o combate, abra **Adicionar criatura ou NPC**. Busque por nome, VD ou elemento. Há 49 fichas de criaturas e relíquias do livro básico, o Empecilho, três NPCs e uma ficha em branco. Use **Ficha** para consultar e personalizar ou **Adicionar** para inserir uma cópia independente. Para a Anomalia, o mestre indica a iniciativa manualmente. Os testes de ataque repetidos rolam juntos. Após conferir a Defesa, clique no dano normal ou crítico por acerto. Resistências, efeitos narrativos e a aplicação do dano no alvo ficam a cargo do mestre. Para NPCs que usam uma ficha de agente, o mestre também pode adicionar um agente próprio.
 - **Interlúdio** (págs. 90 e 92–93). Cada agente pode escolher até duas ações. O mestre define as condições, os pratos disponíveis e as DTs de revisão, além de poder atribuir as escolhas. A prévia considera as refeições e as decisões do grupo. O encerramento aplica os benefícios uma vez. Para manutenção, registre os PV máximos e marque 0 PV no item pelo inventário da campanha. Leitura e exercício permitem gastar +1d6 nos testes da ficha. **Finalizar missão** limpa as reservas.
 
@@ -100,7 +104,7 @@ A biblioteca começa vazia. Fichas antigas personalizadas e fotos enviadas conti
 | Classe | Abra os cards para comparar Combatente, Especialista e Ocultista. Consulte a visão geral, as características e a tabela de progressão do NEX 5% ao 99%. |
 | Origem | Busque entre 33 origens do livro e dos marca-páginas ou abra **Homebrews** para criar e reutilizar origens da mesa. |
 | Atributos | Toque no círculo ou use as setas do teclado para distribuir quatro pontos entre cinco atributos. Todos começam em 1 e podem chegar a 3. Zerar um único atributo libera mais um ponto. |
-| Perfil | Só o nome é obrigatório. Descrição, história e objetivo são opcionais. |
+| Perfil | Só o nome é obrigatório. Aparência, personalidade, história e objetivo são opcionais. |
 
 Abra um card de classe ou expanda uma origem para conferir os detalhes. Clique em **+** para escolher e avançar. Em **Amnésico**, indique também as duas perícias escolhidas pelo mestre. Em **Homebrews → Nova origem**, preencha o nome, duas perícias distintas e uma habilidade. **Salvar e usar** guarda a origem e avança para os atributos.
 
@@ -112,7 +116,7 @@ Em telas largas há três colunas com rolagem independente. Em tablets, alterne 
 
 ### Agente
 
-- Clique no espaço ao lado do nome para enviar ou trocar um retrato. A biblioteca exibe a mesma foto em cores nos cards, na lista e nas fichas fixadas. Ela guarda uma cópia quadrada de até 480 pixels. Para removê-la, abra a engrenagem da ficha.
+- Clique no espaço ao lado do nome para enviar ou trocar um retrato. A biblioteca exibe a mesma foto em cores nos cards, na lista e nas fichas fixadas. Arraste a imagem na prévia, ajuste o zoom e clique em **Usar recorte**. A ficha guarda uma cópia quadrada de até 480 pixels. Na engrenagem, você pode reenquadrar ou remover o retrato.
 - Em **Configurações da ficha**, a opção **Desabilitar restrições de ficha** libera a distribuição de atributos, os graus, os limites de carga, categoria e mãos, e as escolhas dos catálogos. A preferência vale para as fichas atuais e futuras no mesmo navegador e endereço. Quando você reativa as regras, as entradas permanecem salvas. Os graus excedentes podem ficar suspensos. Valores além dos limites da API são calculados localmente.
 
 - Clique em um atributo para rolar. O lápis amplia o diagrama e desfoca o restante da ficha. Ajuste os valores nos círculos com **−** e **+** ou com as setas do teclado. Na ficha pronta, o intervalo é de 0 a 5 e o editor informa o total previsto para o NEX atual.
@@ -152,10 +156,11 @@ Os itens aparecem em ordem alfabética por grupo. **Adicionar** abre um catálog
 
 - Em **Itens paranormais → Faixas da Vidência**, equipe a faixa para ver a Esquiva em alcance médio no resumo das proteções. Abra Fortitude, Reflexos ou Vontade para usar o bônus de resistência. O cartão do item permite procurar pistas por 2 PE e encerrar o uso na cena.
 - Em **Itens paranormais**, escolha entre os componentes ritualísticos e os equipamentos de investigação e contenção. Amarras e Scanner têm seleção de elemento no editor.
-- No editor, toque na câmera para adicionar uma foto. Use **Trocar foto** ou a lixeira para alterá-la ou removê-la. Confirme ao salvar o item. A miniatura mantém a proporção e usa até 384 pixels no lado maior. A foto acompanha a ficha no JSON.
+- No editor, toque na câmera para adicionar uma foto. Use **Trocar foto** ou a lixeira para alterá-la ou removê-la. Escolha o formato e ajuste o recorte antes de salvar o item. A miniatura usa até 384 pixels no lado maior. A foto acompanha a ficha no JSON.
 
 - Informe os **pontos de prestígio** para atualizar patente, limite de crédito e quantidades permitidas nas categorias I a IV. Os contadores mostram a quantidade atual e o limite. A origem Magnata aumenta o crédito e o treinamento em Profissão permite um item adicional da categoria correspondente ao grau. Edite o total à direita da barra de cada categoria. A diferença acompanha a patente e a Profissão. Apague o valor para restaurar o limite padrão.
 - Abra o cartão de um item para consultar os efeitos, editar ou remover. Armas, proteções e acessórios têm **Equipar** ou **Guardar** junto de **Editar** e **Remover**. A categoria 0 consome apenas carga. Com as restrições ativas, a ficha impede aumentar uma cota excedida. Se a patente baixar, os itens já salvos permanecem e a ficha destaca as pendências.
+- Em **Homebrews → Itens → Novo item** ou em **Inventário → Adicionar → Item personalizado**, escolha o elemento e descreva o efeito da maldição. A descrição e o efeito aceitam textos longos. A ficha aplica os limites de patente e registra o preço da maldição ao equipar. Resolva o efeito personalizado na mesa.
 - Em **Habilidades → A Favorita**, selecione a arma do Aniquilador ou transfira o benefício no editor da arma. A redução de I passa para II com **Técnica Secreta** e III com **Máquina de Matar**. Os demais benefícios disponíveis no editor são **Ferramenta de Trabalho**, **Ferramenta Favorita**, **Mochila de Utilidades** ou **Ferramentas Paranormais**. Desmarque a escolha anterior para transferir o benefício a outro item.
 - **Equipar** atualiza a Defesa e as resistências aplicáveis. O escudo pode ser usado com uma proteção. Trocar de proteção mantém a anterior no inventário. Cada peça conta uma vez na carga, equipada ou guardada.
 - A capacidade é de 5 espaços por ponto de Força, ou 2 espaços com Força zero. **Inventário Otimizado** soma o Intelecto à Força para esse cálculo. **Mochila militar** concede 2 espaços adicionais. A sobrecarga reduz em 5 a Defesa e as perícias de carga, e em 3 m o deslocamento. Com as regras ativas, o máximo é o dobro da capacidade.
@@ -192,11 +197,12 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - **Barganha Insana** recupera PV e PE e limpa as condições marcadas. No fim da cena, use o botão em **Rituais** para aplicar a perda permanente de 1d4 SAN por conjuração. A pendência fica salva mesmo após fechar a ficha.
 - Os cards ficam em ordem alfabética dentro de cada grupo. As habilidades são separadas por classe, origem, poder, trilha ou homebrew. Os rituais são agrupados por elemento. A etiqueta **Conhecimento 2**, por exemplo, indica um ritual de Conhecimento do 2º círculo.
 - Cada card separa a ambientação da regra. Abra o card e use **Editar** para personalizar nome, custo em PE, ambientação, efeito e dados de uso. Rituais também têm campos para círculo e versões Discente e Verdadeiro. As alterações ficam na ficha atual e preservam o catálogo. **Excluir** pede confirmação antes de remover o card.
+- Em **Editar → Bônus**, personalize o valor registrado em habilidades, rituais e itens. Os efeitos integrados usam a edição nos cálculos correspondentes. Use `/` para separar patamares ou versões quando o editor indicar esse formato. Deixe o campo vazio para restaurar o padrão de um efeito integrado. Para efeitos resolvidos na mesa, escreva o valor e onde ele se aplica.
 - **Habilidades** mostra as especialidades escolhidas na descrição de Perito. Use **Adicionar habilidade** para buscar poderes e trilhas por classe ou poderes paranormais por elemento.
 - **Rituais** mostra a DT padrão (10 + limite base de PE + Presença). Use **Adicionar ritual** para filtrar por elemento e círculo. Em **Varia**, Amaldiçoar Arma aparece uma vez. Ao aprender, escolha Conhecimento, Energia, Morte ou Sangue.
 - A aba **Homebrews** de cada catálogo permite criar e reutilizar entradas no navegador. Use as barras de navegação e abra o nome para ler o efeito antes de adicionar. Os rituais também mostram custo, execução, alcance, duração, resistência e versões disponíveis.
 - Quando um botão estiver bloqueado, abra o nome para conferir os requisitos. A ficha verifica classe, NEX, atributos, treinamento, poderes anteriores, trilha, elementos e acesso aos círculos. A engrenagem também está acessível de dentro do catálogo.
-- Consulte **Progressão da classe** em **Habilidades** e registre a descrição, a história, o objetivo e as anotações de missão em **Perfil → Salvar perfil**.
+- Consulte **Progressão da classe** em **Habilidades**. Em **Perfil**, registre aparência, personalidade, história, objetivo e anotações de missão.
 
 ### Afinidade elemental
 
@@ -212,7 +218,7 @@ Abra **Rituais → Usar**, escolha a versão e indique se vai testar Ocultismo n
 
 - Componentes do mesmo elemento da afinidade são dispensados. A opção **Permitir armas sem munição e rituais sem componentes** vale para todas as fichas do navegador e preserva as demais restrições.
 - **Arma Atroz** afeta a arma corpo a corpo escolhida. **Amaldiçoar Arma** acrescenta dados elementais à arma ou ao pacote de munição. Abra o item no inventário para encerrar o efeito.
-- As fórmulas integradas rolam dano, cura ou PV temporários. Aplique resistências, efeitos condicionais, duração e consequências nos alvos na mesa. Rituais personalizados e efeitos sem fórmula integrada continuam com resolução manual.
+- As fórmulas integradas rolam dano, cura ou PV temporários. Aplique resistências, efeitos condicionais e consequências nos alvos na mesa. Em campanha, acompanhe a duração no Escudo. Fora da campanha, acompanhe a duração na mesa.
 - Uma conjuração reúne os dados do efeito e do teste em um único resultado, com um som de dados.
 
 ### Usar habilidades
@@ -221,7 +227,8 @@ Abra o cartão em **Habilidades** e clique em **Usar** nas habilidades com custo
 
 - **Ataque Especial** permite escolher uma arma equipada e distribuir o bônus entre ataque e dano. Depois do ataque, confirme na mesa se acertou e use **Dano** ou **Crítico** uma vez. Também é possível resolver o ataque na mesa.
 - **Perito** adiciona o dado à especialidade escolhida. **Eclético** e **Engenhosidade** alteram o grau só para aquele teste.
-- **Faro para Pistas** oferece Investigação e Percepção. A prévia considera o limite de PE por uso, a exceção do custo mínimo e a condição Alquebrado. A mesa acompanha o total gasto na rodada, os alvos e as durações.
+- Use **Ajuste da mesa** para acrescentar um bônus ou uma penalidade ao teste, ataque ou dano. Em efeitos resolvidos pelo grupo, registre o bônus combinado no campo de texto. Os ajustes aparecem no resultado e no registro do mestre quando a ficha está em campanha.
+- **Faro para Pistas** oferece Investigação e Percepção. A prévia considera o limite de PE, o custo mínimo e a condição Alquebrado. A ficha compartilhada acompanha o gasto acumulado durante o turno ou a rodada de investigação.
 
 Os cálculos e as tabelas usam como referência o livro básico, páginas impressas 14–36, 39–41, 48, 51–53, 62, 78, 88–89, 114–143 e 310–311. A mesa escolhe os avanços de atributo e de grau. A escolha dos poderes de classe e da trilha inicial cabe ao jogador.
 

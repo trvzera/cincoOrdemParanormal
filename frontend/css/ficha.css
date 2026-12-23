@@ -589,3 +589,11 @@ body:has(.record) { grid-template-columns: minmax(0, 1fr); }
 #sheet-sharing { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
 #sheet-sharing h3 { margin-bottom: 10px; font-size: 1rem; }
 #sharing-status:empty { display: none; }
+
+.sheet-campaign-effects { display: grid; gap: 8px; margin-bottom: 16px; }
+.sheet-campaign-effects > div {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px;
+  font-size: .9rem;
+}
+.sheet-campaign-effects > div > div { display: flex; flex-wrap: wrap; gap: 8px; }

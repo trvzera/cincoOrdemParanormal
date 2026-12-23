@@ -163,6 +163,7 @@
 #items .item-info span { font-weight: 450; }
 #items .item-info .item-mod-list { color: var(--primary); margin-top: 6px; }
 #items .entry-body p { font-size: .875rem; line-height: 1.5; }
+#items .entry-body p, #inventory-results .catalog-entry p { white-space: pre-wrap; overflow-wrap: anywhere; }
 #items .entry-body strong { color: var(--primary); font-weight: 600; }
 #items .entry-actions { padding-block: 10px; gap: 6px; }
 #items .entry-actions button { flex: 1 1 auto; min-width: min(4.6rem,100%); padding: 8px; overflow-wrap: anywhere; }

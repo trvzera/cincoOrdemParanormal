@@ -1,6 +1,7 @@
 const settingsDialog = document.querySelector("#sheet-settings");
 const settingsToggle = document.querySelector("#disable-restrictions");
 const portraitFile = document.querySelector("#portrait-file");
+const reframePortrait = document.querySelector("#reframe-portrait");
 
 portraitButton.onclick = () => portraitFile.click();
 // Aguarde a miniatura local antes de sair pela navegação da ficha.
@@ -13,54 +14,34 @@ for (const link of document.querySelectorAll(".sheet-bar a")) {
   });
 }
 portraitFile.onchange = () => {
-  savingPortrait = savePortrait().finally(() => { savingPortrait = null; });
-};
-// O retrato preenche um quadrado. Objetos mantêm a proporção para não cortar a foto.
-async function photoThumbnail(file, portrait) {
-  if (!/^image\/(jpeg|png|webp|avif|gif)$/i.test(file.type)) {
-    throw new TypeError("Selecione uma imagem JPEG, PNG, WebP, AVIF ou GIF.");
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const { naturalWidth:w, naturalHeight:h } = image;
-    const width = portrait ? Math.min(w,h) : w;
-    const height = portrait ? width : h;
-    const ratio = Math.min(1, (portrait ? 480 : 384) / Math.max(width,height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1,Math.round(width * ratio));
-    canvas.height = Math.max(1,Math.round(height * ratio));
-    const context = canvas.getContext("2d");
-    context.imageSmoothingQuality = "high";
-    context.fillStyle = "#1c1c1e";
-    context.fillRect(0,0,canvas.width,canvas.height);
-    context.drawImage(image, (w-width)/2, (h-height)/2, width, height, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", portrait ? .85 : .8);
-  } catch {
-    throw new Error("Não foi possível abrir a imagem. Tente outro arquivo.");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-async function savePortrait() {
   const file = portraitFile.files[0];
   portraitFile.value = "";
-  if (!file) return;
+  if (file) adjustPortrait(file);
+};
+
+function adjustPortrait(source) {
+  if (savingPortrait) return;
+  savingPortrait = savePortrait(source).finally(() => { savingPortrait = null; });
+}
+
+async function savePortrait(source) {
   portraitButton.disabled = true;
   try {
-    const photo = await photoThumbnail(file, true);
+    const photo = await editPhoto(source, "portrait");
+    if (!photo) return false;
     if (!saveChanges({ photo }, "Retrato salvo.")) return false;
     showPortrait();
+    reframePortrait.hidden = false;
     return true;
   } catch (error) {
     notifyError(error.message);
+    return false;
   } finally {
     portraitButton.disabled = false;
   }
 }
+
+reframePortrait.onclick = () => adjustPortrait(agent.photo);
 removePortrait.onclick = () => {
   if (saveChanges({ photo: null }, "Retrato removido.")) showPortrait();
   settingsDialog.close();
@@ -129,6 +110,7 @@ function openSettings() {
   refreshSharing();
   sharingStatus.textContent = "";
   showRollVolume();
+  reframePortrait.hidden = !agent.photo;
   supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
   guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();

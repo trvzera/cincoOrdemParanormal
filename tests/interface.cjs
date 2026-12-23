@@ -160,6 +160,9 @@ async function run(engine) {
     }
     await click("#next");
     await page.fill("[name=name]", "Vitória de Albuquerque e Silva");
+    await page.fill("[name=appearance]", "Cabelo curto e sobretudo azul");
+    await page.fill("[name=personality]", "Observadora e paciente");
+    assert.equal(await page.locator(".profile-fields [name=description]").count(),0);
     await inspect("perfil");
     await click("#next");
     await page.waitForSelector("#training-dialog[open]");
@@ -367,10 +370,12 @@ async function run(engine) {
     await page.setInputFiles("#item-photo-file",{...imageFile, buffer:Buffer.from("inválido")});
     await page.waitForSelector("#item-photo-error");
     await page.setInputFiles("#item-photo-file",imageFile);
+    await page.getByRole("button", { name: "Usar recorte" }).click();
     await page.waitForSelector("#item-photo-button img:not([hidden])");
     await click("#remove-item-photo");
     assert(await page.isHidden("#item-photo-button img"));
     await page.setInputFiles("#item-photo-file",imageFile);
+    await page.getByRole("button", { name: "Usar recorte" }).click();
     await page.waitForSelector("#item-photo-button img:not([hidden])");
     await inspect("adicionar-item",3);
     await click("#item-editor .primary-button");
@@ -588,10 +593,16 @@ async function run(engine) {
     await seeSection(4);
     assert(await page.locator("#record-tabs").isHidden());
     assert.equal(await page.locator("#mobile-profile").getAttribute("aria-pressed"),"true");
+    assert.equal(await page.inputValue("#profile-editor [name=appearance]"),"Cabelo curto e sobretudo azul");
+    assert.equal(await page.inputValue("#profile-editor [name=personality]"),"Observadora e paciente");
+    assert.equal(await page.locator("#profile-editor [name=description]").count(),0);
+    await page.fill("#profile-editor [name=personality]","Observadora, paciente e direta");
     await page.setInputFiles("#portrait-file",imageFile);
+    await page.getByRole("button", { name: "Usar recorte" }).click();
     await page.waitForSelector("#portrait img");
     await page.fill("#profile-editor [name=notes]","Pista 1\nVoltar à estação");
     await click("#profile-editor button");
+    assert(await page.evaluate(() => JSON.parse(localStorage.getItem("cinco:agents"))[0].personality === "Observadora, paciente e direta"));
     await inspect("perfil-na-ficha",3);
     assert.match(await page.locator("#created-at").getAttribute("datetime"), /^\d{4}-\d\d-\d\dT/);
     await click("#open-settings");
@@ -865,12 +876,15 @@ async function run(engine) {
     assert.equal(await page.locator("#reference-PE").textContent(),"4");
     await use("Ataque Especial");
     await page.selectOption('#use-options select[name="split"]',"0");
+    await page.getByLabel("Ajuste de ataque da mesa").fill("-1");
+    await page.getByLabel("Ajuste de dano da mesa").fill("3");
     await click("#use-confirm");
     assert.equal(await page.locator("#reference-PE").textContent(),"2");
     assert.match(await page.locator("#roll-announcement").innerText(),/Faca.*Ataque Especial/);
+    assert.match(await page.locator("#ability-result").innerText(),/Ajuste da mesa · −1 no ataque · \+3 no dano/);
     await click("#roll-toast .icon-button");
     await click("#ability-result .secondary-button");
-    assert.match(await page.locator("#roll-toast").innerText(),/1d4\+7/);
+    assert.match(await page.locator("#roll-toast").innerText(),/1d4\+10/);
     await click("#roll-toast .icon-button");
     await click(".undo-effort");
     assert.equal(await page.locator("#reference-PE").textContent(),"4");
@@ -879,8 +893,10 @@ async function run(engine) {
     assert.deepEqual(await page.locator('#use-options [name="test"] option').allTextContents(), ["Investigação","Percepção"]);
     assert.equal(await page.locator('input[name=spent],input[name=reduction],input[name=discount]').count(),0);
     await page.selectOption('#use-options [name="test"]',"Investigação");
+    await page.getByLabel("Ajuste de teste da mesa").fill("2");
     await click("#use-confirm");
     assert.match(await page.locator("#roll-announcement").innerText(),/Faro para Pistas.*\+5/);
+    assert.match(await page.locator("#ability-result").innerText(),/Ajuste da mesa · \+2 no teste/);
     await page.reload();
     await page.waitForSelector("#record-attributes .stat-value");
     assert.equal(await page.locator("#reference-PE").textContent(),"3");

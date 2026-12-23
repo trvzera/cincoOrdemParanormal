@@ -3,11 +3,23 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["regras-criacao", "habilidades", "rituais", "descricoes", "narrativas", "entradas"]
+const source = ["regras-criacao", "calculos", "habilidades", "rituais", "descricoes", "narrativas", "entradas"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 const { cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges } = runInNewContext(source +
   "\n({cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges})");
+
+test("bônus editado pertence à ficha e pode voltar ao padrão", () => {
+  const original = {abilities:["Faro para Pistas"]};
+  const [row] = ownedEntries(original, false);
+  assert.equal(row.data.bonus, "+5");
+  const edited = {...original,...ownedChanges(original, row, {bonus:"+8"})};
+  const [updated] = ownedEntries(edited, false);
+  assert.equal(updated.data.bonus, "+8");
+  assert.equal(ownedEntries(original, false)[0].data.bonus, "+5");
+  const restored = {...edited,...ownedChanges(edited, updated, {bonus:""})};
+  assert.equal(ownedEntries(restored, false)[0].data.bonus, "+5");
+});
 
 test("ficha ordena pelo nome visível sem alterar o índice de remoção ou a referência de regra", () => {
   const items = ["Morte/Decadência", "Sangue/Amaldiçoar Arma", "Morte/Cicatrização"];

@@ -2,7 +2,8 @@ const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {runInNewContext} = require("node:vm");
-const code = readFileSync(require.resolve("../frontend/js/rules/uso-habilidades.js"),"utf8");
+const code = ["calculos", "uso-habilidades"]
+  .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
 const {abilityPayment, abilityOptions, abilityPrice} = runInNewContext(code + "\n({abilityPayment, abilityOptions, abilityPrice})");
 const payment = overrides => abilityPayment({
   base:2, minimum:2, balance:4, spent:0, limit:1, surcharge:0, reduction:0, free:false, ...overrides
@@ -38,4 +39,14 @@ test("os patamares de Ataque Especial e Perito acompanham o NEX", () => {
   assert.equal(abilityOptions("Improvisar",30).at(-1).cost,10);
   assert.equal(abilityOptions("Discurso Motivador",60).length,1);
   assert.equal(abilityOptions("Engenhosidade",75).at(-1).cost,6);
+});
+
+test("bônus editado preserva a progressão e os custos de Ataque Especial e Perito", () => {
+  const attack = abilityOptions("Ataque Especial",55,0,"+3 / +6 / +9 / +12").at(-1);
+  assert.equal(attack.bonus,9);
+  assert.equal(attack.cost,4);
+  const tests = abilityOptions("Perito",25,0,"1d10 / 4 / 1d12 / 1d20");
+  assert.equal(tests[0].faces,10);
+  assert.equal(tests[1].bonus,4);
+  assert.equal(abilityOptions("Ataque Especial",5,0,"-100").at(0).bonus,5);
 });

@@ -50,18 +50,23 @@ function applyEntry(dialog, row, values) {
     return entryError(dialog, "Não foi possível salvar. Confira o espaço disponível no navegador.");
   }
   dialog.close();
+  const changedBonus = calculated && values && values.bonus !== row.data.bonus && !row.entry.homebrew;
+  const changedMobility = changedBonus && ["Patrulha", "Mobilidade Acrobática"].includes(row.entry.name);
+  if (changedMobility || ("solo" in changes && calculated)) {
+    const stats = localSheetStats({...agent,...capacityOptions(agent),load:loadOf(agent.inventory,agent),unrestricted:true});
+    Object.assign(calculated, {defense:stats.defense, speed:stats.speed, effortLimit:stats.effortLimit});
+    renderAttributes();
+  }
   if (row.ritual) renderLearnedRituals();
   else if ("originUse" in changes || "solo" in changes) {
     abilityResult.hidden = true;
-    if ("solo" in changes) {
-      const stats = localSheetStats({...agent,...capacityOptions(agent),load:loadOf(agent.inventory,agent),unrestricted:true});
-      calculated.defense = stats.defense;
-      calculated.effortLimit = stats.effortLimit;
-      renderAttributes();
-    }
     refreshOriginUse();
   } else if (changes.trainingPowers) updateTraining();
   else renderLearnedAbilities();
+  if (changedMobility) showDefense();
+  if (changedBonus && ["Mão Pesada", "Para Bellum", "Balística Avançada", "Ninja Urbano", "Fraternidade Gaudéria"].includes(row.entry.name)) {
+    showCombat();
+  }
   const card = document.querySelector(`.owned-entry[data-field="${row.field}"][data-index="${row.index}"]`);
   if (values && card) {
     card.open = true;
@@ -83,6 +88,16 @@ function editOwned(row) {
   for (const field of entryEditor.querySelectorAll("[name]")) {
     field.value = row.data[field.name] ?? "";
   }
+  const bonusRule = !row.entry.homebrew && automatedBonuses.get(row.entry.name);
+  const example = bonusRule ? defaultEntryBonus(row.entry.name) : "+2 na Defesa";
+  fields.bonus.placeholder = example;
+  const validateBonus = () => fields.bonus.setCustomValidity(bonusRule && !parseEntryBonus(row.entry.name, fields.bonus.value)
+    ? "Use um valor único ou separe os valores por versão conforme o exemplo: " + example : "");
+  fields.bonus.oninput = validateBonus;
+  document.querySelector("#entry-bonus-hint").textContent = bonusRule
+    ? bonusRule.label + ". Use o formato " + example + ". Deixe vazio para restaurar o padrão."
+    : "Escreva o valor e onde ele se aplica na mesa.";
+  validateBonus();
   let previousCircle = row.data.circle;
   fields.circle.onchange = () => {
     if (fields.cost.value === String(circleCost[previousCircle])) fields.cost.value = circleCost[fields.circle.value];

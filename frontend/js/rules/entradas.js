@@ -40,6 +40,20 @@ function ritualTarget(name, target) {
   return "Alvo";
 }
 
+const contextualBonuses = new Map(Object.entries({
+  "Antes Só...": "+1 na Defesa, nas perícias e no limite de PE quando estiver sozinho",
+  "Reflexos Defensivos": "+2 na Defesa e nos testes de resistência",
+  "Técnica Medicinal": "Intelecto na cura",
+  "Ritual Potente": "Intelecto no dano ou na cura do ritual",
+  "Mira de Elite": "Intelecto no dano com balas longas",
+  "Tiro Certeiro": "Agilidade no dano com armas de disparo",
+  "Golpe Pesado": "+1 dado de dano corpo a corpo",
+  "Tanque de Guerra": "+2 de Defesa e RD na proteção pesada",
+  "Bagagem de Leitura": "Treinado na perícia escolhida até o fim da cena",
+  "Potência Máxima": "Dobra Ataque Especial com armas corpo a corpo",
+  "Ataque Furtivo": "+1d6 / +2d6 / +3d6 / +4d6 de dano conforme o NEX",
+}));
+
 function cardData(entry, ritual) {
   const book = ritual && !entry.homebrew && ritualDescriptions[entry.name];
   const [action, range, target, duration, resistance] = book?.details || [];
@@ -58,6 +72,10 @@ function cardData(entry, ritual) {
     const key = version.startsWith("Discente") ? "discente" : "verdadeiro";
     base[key] = version.replace(/^(Discente|Verdadeiro) /, "").replace(/(\d)º(?=[ )])/, "$1º círculo");
   }
+  const modifiers = (base.description || "").match(/\+\d+(?:d\d+)?\b(?!\s*PE\b)/gi) || [];
+  base.bonus = entry.bonus ?? (!entry.homebrew ?
+    defaultEntryBonus(entry.name) ?? contextualBonuses.get(entry.name) ?? [...new Set(modifiers)].join(" / ") : "");
+  base.bonusLabel = !entry.homebrew ? automatedBonuses.get(entry.name)?.label : "";
   return { ...base, ...entry.custom };
 }
 
@@ -70,7 +88,7 @@ function ownedEntries(character, ritual) {
       const origin = character.homebrew;
       const homebrew = Boolean(origin && origin.ability === saved && index === character.abilities.length - 1);
       entry = { name: saved, homebrew, description: homebrew ? origin.effect : undefined,
-        custom: character.initialEdits?.[index] };
+        bonus: homebrew ? origin.bonus : undefined, custom: character.initialEdits?.[index] };
     } else if (ritual) {
       entry = savedRitual(saved) || { name: String(saved), homebrew: true };
     }
@@ -108,6 +126,7 @@ function ownedChanges(character, row, values) {
   }
   const base = cardData(updated, ritual);
   const custom = Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+    !(key === "bonus" && !value && !entry.homebrew && automatedBonuses.has(entry.name)) &&
     String(base[key] ?? "") !== String(value)));
   if (field === "abilities") changes.initialEdits[index] = custom;
   else items[index] = { ...updated, custom };

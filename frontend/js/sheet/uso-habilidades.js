@@ -46,11 +46,28 @@ function abilitySkills(name) {
   }
 }
 
+function trackedAbility(data, name, action, target) {
+  const scene = sharedSheet?.scene;
+  if (!scene || scene.kind === "Interlúdio") return undefined;
+  let kind = "scene";
+  const changes = action.effectChanges || {};
+  const duration = trackCampaignDuration(ritualDuration(data,0));
+  if (name === "Fraternidade Gaudéria" && scene.kind === "Combate" && sharedSheet.clock) kind = "next-end";
+  else if (duration) kind = duration.kind === "sustain" ? "manual" : duration.kind;
+  else if (!changes.originUse && !changes.visionUsed) return undefined;
+  const notes = [duration?.label && "Duração · " + duration.label, data.bonus && "Bônus · " + data.bonus,
+    action.tableEffect && "Ajuste da mesa · " + action.tableEffect]
+    .filter(Boolean).join(" · ");
+  return {name: data.name,kind,target,notes,rounds:duration?.rounds,ref:String(newAgentId()),
+    originUse:changes.originUse,vision:changes.visionUsed};
+}
+
 function openAbilityUse(row) {
   if (!calculated) return notifyError("Aguarde o cálculo dos recursos para usar uma habilidade.");
   const {data, entry} = row;
   const name = entry.homebrew ? "" : entry.name;
-  const options = abilityOptions(name, freeMode() ? 99 : agent.nex, equipmentAttributes(agent).Intelecto);
+  const bonusValues = parseEntryBonus(name, data.bonus) || parseEntryBonus(name);
+  const options = abilityOptions(name, freeMode() ? 99 : agent.nex, equipmentAttributes(agent).Intelecto, data.bonus);
   const fixed = abilityPrice(data.cost);
   const customCost = entry.custom?.cost !== undefined;
   const error = useForm.querySelector(".save-error");
@@ -97,6 +114,25 @@ function openAbilityUse(row) {
     weapon = useField("Arma", "weapon", [...weapons, ["manual","Resolver na mesa"]]);
     split = useField("Distribuição do bônus", "split", []);
   }
+  const appliesToRoll = weapon || (test && !reading);
+  const tableBonus = appliesToRoll ? useField(weapon ? "Ajuste de ataque da mesa" : "Ajuste de teste da mesa", "tableBonus") : null;
+  const tableDamage = weapon ? useField("Ajuste de dano da mesa", "tableDamage") : null;
+  for (const input of [tableBonus, tableDamage].filter(Boolean)) {
+    input.required = false;
+    input.min = "-99";
+    input.max = "99";
+    input.placeholder = "0";
+  }
+  let ruling;
+  if (!appliesToRoll) {
+    const field = textNode(useOptions, "label", "Bônus ou efeito definido pela mesa (opcional)");
+    field.className = "field";
+    ruling = document.createElement("input");
+    ruling.name = "tableRuling";
+    ruling.maxLength = 120;
+    ruling.placeholder = "Ex. +2 em Defesa até o próximo turno";
+    field.append(ruling);
+  }
 
   function preview() {
     const variant = options?.[option.value];
@@ -108,8 +144,8 @@ function openAbilityUse(row) {
     const balance = availableEffort();
     const limit = calculated.effortLimit;
     const payment = abilityPayment({base,minimum,surcharge,balance,limit,free:freeMode(),
-      reduction:0, spent:0});
-    let problem = payment.error;
+      reduction:0, spent:sharedSheet?.clock?.spent ?? 0});
+    let problem = sharedSheet?.clock?.paused ? "O mestre pausou o combate." : payment.error;
     let effect = "Aplique os efeitos na mesa.";
     let attack = 0, damage = 0;
     if (split) {
@@ -118,7 +154,8 @@ function openAbilityUse(row) {
       if (split.dataset.total !== String(total)) {
         split.dataset.total = total;
         split.replaceChildren();
-        for (let value = total; value >= 0; value -= 5*scale) {
+        const step = total % (5 * scale) === 0 ? 5 * scale : scale;
+        for (let value = total; value >= 0; value -= step) {
           split.add(new Option("Ataque +" + value + " · Dano +" + (total-value), value));
         }
       }
@@ -131,13 +168,13 @@ function openAbilityUse(row) {
     if (options && !variant) problem = "Não há uma opção disponível com os atributos atuais.";
     if (test?.value) effect = "O bônus vale apenas para este teste.";
     if (reading) effect = "Treinado em " + test.value + " até o fim da cena.";
-    if (taught) effect = "O aliado recebe +1 em " + taught.value + " até o fim da cena. Aplique na ficha dele.";
+    if (taught) effect = "O aliado recebe " + signed(bonusValues[0]) + " em " + taught.value + " até o fim da cena. Aplique na ficha dele.";
     if (name === "Investigação Científica") effect = "Procure a pista com Ciências como ação livre.";
     if (vision) {
       effect = "+5 ao procurar pistas nesta cena de investigação.";
       if (agent.visionUsed) problem = "Vislumbre já usado nesta cena.";
     }
-    if (name === "Destemido") effect = "+5 se a falha causar diretamente dano ou uma condição negativa.";
+    if (name === "Destemido") effect = signed(bonusValues[0]) + " se a falha causar diretamente dano ou uma condição negativa.";
     if (limited && agent.originUse === name) problem = "Uso já registrado. Encerre o efeito na habilidade antes de usar novamente.";
     if (test?.required && !test.value) {
       problem = "Nenhuma perícia disponível.";
@@ -147,16 +184,29 @@ function openAbilityUse(row) {
     }
     if (name === "Engenhosidade" && !freeMode() && agent.nex < 40) problem = "Engenhosidade exige NEX 40%.";
     if (amount && !amount.validity.valid) problem = "Informe o custo deste uso em PE" + (twoPerUnit ? " em múltiplos de 2." : ".");
+    if ([tableBonus, tableDamage].some(input => input && !input.validity.valid)) {
+      problem = "Informe um ajuste inteiro entre −99 e +99.";
+    }
+    const bonusFromTable = tableBonus?.valueAsNumber || 0;
+    const damageFromTable = tableDamage?.valueAsNumber || 0;
+    const tableEffect = [
+      bonusFromTable && signed(bonusFromTable) + (weapon ? " no ataque" : " no teste"),
+      damageFromTable && signed(damageFromTable) + " no dano",
+      ruling?.value.trim(),
+    ].filter(Boolean).join(" · ");
     const costText = payment.cost == null ? "" : " · Custo " + payment.cost + " PE";
     usePreview.replaceChildren();
     textNode(usePreview,"strong","Saldo " + balance + " PE · Limite " + limit + " por turno" + costText);
     if (surcharge && base) textNode(usePreview,"p","Alquebrado · +1 PE incluído.");
     if (payment.exception) textNode(usePreview,"p","Permitido pelo custo mínimo da habilidade.");
     textNode(usePreview,"p",problem || "Após o uso, " + payment.after + " PE. " + effect);
+    if (data.bonus) textNode(usePreview,"p","Bônus da ficha · " + data.bonus);
+    if (tableEffect) textNode(usePreview, "p", "Ajuste da mesa · " + tableEffect);
     usePreview.classList.toggle("invalid", Boolean(problem));
     useConfirm.disabled = Boolean(problem);
     useConfirm.textContent = profile || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
-    return {payment,variant,item,profile,attack,damage,skill:test?.value,balance};
+    return {payment,variant,item,profile,attack,damage,skill:test?.value,balance,bonusValues,bonusFromTable,damageFromTable,
+      tableEffect,minimum:minimum ? minimum + surcharge : 0};
   }
 
   useForm.oninput = preview;
@@ -171,15 +221,21 @@ function openAbilityUse(row) {
     if (limited) {
       action.effectChanges = {originUse:name, readingSkill:reading ? action.skill : "", taughtAttribute:taught ? taught.value : ""};
     }
-    if ((action.payment.cost || limited) && !changeAbilityEffort(action.balance,action.payment.after,action.effectChanges)) {
+    const effect = trackedAbility(data,name,action,useForm.elements.targetNote.value.trim().slice(0,160));
+    action.timing = timedAction(action.payment.cost, action.minimum, effect);
+    if ((action.payment.cost || action.effectChanges || effect) &&
+        !changeAbilityEffort(action.balance,action.payment.after,action.effectChanges,action.timing)) {
       error.textContent = "Não foi possível descontar os PE. Confira o saldo e recarregue a ficha.";
       error.hidden = false;
       return;
     }
     useDialog.close();
+    if (action.tableEffect) sharedSheet?.roll(data.name + " · Ajuste da mesa · " + action.tableEffect);
     if (vision) {
       const skill = action.skill;
-      rollTest(attributeCodes[skillData[skill][0]],skill,null,"",{bonus:5,note:sightBands + " · +5 ao procurar pistas · −" + action.payment.cost + " PE"});
+      const note = [sightBands + " · +5 ao procurar pistas · −" + action.payment.cost + " PE",
+        action.tableEffect && "Ajuste da mesa · " + action.tableEffect].filter(Boolean).join(" · ");
+      rollTest(attributeCodes[skillData[skill][0]],skill,null,"",{bonus:5+action.bonusFromTable,note});
       return;
     }
     resolveAbilityUse(row,action,useForm.elements.targetNote.value.trim());
@@ -190,11 +246,11 @@ function openAbilityUse(row) {
 }
 
 // Uma aba desatualizada não pode substituir o saldo gravado por outra.
-function changeAbilityEffort(expected, next, changes) {
+function changeAbilityEffort(expected, next, changes, timing) {
   try {
     const saved = readAgents().find(item => item.id === agent.id);
     if (!saved || (saved.current?.PE ?? saved.resources?.PE ?? calculated.resources.PE) !== expected) return false;
-    if (!saveChanges({...changes,current:{...saved.current, PE:next}})) return false;
+    if (!saveChanges({...changes,current:{...saved.current, PE:next}}, "", timing)) return false;
     if (changes?.visionUsed !== undefined) showInventory();
     else if (changes) refreshOriginUse();
     showResources();
@@ -205,17 +261,19 @@ function changeAbilityEffort(expected, next, changes) {
 }
 
 function resolveAbilityUse(row, action, note) {
-  const {payment, variant, item, profile, attack, damage, skill, balance} = action;
+  const {payment, variant, item, profile, attack, damage, skill, balance, bonusValues, bonusFromTable, damageFromTable, tableEffect} = action;
   const title = row.data.name;
   const buttons = abilityResult.querySelector(".modal-actions");
   const status = abilityResult.querySelector("p");
   buttons.replaceChildren();
   abilityResult.hidden = false;
   const details = [title, note, variant?.label, payment.cost + " PE usados", payment.after + " PE restantes"];
+  const adjustment = tableEffect ? " · Ajuste da mesa · " + tableEffect : "";
+  if (tableEffect) details.push("Ajuste da mesa · " + tableEffect);
   if (profile) {
     details.push(item.name + " · ataque +" + attack + " · dano +" + damage);
-    rollTest(profile.attribute,profile.skill,{item,profile},"",{bonus:attack,note:title + " · +" + attack});
-    const boosted = {...profile, damageBonus:profile.damageBonus+damage};
+    rollTest(profile.attribute,profile.skill,{item,profile},"",{bonus:attack+bonusFromTable,note:title + " · +" + attack + adjustment});
+    const boosted = {...profile, damageBonus:profile.damageBonus+damage+damageFromTable};
     for (const critical of [false,true]) {
       const button = textNode(buttons,"button",critical ? "Crítico" : "Dano");
       button.className = "secondary-button";
@@ -227,30 +285,43 @@ function resolveAbilityUse(row, action, note) {
   } else if (action.effectChanges?.readingSkill) {
     details.push(skill + " · treinado até o fim da cena");
   } else if (action.effectChanges?.taughtAttribute) {
-    details.push("Aliado · +1 em " + action.effectChanges.taughtAttribute + " até o fim da cena");
+    details.push("Aliado · " + signed(bonusValues[0]) + " em " + action.effectChanges.taughtAttribute + " até o fim da cena");
   } else if (row.entry.name === "Investigação Científica" && skill) {
     details.push("Ciências · ação livre");
-    rollSkill(skill);
+    rollTest(attributeCodes[skillData[skill][0]],skill,null,"",{bonus:bonusFromTable,note:title + adjustment});
   } else if (skill) {
     const name = row.entry.name;
     const attributeOnly = skill === "INT";
     const attribute = attributeOnly ? "Intelecto" : attributeCodes[skillData[skill][0]];
-    const grade = name === "Eclético" ? 5 : name === "Engenhosidade" ? (variant.cost === 4 ? 10 : 15) : 0;
+    const trained = name === "Eclético" || name === "Engenhosidade";
+    const grade = bonusValues?.[name === "Engenhosidade" && variant.cost === 6 ? 1 : 0];
     const die = variant?.faces;
-    const bonus = grade ? Math.max(0,grade - skillModifiers(agent,skill).rank) :
-      die ? 1 + Math.floor(Math.random()*die) : name === "Empenho" ? 2 : 5;
-    const summary = title + (die ? " · 1d" + die : "") + " · +" + bonus;
-    details.push(skill + " +" + bonus);
-    rollTest(attribute,attributeOnly ? null : skill,null,"",{bonus, note:summary, trained:grade > 0});
+    const bonus = trained ? Math.max(0,grade - skillModifiers(agent,skill).rank) :
+      die ? 1 + Math.floor(Math.random()*die) : variant?.bonus ?? grade ?? 5;
+    const summary = title + (die ? " · 1d" + die : "") + " · " + signed(bonus);
+    details.push(skill + " " + signed(bonus));
+    rollTest(attribute,attributeOnly ? null : skill,null,"",{bonus:bonus+bonusFromTable, note:summary+adjustment, trained});
   } else if (row.entry.name === "Ataque Especial") {
     details.push("Ataque +" + attack + " · dano +" + damage);
+  } else if (row.data.bonus) {
+    details.push("Bônus da ficha · " + row.data.bonus);
   }
   status.textContent = details.filter(Boolean).join(" · ");
   if (payment.cost) {
     const undo = textNode(buttons,"button","Desfazer gasto");
     undo.className = "undo-effort";
     undo.onclick = () => {
-      if (availableEffort() !== payment.after || !changeAbilityEffort(payment.after,balance,action.effectChanges && clearedOriginUse)) {
+      const price = action.timing?.spend;
+      const clock = sharedSheet?.clock;
+      const effect = action.timing?.effect;
+      const undo = action.timing ? {
+        scene:action.timing.scene,
+        spend:price ? {...price,undo:true} : undefined,
+        undoEffect:effect?.ref,
+      } : undefined;
+      if ((price && (clock?.frame !== price.frame || clock?.scene !== price.scene)) ||
+          availableEffort() !== payment.after ||
+          !changeAbilityEffort(payment.after,balance,action.effectChanges && clearedOriginUse,undo)) {
         status.textContent = "Não foi possível desfazer. Confira o saldo de PE.";
         return;
       }
@@ -283,7 +354,7 @@ function originControls(body, name) {
   if (agent.originUse !== name) return;
   const round = name === "Fraternidade Gaudéria";
   const effect = agent.readingSkill ? "Treinado em " + agent.readingSkill :
-    agent.taughtAttribute ? "Aliado · +1 em " + agent.taughtAttribute :
+    agent.taughtAttribute ? "Aliado · " + signed(learnedBonus(agent, "Aula de Campo")) + " em " + agent.taughtAttribute :
     round ? "No próximo turno, marque o ataque contra o agressor em Combate." : "Usada nesta cena de investigação.";
   textNode(body,"p",effect);
   const end = textNode(body,"button",round ? "Encerrar efeito da rodada" : "Encerrar efeito da cena");

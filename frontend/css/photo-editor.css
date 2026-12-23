@@ -1,0 +1,49 @@
+dialog.photo-editor { width: min(620px, calc(100% - 24px)); }
+.photo-editor .modal-heading { margin-bottom: 8px; }
+#photo-editor-help { color: var(--secondary); font-size: .9rem; margin-bottom: 14px; }
+.photo-frame {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  padding: 8px;
+  background: #0d0d10;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.photo-frame canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(39dvh, 360px);
+  border-radius: 6px;
+  outline: 1px solid var(--input-line);
+  background: repeating-conic-gradient(#252527 0% 25%, #171719 0% 50%) 0 0 / 16px 16px;
+  cursor: grab;
+  touch-action: none;
+}
+.photo-frame canvas.dragging { cursor: grabbing; }
+.photo-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin-block: 14px 16px;
+}
+.photo-controls label { display: grid; align-content: start; gap: 4px; font-size: .88rem; }
+.photo-controls input { width: 100%; height: 28px; accent-color: var(--primary); }
+.photo-controls select {
+  min-height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--input-line);
+  border-radius: 6px;
+  color: var(--primary);
+  background: var(--control);
+}
+.photo-controls output { color: var(--secondary); margin-left: 8px; font-variant-numeric: tabular-nums; }
+.photo-controls .photo-format[hidden] + .photo-zoom { grid-column: 1 / -1; }
+.photo-editor-error { color: #ffb5ae; font-size: .9rem; }
+@media (max-width: 430px) {
+  .photo-editor .modal-actions > button { flex-basis: auto; min-width: 0; }
+  .photo-editor .modal-actions { gap: 6px; }
+}
+@media (max-width: 36rem) {
+  dialog.photo-editor { width: 100%; }
+}

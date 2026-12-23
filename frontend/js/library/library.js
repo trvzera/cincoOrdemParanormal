@@ -109,7 +109,14 @@ function renderAgents() {
 function renderPinned() {
   const pinned = state.agents.filter((agent) => agent.pinned);
   document.querySelectorAll(".pinned-list").forEach((list) => {
-    list.parentElement.hidden = !pinned.length;
+    list.parentElement.hidden = false;
+    if (!pinned.length) {
+      const empty = document.createElement("p");
+      empty.className = "pinned-empty";
+      empty.textContent = "Nenhuma ficha fixada";
+      list.replaceChildren(empty);
+      return;
+    }
     list.replaceChildren(...pinned.map((agent) => {
       const button = document.createElement("button");
       button.className = "nav-item";
@@ -507,4 +514,20 @@ for (const control of document.querySelectorAll("[data-import]")) {
     document.querySelector("#transfer").click();
   };
 }
-window.addEventListener("pageshow", syncWelcome);
+function openLibraryShortcut() {
+  const actions = {
+    "#importar": "#transfer",
+    "#ajustes": '.sidebar [title="Ajustes"]',
+    "#perfil": ".sidebar .profile",
+  };
+  const target = actions[location.hash];
+  if (!target) return;
+  history.replaceState(null, "", "#fichas");
+  syncWelcome();
+  document.querySelector(target).click();
+}
+window.addEventListener("pageshow", () => {
+  syncWelcome();
+  openLibraryShortcut();
+});
+window.addEventListener("hashchange", openLibraryShortcut);

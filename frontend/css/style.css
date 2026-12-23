@@ -386,6 +386,9 @@ dialog[open] { animation: appear .22s var(--ease); }
 .modal-heading h2 { font-size: 1.75rem; }
 .modal-heading .icon-button { background: var(--line); }
 .modal-actions { flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
+.campaign-notice h2 { margin: 0 0 16px; }
+.campaign-notice #campaign-notice-text { white-space: pre-wrap; line-height: 1.5; margin: 0 0 20px; }
+.campaign-notice .notice-status:empty { display: none; }
 #mobile-menu > :is(button, a) { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 52px; }
 #mobile-menu > :is(button, a) + button { border-top: 1px solid var(--selected); }
 #toast {
@@ -667,4 +670,11 @@ svg[data-motion] [stroke^="rgb"] { stroke: currentColor; }
   -webkit-line-clamp: 2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.pinned-empty { color: var(--secondary); font-size: .8rem; padding: 6px 8px; white-space: normal; }
+.sidebar-collapsed .sidebar .pinned-empty { display: none; }
+@media (max-width: 58rem) {
+  .section-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sidebar-collapsed #mobile-menu .nav-item > span { opacity: 1; pointer-events: auto; }
 }

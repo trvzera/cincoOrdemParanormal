@@ -87,7 +87,7 @@ function weaponCard(item, index) {
     const check = document.createElement("input");
     check.type = "checkbox";
     check.onchange = () => { choices.retaliate = check.checked; refresh(); };
-    field.append(check,"Próximo turno contra o agressor · +2 no ataque");
+    field.append(check,"Próximo turno contra o agressor · " + signed(learnedBonus(agent,"Fraternidade Gaudéria")) + " no ataque");
   }
   triggers.hidden = !triggers.children.length;
   function effortCost() {
@@ -241,7 +241,7 @@ function weaponCard(item, index) {
       for (const name of Object.keys(p.supplies[0].mods || {})) ammoStatus.textContent += " · " + name;
     }
     ammoStatus.classList.toggle("warning", Boolean(missingAmmo));
-    if (item.atroz) warnings.push("Arma Atroz · +" + (item.atroz > 1 ? 5 : 2) + " no ataque");
+    if (item.atroz) warnings.push("Arma Atroz · " + signed(atrozAttackBonus(item.atroz)) + " no ataque");
     if (effortCost()) warnings.push("Cada ataque marcado gasta " + effortCost() + " PE.");
     if (p.energized) warnings.push("Ignora resistência a dano");
     if (trainedOnly.has(p.skill) && !p.modifiers.rank) warnings.push("Esta perícia exige treinamento");
@@ -264,11 +264,15 @@ function weaponCard(item, index) {
 
 function spendEquipmentEffort(cost, changes = {}, minimum = 2) {
   const pe = agent.current?.PE ?? calculated.resources.PE;
-  if (!freeMode() && (cost > pe || cost > Math.max(minimum,calculated.effortLimit))) {
-    presentRoll({title:"Maldição", label:"PE insuficientes", detail:cost + " PE necessários · " + pe + " disponíveis · limite " + calculated.effortLimit, sound:false});
+  const clock = sharedSheet?.clock;
+  const payment = abilityPayment({base:cost,minimum,surcharge:0,reduction:0,
+    balance:freeMode() ? Math.max(pe,cost) : pe,limit:calculated.effortLimit,spent:clock?.spent ?? 0,free:freeMode()});
+  if (payment.error || clock?.paused) {
+    presentRoll({title:"Maldição", label:"Gasto indisponível",
+      detail:clock?.paused ? "O mestre pausou o combate." : payment.error,sound:false});
     return false;
   }
-  if (!saveChanges({...changes, current:{...agent.current, PE:Math.max(0, pe - cost)}})) return false;
+  if (!saveChanges({...changes, current:{...agent.current, PE:payment.after}}, "", timedAction(cost, minimum))) return false;
   showResources();
   return true;
 }

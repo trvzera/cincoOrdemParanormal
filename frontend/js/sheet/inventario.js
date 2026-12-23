@@ -2,6 +2,7 @@ const itemForm = document.querySelector("#item-editor");
 const prestige = document.querySelector("#prestige");
 let editingItem = -1;
 let supplyFocus;
+let itemSource;
 
 function showInventoryLimits() {
   const profession = skillModifiers(agent, "Profissão").rank;
@@ -157,7 +158,7 @@ function showInventory() {
     const mods = selectedUpgrades(item);
     if (item.favorite && favoriteReduction(agent)) textNode(heading,"span","A Favorita · −" + categories[favoriteReduction(agent)]);
     textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
-    if (item.paranormalElement) textNode(heading, "span", item.paranormalElement);
+    if (item.paranormalElement) textNode(heading, "span", (item.specialCurse ? "Amaldiçoado · " : "") + item.paranormalElement);
     if (mods.length) textNode(heading, "span", mods.map(entry => entry.name).join(" · ")).className = "item-mod-list";
     details.dataset.element = mods.find(entry => entry.element)?.element || item.paranormalElement || "";
     const body = textNode(details, "div", "");
@@ -171,7 +172,9 @@ function showInventory() {
     }
     const summary = itemSummary(item, true);
     if (summary) textNode(body, "p", summary);
+    if (item.bonus) textNode(body, "p", "Bônus · " + item.bonus);
     for (const text of [item.note, item.notes, benefits.join(" · ")]) if (text) textNode(body, "p", text);
+    if (item.specialCurse && item.curseEffect) textNode(body, "p", "Maldição · " + item.curseEffect);
     if ((gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)) {
       textNode(body, "p", "Sem proficiência · −2d20").className = "warning";
     }
@@ -201,7 +204,7 @@ function showInventory() {
     actions.className = "entry-actions";
     for (const [key,label] of [["atroz","Arma Atroz"],["weaponRitual","Amaldiçoar Arma"]]) {
       if (!item[key]) continue;
-      const line = textNode(body, "p", label + (key === "atroz" ? " · sustentada" :
+      const line = textNode(body, "p", label + (key === "atroz" ? " · " + signed(atrozAttackBonus(item.atroz)) + " no ataque enquanto sustentada" :
         " · +" + item[key].count + "d6 de " + item[key].element + " até o fim da cena"));
       actions.before(line);
       const end = textNode(actions,"button","Encerrar " + label);
@@ -242,6 +245,7 @@ const itemPhotoFile = document.querySelector("#item-photo-file");
 const itemPhotoButton = document.querySelector("#item-photo-button");
 const itemPhotoError = document.querySelector("#item-photo-error");
 const removeItemPhoto = document.querySelector("#remove-item-photo");
+const reframeItemPhoto = document.querySelector("#reframe-item-photo");
 let draftPhoto;
 let photoRequest = 0;
 
@@ -250,7 +254,7 @@ function showItemPhoto(photo) {
   const image = itemPhotoButton.querySelector("img");
   if (photo) image.src = photo;
   else image.removeAttribute("src");
-  image.hidden = removeItemPhoto.hidden = !photo;
+  image.hidden = removeItemPhoto.hidden = reframeItemPhoto.hidden = !photo;
   itemPhotoButton.querySelector("svg").toggleAttribute("hidden", Boolean(photo));
   itemPhotoButton.querySelector("span").textContent = photo ? "Trocar foto" : "Adicionar foto";
   itemPhotoError.hidden = true;
@@ -263,18 +267,15 @@ removeItemPhoto.onclick = () => {
 };
 function loadingPhoto(loading) {
   itemForm.querySelector(".primary-button").disabled = loading;
-  itemPhotoButton.disabled = removeItemPhoto.disabled = loading;
+  itemPhotoButton.disabled = removeItemPhoto.disabled = reframeItemPhoto.disabled = loading;
   itemPhotoButton.setAttribute("aria-busy", String(loading));
 }
-itemPhotoFile.onchange = async () => {
-  const file = itemPhotoFile.files[0];
-  itemPhotoFile.value = "";
-  if (!file) return;
+async function adjustItemPhoto(source) {
   const request = ++photoRequest;
   loadingPhoto(true);
   try {
-    const photo = await photoThumbnail(file, false);
-    if (request === photoRequest) showItemPhoto(photo);
+    const photo = await editPhoto(source, "item");
+    if (photo && request === photoRequest) showItemPhoto(photo);
   } catch (error) {
     if (request !== photoRequest) return;
     itemPhotoError.textContent = error.message;
@@ -282,10 +283,17 @@ itemPhotoFile.onchange = async () => {
   } finally {
     if (request === photoRequest) loadingPhoto(false);
   }
+}
+reframeItemPhoto.onclick = () => adjustItemPhoto(draftPhoto);
+itemPhotoFile.onchange = () => {
+  const file = itemPhotoFile.files[0];
+  itemPhotoFile.value = "";
+  if (file) adjustItemPhoto(file);
 };
 
 function canEquip(item) {
-  return gear[item.kind] || item.kind === "weapon" || item.group === "Acessórios" || ["Soqueira","Traje hazmat",sightBands].includes(item.model);
+  return gear[item.kind] || item.kind === "weapon" || item.specialCurse ||
+    item.group === "Acessórios" || ["Soqueira","Traje hazmat",sightBands].includes(item.model);
 }
 
 function itemSummary(item, compact = false) {
@@ -396,19 +404,25 @@ function showWeaponStats(parent,item) {
   }
 }
 
+const itemCurse = document.querySelector("#item-curse");
+itemFields.curseElement.replaceChildren(new Option("Sem maldição", ""),
+  ...homebrewCurseElements.map(element => new Option(element, element)));
+
 function itemDraft() {
   const value = itemFields.kind.value;
   const model = equipmentModels.get(value);
   const original = agent.inventory[editingItem];
   const kind = original?.kind || model?.kind || value;
   const item = {
-    ...model, ...original, kind,
+    ...model, ...itemSource, ...original, kind,
     name: itemFields.namedItem("item").value.trim(), notes: itemFields.notes.value.trim(),
+    bonus: itemFields.bonus.value.trim(),
     size: itemFields.size.valueAsNumber, category: Number(itemFields.category.value),
   };
   if (draftPhoto) item.photo = draftPhoto;
   else delete item.photo;
   if (model) item.model = value;
+  if (!itemCurse.hidden) setHomebrewItemCurse(item, itemFields.curseElement.value, itemFields.curseEffect.value);
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
   itemFields.baseDamage.setCustomValidity(readWeaponFields(item));
@@ -419,6 +433,7 @@ function itemDraft() {
     if (item.hp !== original?.hp) delete item.repaired;
   }
   if (canEquip(item)) item.equipped = !item.broken && Boolean(item.equipped);
+  else if (original?.specialCurse) item.equipped = false;
   return item;
 }
 
@@ -434,6 +449,13 @@ function draftInventory(item) {
 
 function previewItem() {
   const item = itemDraft();
+  if (!itemCurse.hidden) {
+    itemFields.curseEffect.closest("label").hidden = !item.specialCurse;
+    const equipped = itemFields.equipped;
+    const canUse = Boolean(canEquip(item));
+    equipped.closest("label").hidden = !canUse;
+    if (!canUse) equipped.checked = false;
+  }
   const items = draftInventory(item);
   const draft = { ...agent, ...gearChanges(items) };
   const load = loadOf(items, draft) + equippedLoad(draft);
@@ -451,7 +473,8 @@ function previewItem() {
   itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
   const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
     ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
-  itemPreview.textContent = [itemSummary(item,false), item.kind !== "weapon" && item.group, training].filter(Boolean).join(" · ");
+  itemPreview.textContent = [itemSummary(item,false), item.kind !== "weapon" && item.group,
+    item.specialCurse && "Amaldiçoado · " + item.paranormalElement, training].filter(Boolean).join(" · ");
   itemError.hidden = true;
 }
 
@@ -459,6 +482,10 @@ function loadItemFields(item) {
   const value = itemFields.kind.value;
   const model = equipmentModels.get(value) || gear[value];
   itemFields.namedItem("item").value = item?.name ?? model?.name ?? "";
+  itemFields.bonus.value = item?.bonus ?? model?.bonus ?? "";
+  itemCurse.hidden = Boolean(model) || Boolean(item?.kind && item.kind !== "item");
+  itemFields.curseElement.value = item?.specialCurse ? item.paranormalElement : "";
+  itemFields.curseEffect.value = item?.curseEffect ?? "";
   document.querySelector("#item-durability").hidden = !sharedSheet && !item?.maxHp;
   itemFields.itemHp.value = item?.hp ?? "";
   itemFields.itemMax.value = item?.maxHp ?? "";
@@ -481,7 +508,7 @@ function loadItemFields(item) {
     box.checked = Boolean(base[key]);
     label.append(box, title);
   }
-  if (canEquip({...model, kind:model?.kind || value, model:value})) option("equipped", "Equipar agora");
+  if (!itemCurse.hidden || canEquip(base)) option("equipped", "Equipar agora");
   if (base.kind === "weapon") {
     option("agile", "Ágil");
     option("automatic", "Automática");
@@ -499,13 +526,14 @@ function loadItemFields(item) {
 function editItem(index, modelChoice, returnFocus, thickAmmo = false, initialItem = null) {
   supplyFocus = returnFocus;
   editingItem = index;
+  itemSource = initialItem;
   const item = agent.inventory[index] ?? initialItem;
   const model = modelChoice ?? item?.model ?? item?.kind;
   itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
   photoRequest++;
   loadingPhoto(false);
   showItemPhoto(item?.photo);
-  itemFields.notes.value = item?.notes || "";
+  itemFields.notes.value = item?.notes ?? item?.description ?? "";
   loadItemFields(item || (thickAmmo ? {thickAmmo:true} : null));
   document.querySelector("#item-heading").textContent = item?.name || "Adicionar item";
   itemForm.querySelector(".primary-button").textContent = index >= 0 ? "Salvar item" : "Adicionar item";

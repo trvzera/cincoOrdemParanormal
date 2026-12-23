@@ -3,6 +3,7 @@
   const form = document.querySelector("#fields"), message = document.querySelector("#message");
   const params = new URLSearchParams(location.search);
   const id = params.get("id"), invite = location.hash.slice(1);
+  const showNotices = campaignNotices(id);
   let state, shield = params.has("escudo"), busy = false, timer, submit, openScene;
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const values = Object.values;
@@ -108,18 +109,59 @@
       (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? hint("Este endereço só funciona neste computador. Para convidar outros dispositivos, acesse a mesa pelo endereço de rede do servidor.") : "") +
       btn("renew","Renovar link"));
   }
-  function changeCover() {
-    modal("Capa da campanha",field("file","Imagem horizontal","","type=file required accept=image/jpeg,image/webp,image/png") +
-      (state.cover ? btn("no-cover","Remover capa") : ""),async ({file})=>{
-        const image = await createImageBitmap(file);
-        const scale = Math.min(1,1600/image.width,1000/image.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = image.width*scale;
-        canvas.height = image.height*scale;
-        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
-        image.close();
-        await send("cover",{cover:canvas.toDataURL("image/jpeg",.8)});
+  function writeNotice(player) {
+    modal("Mensagem para " + player.name,
+      area("text","Mensagem","","required maxlength=1500 rows=6 autofocus"),
+      async data => {
+        await send("send-notice", {recipient:player.id, text:data.text});
+        notify("Mensagem enviada para " + player.name + ".");
+      }, "Enviar mensagem");
+  }
+  function photoField(name, label) {
+    return field(name, label, "", "type=file accept=image/jpeg,image/webp,image/png") +
+      '<div class="campaign-photo-preview" hidden><img alt="Prévia da imagem">' +
+      '<button class="ctl" type="button">Reenquadrar imagem</button></div>';
+  }
+
+  function bindPhotoField(name, purpose, original = "") {
+    const input = form.elements[name];
+    const preview = form.querySelector(".campaign-photo-preview");
+    const image = preview.querySelector("img");
+    const output = form.querySelector("output");
+    let photo = original;
+    function updatePreview() {
+      preview.hidden = !photo;
+      if (photo) image.src = photo;
+    }
+    async function adjust(source, control) {
+      await run(async () => {
+        output.textContent = "";
+        const recropped = await editPhoto(source, purpose);
+        if (!recropped) return;
+        photo = recropped;
+        if (form.elements.removeArt) form.elements.removeArt.checked = false;
+        updatePreview();
       });
+      if (dialog.open && control.isConnected) control.focus({ preventScroll:true });
+    }
+    input.onchange = () => {
+      const source = input.files[0];
+      input.value = "";
+      if (source) adjust(source, input);
+    };
+    preview.querySelector("button").onclick = event => adjust(photo, event.currentTarget);
+    updatePreview();
+    return () => photo;
+  }
+
+  function changeCover() {
+    modal("Capa da campanha", photoField("file", "Escolher imagem da capa") +
+      (state.cover ? btn("no-cover","Remover capa") : ""), async () => {
+        const cover = readPhoto();
+        if (!cover) throw new Error("Escolha uma imagem para a capa.");
+        await send("cover", {cover});
+      });
+    const readPhoto = bindPhotoField("file", "cover", state.cover);
   }
   function balances(a) {
     return `<div class="stats">${["PV","PE","SAN"].map(k=>`<span>${k} <b>${esc(a.current?.[k] ?? a.resources[k])}</b> / ${esc(a.resources[k])}</span>`).join("")}</div>`;
@@ -151,7 +193,8 @@
       hint(Object.entries(equipmentAttributes(data)).map(([k,v])=>k+" "+v).join(" · ")) +
       [["Perícias",Object.keys(skillData).map(k=>k+" "+skillModifiers(data,k,stats.overloaded).total).join(" · ")],
         ["Habilidades",entries([...(data.abilities||[]),...(data.addedAbilities||[])])],["Rituais",entries(data.rituals)],
-        ["Inventário",entries(data.inventory)],["Condições",entries(data.conditions)],["Perfil",[data.description,data.history,data.objective,data.notes].filter(Boolean).join("\n")]]
+        ["Inventário",entries(data.inventory)],["Condições",entries(data.conditions)],["Aparência",data.appearance],
+        ["Personalidade",data.personality],["Perfil",[data.history,data.objective,data.notes].filter(Boolean).join("\n")]]
       .filter(([,v])=>v).map(([k,v])=>`<h3>${k}</h3>${hint(v)}`).join(""));
   }
   function pointFields() {
@@ -392,17 +435,18 @@
         (u.info.Iniciativa==="Manual" ? "" : integer("agi","AGI",u.agi)+
           integer("dice","Iniciativa · dados",u.dice)+integer("bonus","Iniciativa · bônus",u.bonus)) +
         editable.filter(k=>attrs.includes(k)).map(k=>field(k,k,u.info[k],"maxlength=100")).join("")) +
-      field("art","Imagem personalizada","","type=file accept=image/png,image/webp,image/jpeg") +
+      photoField("art", "Imagem personalizada") +
       (u.photo ? tick("removeArt","Remover imagem atual") : "") +
       hint("Separe as ações por linha. Escreva dados como 2d20+5 e 1d6+3 para habilitar os botões de rolagem.") +
       editable.filter(k=>!attrs.includes(k)).map(k=>["Ataques","Habilidades e ações","Condições e notas","Descrição"].includes(k) ?
         area(k,k,u.info[k],"maxlength=8000") : field(k,k,u.info[k],"maxlength=500")).join(""),
       async d => {
-        const photo = d.art.size ? await encodeThreatPhoto(d.art) : d.removeArt ? "" : u.photo;
+        const photo = d.removeArt ? "" : readPhoto();
         await sceneCmd("threat", { id:key, name:d.name, enemy:!!d.enemy, hp:+d.hp, max:+d.max,
           agi:+(d.agi ?? 0), dice:+(d.dice ?? 0), bonus:+(d.bonus ?? 0), photo,
           info:{...u.info,...Object.fromEntries(editable.map(k=>[k,d[k]]))} }, scene);
       }, key ? "Salvar ficha" : "Adicionar à cena");
+    const readPhoto = bindPhotoField("art", "threat", u.photo);
   }
 
   function threatCard(scene,key,preview) {
@@ -493,6 +537,106 @@
   function sceneContent(s) {
     return s.kind==="Combate" ? combat(s) : s.kind==="Investigação" ? investigate(s) : restPanel(s);
   }
+  const testStatus = {
+    open: "Em andamento", success: "Sucesso", failure: "Falha total", cancelled: "Encerrado",
+  };
+
+  function testsPanel(s) {
+    const tests = values(s.tests || {});
+    const cards = tests.map(test => {
+      const remaining = test.participants.filter(key => !test.done.includes(key)).length;
+      const dt = test.dt + (test.rising ? test.rolls.length * 2 : 0);
+      return `<article><h3>${esc(test.name)}</h3>
+        ${hint(testStatus[test.status] + " · " + test.success + "/" + test.goal + " sucessos · " + test.failures + "/3 falhas")}
+        ${test.status === "open" ? hint("Rodada do teste " + test.round + " · DT " + dt + (test.skill ? " · " + test.skill : " · Perícias abertas")) : ""}
+        ${test.rolls.length ? `<details><summary>Resultados</summary>${test.rolls.map(roll =>
+          hint("Rodada " + roll.round + " · " + roll.name + " · " + roll.skill + " · " + roll.total +
+            " vs. DT " + roll.dt + " · " + (roll.success ? "Sucesso" : "Falha"))).join("")}</details>` : ""}
+        ${test.status === "open" ? row(
+          (remaining ? btn("extended-roll-form","Registrar teste",test.id,"d20") : "") +
+          (remaining > 1 ? btn("extended-aid-form","Registrar ajuda",test.id) : "") +
+          (test.done.length ? btn("extended-next","Avançar rodada do teste",test.id) : "") +
+          btn("extended-end","Encerrar",test.id,"","subtle")) : ""}</article>`;
+    }).join("");
+    return section("Testes estendidos",cards || hint("Nenhum teste estendido nesta cena."),btn("extended-form","Novo teste","","plus"));
+  }
+
+  function createExtended(s) {
+    const agents = values(state.agents);
+    if (!agents.length) return notify("Adicione pelo menos um agente para criar o teste.");
+    modal("Novo teste estendido",field("name","Tarefa") +
+      grid(integer("dt","DT inicial",15) + select("goal","Complexidade",[[3,"Baixa · 3 sucessos"],[5,"Média · 5 sucessos"],[7,"Alta · 7 sucessos"]],5)) +
+      field("skill","Atributo ou perícia fixos","","maxlength=90 placeholder=Opcional") +
+      hint("Deixe em branco para um teste aberto, com uma perícia diferente a cada tentativa. Três falhas encerram a tarefa.") +
+      tick("rising","Aumentar a DT em 2 após cada teste") +
+      integer("penalty","Penalidade numérica acumulada por falha",0) +
+      '<fieldset><legend>Participantes</legend>' + agents.map(a => tick("participant-" + a.id,a.name,true)).join("") + "</fieldset>",
+      d => sceneCmd("extended-add", {name:d.name, dt:+d.dt, goal:+d.goal, skill:d.skill, rising:!!d.rising,
+        penalty:+d.penalty, participants:agents.filter(a => d["participant-" + a.id]).map(a => a.id)},s));
+  }
+
+  function recordExtended(s, key) {
+    const t = s.tests[key];
+    const available = t.participants.filter(id => !t.done.includes(id));
+    const dt = t.dt + (t.rising ? 2 * t.rolls.length : 0);
+    if (!available.length) return notify("Avance a rodada deste teste.");
+    modal("Registrar teste · " + t.name,
+      hint("DT " + dt + (t.penalty && t.failures ? " · Penalidade acumulada de −" + t.penalty * t.failures : "")) +
+      select("unit","Agente",available.map(id => [id,state.agents[id].name]),available[0]) +
+      (t.skill ? hint(t.skill) : field("skill","Perícia","","required maxlength=90")) +
+      grid(integer("value","Total do teste") + integer("help","Bônus extra de ajuda",0)) +
+      hint("A ajuda registrada nesta rodada é incluída automaticamente.") +
+      select("outcome","Resultado", [["normal","Comparar com a DT"],["success","Sucesso automático"],["failure","Falha automática"]], "normal"),
+      d => sceneCmd("extended-roll", {test:key, unit:d.unit, skill:d.skill, value:+d.value, help:+d.help, outcome:d.outcome},s), "Registrar");
+  }
+
+  function aidExtended(s, key) {
+    const t = s.tests[key];
+    const options = t.participants.filter(id => !t.done.includes(id)).map(id => [id,state.agents[id].name]);
+    modal("Registrar ajuda · " + t.name,
+      hint("DT 10. O teste concede +1 ao aliado a cada 10 pontos no resultado. A perícia usada para ajudar fica indisponível neste teste estendido.") +
+      select("unit","Quem ajuda", options, options[0][0]) +
+      select("target","Quem recebe a ajuda", options, options[1][0]) +
+      field("skill","Perícia usada para ajudar","","required maxlength=90") + integer("value","Total do teste de ajuda"),
+      d => sceneCmd("extended-aid", {test:key, unit:d.unit, target:d.target, skill:d.skill, value:+d.value},s),"Registrar ajuda");
+  }
+
+  function effectsPanel(s) {
+    const entries = state.effects || [];
+    const cards = entries.map(effect => {
+      const own = state.agents[effect.unit]?.mine;
+      const canManage = state.gm || own;
+      const canSustain = (own || (state.gm && state.agents[effect.unit]?.gmEdit !== false)) &&
+        effect.due && s?.current === effect.unit && !s.paused;
+      return `<article><h3>${esc(effect.name)}</h3>${hint([effect.actor,effect.target && "Alvo " + effect.target,
+        campaignEffectDuration(effect)].filter(Boolean).join(" · "))}${effect.notes ? hint(effect.notes) : ""}
+        ${row((canSustain ? btn("effect-sustain","Sustentar · 1 PE",effect.id) : "") +
+          (canManage ? btn("effect-end","Encerrar efeito",effect.id,"","subtle") : ""))}</article>`;
+    }).join("");
+    if (!state.gm && !entries.length) return "";
+    const add = state.gm && s && s.kind !== "Interlúdio" ? btn("effect-form","Registrar efeito","","plus") : "";
+    return section("Efeitos em andamento", cards || hint("Nenhum efeito registrado."), add);
+  }
+
+  function effectForm(s) {
+    const units = s.kind === "Combate" ? Object.entries(s.units).map(([id,u]) => [id,u.name]) :
+      values(state.agents).map(a => [a.id,a.name]);
+    const durations = [["scene","Até o fim da cena"],["manual","Encerramento manual"]];
+    if (s.round) durations.push(["round-end","Até o fim da rodada atual"]);
+    if (s.kind === "Combate" && s.round) durations.push(
+      ["rounds","Rodadas · início do turno do participante"], ["turn-end","Fim deste turno"],
+      ["next-end","Fim do próximo turno do participante"], ["sustain","Sustentado · 1 PE por turno"]);
+    modal("Registrar efeito",field("name","Habilidade, ritual ou condição","","required maxlength=120") +
+      select("unit","Participante de referência",[["","Sem participante"],...units],s.current || "") +
+      field("target","Alvo ou área","","maxlength=160") +
+      select("kind","Duração",durations,"scene") + grid(integer("rounds","Quantidade de rodadas",1)) +
+      area("notes","Efeito e lembretes","","maxlength=600") + tick("public","Mostrar aos jogadores"),
+      d => send("effect-add",{...d,rounds:+d.rounds,public:!!d.public}),"Registrar");
+    const update = () => { form.elements.rounds.closest("label").hidden = form.elements.kind.value !== "rounds"; };
+    form.elements.kind.onchange = update;
+    update();
+  }
+
   function scenesPanel() {
     return section("Cenas",values(state.scenes).map(s=>{
       const live=s.status==="live", ready=s.status==="planned";
@@ -524,15 +668,19 @@
       root.innerHTML=header+hero+row(btn("join","Escolher agente","","user","light"));
       return;
     }
-    const players=section("Jogadores",c.members.map(p=>`<article class="between"><h3>${esc(p.name)}</h3>${hint(p.id===c.master?"Mestre":"Jogador")}</article>`).join(""));
+    showNotices(c);
+    const players=section("Jogadores",c.members.map(p=>`<article class="between"><div><h3>${esc(p.name)}</h3>
+      ${hint(p.id===c.master?"Mestre":"Jogador")}</div>${gm && p.id !== c.master ? btn("write-notice","Enviar mensagem",p.id) : ""}</article>`).join(""));
     const log = shield ? section("Registro da mesa",'<div class="log">'+(c.log.map(([time,txt])=>`<article><time>${new Date(time*1000).toLocaleTimeString("pt-BR")}</time> ${esc(txt)}</article>`).join("") || hint("As rolagens das fichas da campanha aparecerão aqui."))+"</div>") : "";
     const notes = shield ? section("Anotações",hint(c.notes||"Visíveis apenas para o mestre."),btn("notes","Editar","","pencil")) : "";
     const controls=gm ? row((shield ? btn("notes","Anotações","","pencil") :
       btn("cover",c.cover?"Alterar capa":"Adicionar capa","","camera")+btn("invite","Convidar jogadores","","share")+
       btn("edit","Editar campanha","","pencil"))+btn("new-scene","Criar cena","","plus")) : "";
     const current=s ? `<section class="panel live"><small>${esc(s.kind)} · Em andamento</small>${title(s.name,gm ? btn("finish","Encerrar cena","","","danger") : "")}${sceneContent(s)}</section>` : "";
-    root.innerHTML=header+hero+controls+`<div class="columns"><div>${current}${shield?agentsPanel():scenesPanel()}${shield ? scenesPanel() : agentsPanel()}</div>
-      <aside>${log}${notes}${players}${shield && !s ? btn("mission","Finalizar missão") : ""}</aside></div>`;
+    const timing = effectsPanel(s);
+    const tests = gm && s && s.kind !== "Interlúdio" ? testsPanel(s) : "";
+    root.innerHTML=header+hero+controls+`<div class="columns"><div>${current}${tests}${shield?agentsPanel():scenesPanel()}${shield ? scenesPanel() : agentsPanel()}</div>
+      <aside>${timing}${log}${notes}${players}${shield && !s ? btn("mission","Finalizar missão") : ""}</aside></div>`;
   }
   async function handle(cmd,k) {
     const s=state.scenes?.[k] || (id && !state.guest && active());
@@ -545,6 +693,7 @@
       case "cover": return changeCover();
       case "no-cover": return send("cover",{cover:""});
       case "invite": return invitation();
+      case "write-notice": return writeNotice(state.members.find(player => player.id === k));
       case "renew": if (confirm("Invalidar o link atual?")) { await send("invite"); invitation(); } return;
       case "share": return navigator.share({title:state.name,url:form.elements.link.value});
       case "copy":
@@ -572,6 +721,12 @@
           (s.kind==="Investigação" ? hint(s.basic)+s.points.map(p=>hint(p.name+" · DT "+p.dt+"\n"+p.clues.join("\n"))).join("") :
             hint(s.rest+" · "+s.meals.join(" · "))) : sceneContent(s));
       case "start": return sceneCmd(cmd,{},s);
+      case "extended-form": return createExtended(s);
+      case "extended-roll-form": return recordExtended(s,k);
+      case "extended-aid-form": return aidExtended(s,k);
+      case "extended-next": case "extended-end": return sceneCmd(cmd,{test:k},s);
+      case "effect-form": return effectForm(s);
+      case "effect-sustain": case "effect-end": return send(cmd,{effect:k});
       case "finish": return finish();
       case "plan": return plan(k);
       case "search": return search(k);
@@ -634,9 +789,10 @@
     if (submit) run(()=>submit(Object.fromEntries(new FormData(form))));
   };
   async function poll() {
-    if (document.hidden || dialog.open || busy || !state || state.guest || !id) return;
+    if (document.hidden || busy || !state || state.guest || !id || (dialog.open && state.gm)) return;
     try {
       const newer=await campaignRequest(id,null,"",state.version);
+      if (newer) showNotices(newer);
       if (newer && newer.version>state.version && !dialog.open && !busy) {
         state=newer;
         render();

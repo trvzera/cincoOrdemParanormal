@@ -60,7 +60,8 @@ function castRequirements(character, row, tier, affinity, ignoreSupplies, unrest
   const ruleName = entry.homebrew || entry.custom?.[tier ? version : "description"] ? "" : entry.name;
   const formula = ritualDice.get(ruleName)?.[tier];
   const effect = ruleName === "Amaldiçoar Arma" ? "curse" : ruleName === "Arma Atroz" ? "atroz" : "";
-  return {base, extra, effect, formula, ruleName, permanent:element === "Medo" ? tier+1 : 0};
+  const effectBonus = effect ? (parseEntryBonus(ruleName, data.bonus) || parseEntryBonus(ruleName))[tier] : undefined;
+  return {base, extra, effect, effectBonus, formula, ruleName, permanent:element === "Medo" ? tier+1 : 0};
 }
 
 function ritualRoll(formula, bonus = 0, random = Math.random) {
@@ -90,4 +91,21 @@ function bargainLoss(character, stats, loss) {
     resourceAdjustments:{...character.resourceAdjustments,SAN:SAN - stats.baseResources.SAN},
     current:{...character.current,SAN:Math.max(0,(character.current?.SAN ?? previous) - loss)},
   };
+}
+
+// A versão avançada só troca a duração quando informa essa mudança.
+function ritualDuration(data, tier) {
+  const upgrade = tier ? data[castingVersions[tier]] || "" : "";
+  const span = "(sustentad[ao]|cena|permanente|instantâne[ao]|\\d+ (?:rodadas?|minutos?|horas?|dias?))";
+  const override = new RegExp("duração(?: passa a(?: ser)?| é|,)?\\s+" + span, "i").exec(upgrade);
+  const label = (override?.[1] || data.duration || "").trim();
+  if (!label || /^instantâne/i.test(label)) return null;
+  if (/^sustentad[ao]$/i.test(label)) return {kind:"sustain",label};
+  if (/^(?:uma )?cena$/i.test(label)) return {kind:"scene",label};
+  const count = /^(\d+) rodadas?$/i.exec(label);
+  if (count) return {kind:"rounds",rounds:Number(count[1]),label};
+  if (/^até o fim (?:da rodada(?: atual)?|desta rodada)$/i.test(label)) return {kind:"round-end",label};
+  if (/^até o fim (?:deste|do) turno$/i.test(label)) return {kind:"turn-end",label};
+  if (/^até o fim do (?:seu )?próximo turno$/i.test(label)) return {kind:"next-end",label};
+  return {kind:"manual",label};
 }

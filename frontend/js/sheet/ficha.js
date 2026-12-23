@@ -9,7 +9,7 @@ function notifyError(message) {
   sheetError.hidden = false;
 }
 
-function saveChanges(changes, message = "") {
+function saveChanges(changes, message = "", timing) {
   try {
     const agents = readAgents();
     const current = agents.find((item) => item.id === agent.id);
@@ -23,7 +23,7 @@ function saveChanges(changes, message = "") {
       changes.current = adjustResources(calculated.resources, agent.current, changes.resources);
     }
     Object.assign(current, changes);
-    writeAgents(agents);
+    writeAgents(agents, timing);
     if (delta) calculated.baseResources.SAN += delta;
     Object.assign(agent, changes);
     if (calculated && changes.addedAbilities && changes.resources) {

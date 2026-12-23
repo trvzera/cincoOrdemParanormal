@@ -432,7 +432,8 @@ homebrewForm.onsubmit = (event) => {
   }
   try {
     const entries = catalogHomebrews();
-    const entry = { id: newAgentId(), name, description: fields.description.value.trim(), homebrew: true };
+    const entry = { id: newAgentId(), name, description: fields.description.value.trim(),
+      bonus:fields.bonus.value.trim(), homebrew: true };
     if (!isAbility()) Object.assign(entry, { element: fields.element.value, circle: Number(fields.circle.value) });
     const repeated = entries.some((saved) => normalized(saved.name) === normalized(name) &&
       saved.element === entry.element && saved.circle === entry.circle);

@@ -143,6 +143,11 @@ test("Arma Atroz e Amaldiçoar Arma alteram o perfil sem multiplicar os dados el
   const shot = r.attackProfile({...agent,inventory},model("Pistola"));
   assert.equal(shot.additional[0].type,"Sangue");
   assert.equal(shot.additional[0].count,4);
+  const edited = r.attackProfile(agent,{...knife,atroz:{tier:3,bonus:7},weaponRitual:{count:3,element:"Sangue"}});
+  assert.equal(edited.bonus,base.bonus+7);
+  assert.equal(edited.threat,buffed.threat);
+  assert.equal(edited.multiplier,buffed.multiplier);
+  assert.match(r.damageFormula(edited,true),/4d4\+3d6/);
 });
 
 test("modos independentes ignoram trocas antigas de atributo e perícia", () => {

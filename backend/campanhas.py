@@ -102,6 +102,30 @@ def update(c, d):
         return
     if g.actor not in c["members"]:
         raise PermissionError
+    if action == "send-notice":
+        if not gm:
+            raise PermissionError
+        recipient = d["recipient"]
+        players = {member["id"] for actor, member in c["members"].items() if actor != c["gm"]}
+        check(recipient in players, "Escolha um jogador da campanha.")
+        inbox = c.setdefault("notices", {}).setdefault(recipient, [])
+        check(len(inbox) < 25, "Este jogador tem 25 mensagens aguardando leitura.")
+        inbox.append(dict(id=uid(), text=text(d["text"], 1500)))
+        return
+    if action == "read-notice":
+        inboxes = c.get("notices", {})
+        recipient = c["members"][g.actor]["id"]
+        notice = text(d["notice"], 24)
+        remaining = [item for item in inboxes.get(recipient, []) if item["id"] != notice]
+        if remaining:
+            inboxes[recipient] = remaining
+        else:
+            inboxes.pop(recipient, None)
+        return
+    if action in ("effect-add", "effect-sustain", "effect-end"):
+        d["_actor"] = g.actor
+        cenas.control_effect(c, d, gm)
+        return
     if not gm and action not in ("sheet", "roll", "privacy", "sharing", "plan", "initiative"):
         raise PermissionError
     if action in ("sheet", "privacy", "sharing", "hide", "roll"):
@@ -114,9 +138,21 @@ def update(c, d):
                 raise PermissionError
             if a["rev"] != d["rev"]:
                 raise RuntimeError("Ficha alterada em outra tela. Recarregue antes de editar.")
-            sheet, profile = sheet_input(d, a["id"])
-            a.update(sheet=sheet, initiative=profile, rev=a["rev"]+1)
             active = c["scenes"].get(c["active"])
+            timing = d.get("timing") or {}
+            if timing.get("spend"):
+                cenas.spend_effort(c, active, a["id"], timing["spend"])
+            if (timing.get("effect") or timing.get("undoEffect")) and (not active or active["id"] != timing.get("scene")):
+                raise RuntimeError("A cena mudou. Reabra a ação na ficha.")
+            if timing.get("undoEffect"):
+                effect_id = next((key for key,effect in cenas.scene_effects(c, active, a["id"])
+                                  if effect.get("ref") == timing["undoEffect"]), None)
+                if effect_id:
+                    cenas.remove_effect(c, effect_id, "Uso desfeito")
+            sheet, profile = sheet_input(d, a["id"])
+            if timing.get("effect"):
+                cenas.register_effect(c, active, timing["effect"], a["id"], sheet)
+            a.update(sheet=sheet, initiative=profile, rev=a["rev"]+1)
             if active and active["kind"] == "Combate" and a["id"] in active["units"]:
                 unit = active["units"][a["id"]]
                 unit["name"] = sheet["name"]
@@ -184,6 +220,7 @@ def show_scene(c, s, gm, agents):
 def project(c, version):
     gm = c["gm"] == g.actor
     agents = {}
+    scene = c["scenes"].get(c["active"])
     for key, a in c["agents"].items():
         mine = a["owner"] == g.actor
         if a["hidden"] and not (mine or gm):
@@ -191,6 +228,7 @@ def project(c, version):
         item = dict(id=key, name=a["sheet"]["name"], mine=mine, private=a["private"],
                     player=c["members"][a["owner"]]["id"])
         if gm or mine:
+            item["clock"] = cenas.effort_clock(scene, key)
             item["gmEdit"] = a.get("gm_edit", True)
         if gm:
             item["hidden"] = a["hidden"]
@@ -200,6 +238,17 @@ def project(c, version):
     result = dict(**details(c), version=version, gm=gm, agents=agents, active=c["active"],
                   members=list(c["members"].values()), master=c["members"][c["gm"]]["id"],
                   scenes={k: show_scene(c, s, gm, agents) for k, s in c["scenes"].items()})
+    result["notices"] = c.get("notices", {}).get(c["members"][g.actor]["id"], [])
+    result["effects"] = []
+    for effect in c.get("effects", {}).values():
+        unit = effect["unit"]
+        if not (gm or agents.get(unit, {}).get("mine") or
+                (effect["public"] and (unit not in c["agents"] or unit in agents))):
+            continue
+        source = c["agents"].get(unit, {}).get("sheet") or (scene or {}).get("units", {}).get(unit, {})
+        remaining = effect.get("until", 0) - (scene or {}).get("turnCounts", {}).get(unit, 0)
+        projected = {k: v for k, v in effect.items() if k not in ("tag", "field", "ref", "originUse", "vision")}
+        result["effects"].append(dict(**projected, actor=source.get("name", ""), remaining=remaining))
     if gm:
         result.update(invite=c["invite"], notes=c["notes"], log=c["log"])
         directory = Path(current_app.static_folder) / "assets" / "bestiario"

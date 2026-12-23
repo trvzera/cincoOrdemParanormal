@@ -87,6 +87,31 @@ class Table(unittest.TestCase):
         self.post("notes", notes="x"*6000)
         self.assertEqual(self.gm.post("/api/calcular", json={"x": "a"*6000}).status_code, 413)
 
+    def test_master_notices_are_private_and_remain_until_acknowledged(self):
+        view = self.get()
+        recipient = view["agents"][self.a]["player"]
+        self.post("send-notice", self.q, 403, recipient=recipient, text="Sem autorização")
+        self.post("send-notice", status=400, recipient=view["master"], text="Para o mestre")
+        self.post("send-notice", status=400, recipient=recipient, text="   ")
+        self.post("send-notice", recipient=recipient, text="  A porta está aberta.\nEntre sozinho.  ")
+        self.post("send-notice", recipient=recipient, text="Há uma carta na mesa.")
+        pending = self.get(self.p)["notices"]
+        self.assertEqual([notice["text"] for notice in pending],
+                         ["A porta está aberta.\nEntre sozinho.", "Há uma carta na mesa."])
+        self.assertEqual(self.get()["notices"], [])
+        self.assertEqual(self.get(self.q)["notices"], [])
+        guest = app.test_client()
+        preview = guest.get(self.url, headers={"X-Convite": self.token}).get_json()
+        self.assertNotIn("notices", preview)
+        self.post("read-notice", guest, 403, notice=pending[0]["id"])
+        self.post("read-notice", self.q, notice=pending[0]["id"])
+        self.assertEqual(self.get(self.p)["notices"], pending)
+        self.post("read-notice", self.p, notice=pending[0]["id"])
+        self.post("read-notice", self.p, notice=pending[0]["id"])
+        self.assertEqual(self.get(self.p)["notices"], pending[1:])
+        self.post("read-notice", self.p, notice=pending[1]["id"])
+        self.assertEqual(self.get(self.p)["notices"], [])
+
     def test_delay_ties_and_manual_end(self):
         self.start()
         self.cmd("initiative", self.q, unit=self.a, value=22, status=403)
@@ -184,6 +209,110 @@ class Table(unittest.TestCase):
             self.cmd("use", unit=key, label="Duração", formula="1d2")
             self.cmd("use", unit=key, label="Duração", formula="1d3")
             self.assertTrue(self.get()["log"][0][1].endswith("→ 3"))
+
+    def test_combat_effects_follow_turns_and_spend_effort(self):
+        self.start()
+        self.cmd("initiative", unit=self.a, value=20)
+        self.cmd("initiative", unit=self.b, value=10)
+        self.cmd("begin")
+        a = self.get(self.p)["agents"][self.a]
+        sheet = a["sheet"]
+        sheet["current"].update(PV=0, PE=6)
+        sheet["inventory"][0].update(atroz=1, sceneEffects={"atroz": "test"})
+        effect = dict(name="Arma Atroz", kind="sustain", tag="test", field="atroz")
+        self.post("sheet", self.p, id=self.a, rev=a["rev"], sheet=sheet, initiative=dict(agi=3,dice=3,bonus=5),
+                  timing=dict(scene=self.key, spend={**a["clock"], "cost": 2, "minimum": 1}, effect=effect))
+        created = self.get(self.p)["effects"][0]
+        self.assertEqual(self.get(self.p)["agents"][self.a]["clock"]["spent"], 2)
+        self.assertNotIn("tag", created)
+        self.assertEqual(self.get(self.q)["effects"], [])
+        self.post("effect-add", self.p, 403, unit=self.a, name="Alheio", kind="scene")
+        self.post("effect-sustain", self.p, 400, effect=created["id"])
+        self.post("effect-add", unit=self.a, name="Luz", kind="rounds", rounds=1)
+        self.post("effect-add", name="Clarão", kind="round-end")
+        self.post("effect-add", unit=self.a, name="Bruma", kind="scene")
+        self.post("effect-add", unit=self.a, name="Marca", kind="manual")
+        self.cmd("next")
+        self.assertIn("Clarão", [e["name"] for e in self.get()["effects"]])
+        self.cmd("next")
+        current = self.get(self.p)
+        self.assertTrue(current["effects"][0]["due"])
+        self.assertNotIn("Luz", [e["name"] for e in current["effects"]])
+        self.assertNotIn("Clarão", [e["name"] for e in self.get()["effects"]])
+        self.assertEqual(current["agents"][self.a]["sheet"]["rounds"]["PV"], [1])
+        self.assertEqual(current["agents"][self.a]["clock"]["spent"], 0)
+        self.cmd("pause")
+        self.post("effect-sustain", self.p, 400, effect=created["id"])
+        self.cmd("pause")
+        self.post("effect-sustain", self.q, 403, effect=created["id"])
+        self.post("effect-sustain", self.p, effect=created["id"])
+        current = self.get(self.p)["agents"][self.a]
+        self.assertEqual(current["sheet"]["current"]["PE"], 5)
+        self.assertEqual(current["clock"]["spent"], 1)
+        self.post("sheet", self.p, 409, id=self.a, rev=current["rev"], sheet=current["sheet"],
+                  initiative=dict(agi=3,dice=3,bonus=5), timing=dict(spend={**a["clock"], "cost": 1,"minimum": 1}))
+        self.cmd("next")
+        self.cmd("next")
+        self.cmd("next")
+        after = self.get(self.p)
+        self.assertNotIn("atroz", after["agents"][self.a]["sheet"]["inventory"][0])
+        self.assertEqual(after["agents"][self.a]["sheet"]["rounds"]["PV"], [1,2])
+        self.assertNotIn("Arma Atroz", [e["name"] for e in after["effects"]])
+        self.cmd("end")
+        self.assertEqual([e["name"] for e in self.get()["effects"]], ["Marca"])
+
+    def test_effort_budget_enforces_cumulative_and_undo(self):
+        self.start()
+        self.cmd("initiative", unit=self.a, value=20)
+        self.cmd("initiative", unit=self.b, value=10)
+        self.cmd("begin")
+        def change(cost, minimum=1, undo=False, status=200):
+            entry = self.get(self.p)["agents"][self.a]
+            sheet = entry["sheet"]
+            sheet["current"]["PE"] += cost if undo else -cost
+            return self.post("sheet", self.p, status, id=self.a, rev=entry["rev"], sheet=sheet,
+                             initiative=dict(agi=3,dice=3,bonus=5), timing=dict(
+                                 spend={**entry["clock"], "cost":cost, "minimum":minimum, "undo":undo}))
+        change(4)
+        change(4, status=400)
+        self.assertEqual(self.get(self.p)["agents"][self.a]["clock"]["spent"], 4)
+        change(4, undo=True)
+        self.assertEqual(self.get(self.p)["agents"][self.a]["clock"]["spent"], 0)
+        change(8, minimum=8)
+        self.assertEqual(self.get(self.p)["agents"][self.a]["clock"]["spent"], 8)
+
+    def test_extended_test_counts_group_rounds_and_stops_on_total_failure(self):
+        self.investigation()
+        self.cmd("extended-add", name="Rastrear sinal", goal=3, dt=15, participants=[self.a,self.b],
+                 rising=True, penalty=2)
+        key = next(iter(self.live()["tests"]))
+        def attempt(unit, skill, value, status=200, **extra):
+            self.cmd("extended-roll", test=key, unit=unit, skill=skill, value=value, status=status, **extra)
+        attempt(self.a, "Tecnologia", 14)
+        attempt(self.a, "Pesquisa", 19, status=400)
+        attempt(self.b, "tecnologia", 30, status=400)
+        attempt(self.b, "Investigação", 19, help=1)
+        after = self.live()["tests"][key]
+        self.assertEqual((after["success"],after["failures"],after["round"]), (1,1,2))
+        self.assertEqual(after["rolls"][-1]["total"], 18)
+        self.assertEqual(after["rolls"][-1]["dt"], 17)
+        attempt(self.a, "Intuição", 1)
+        attempt(self.b, "Percepção", 1)
+        self.assertEqual(self.live()["tests"][key]["status"], "failure")
+        attempt(self.a, "Vontade", 30, status=400)
+
+    def test_extended_aid_applies_once_and_reserves_skill(self):
+        self.investigation()
+        self.cmd("extended-add", name="Restaurar rádio", goal=3, dt=15, participants=[self.a, self.b])
+        key = next(iter(self.live()["tests"]))
+        self.cmd("extended-aid", test=key, unit=self.a, target=self.b, skill="Profissão", value=20)
+        self.cmd("extended-roll", test=key, unit=self.a, skill="Investigação", value=14, status=400)
+        self.cmd("extended-roll", test=key, unit=self.b, skill="Tecnologia", value=14)
+        result = self.live()["tests"][key]
+        self.assertEqual((result["success"], result["round"]), (1, 2))
+        self.assertEqual(result["rolls"][-1]["total"], 16)
+        self.assertEqual(result["aid"], {})
+        self.cmd("extended-roll", test=key, unit=self.a, skill="profissão", value=30, status=400)
 
     def test_book_tie(self):
         self.start(tie="book")

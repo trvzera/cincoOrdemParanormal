@@ -4,6 +4,64 @@ const armorOptions = {
   heavy: { name: "Proteção pesada", defense: 10, spaces: 5 },
 };
 
+const automatedBonuses = new Map(Object.entries({
+  "Ataque Especial": {values:[5,10,15,20], min:0, label:"Ataque e dano, por patamar"},
+  Perito: {values:["1d6","1d8","1d10","1d12"], dice:true, label:"Teste, por patamar"},
+  Engenhosidade: {values:[10,15], min:0, label:"Bônus de treinamento, por versão"},
+  Eclético: {values:[5], min:0, label:"Bônus de treinamento"},
+  Empenho: {values:[2], label:"Teste de perícia"},
+  Destemido: {values:[5], label:"Teste de perícia quando a falha causa dano ou condição"},
+  "Saber é Poder": {values:[5], label:"Teste de Intelecto"},
+  "110%": {values:[5], label:"Teste de Agilidade ou Força"},
+  "Processo Otimizado": {values:[5], label:"Etapa de teste estendido ou revisão"},
+  "Faro para Pistas": {values:[5], label:"Busca por pistas"},
+  Desbravador: {values:[5], label:"Adestramento ou Sobrevivência"},
+  "Aula de Campo": {values:[1], label:"Atributo do aliado até o fim da cena"},
+  "Fraternidade Gaudéria": {values:[2], label:"Ataque contra o agressor no próximo turno"},
+  "Mão Pesada": {values:[2], label:"Dano corpo a corpo"},
+  "Para Bellum": {values:[2], label:"Dano com armas de fogo"},
+  "Balística Avançada": {values:[2], label:"Dano com armas de fogo"},
+  "Ninja Urbano": {values:[2], label:"Dano com armas corpo a corpo e de disparo"},
+  Patrulha: {values:[2], label:"Defesa"},
+  "Mobilidade Acrobática": {values:[2,3], label:"Defesa e deslocamento em metros, nessa ordem"},
+  "Arma Atroz": {values:[2,5,5], label:"Ataque nas versões Normal, Discente e Verdadeiro"},
+  "Amaldiçoar Arma": {values:[1,2,4], die:6, label:"Dados de dano elemental por versão"},
+}));
+
+function parseEntryBonus(rule, input) {
+  const spec = automatedBonuses.get(rule);
+  if (!spec) return null;
+  if (typeof input !== "string" || !input.trim()) return spec.values;
+  const parts = input.toLowerCase().replaceAll("−", "-").split("/").map(value => value.trim().replace(/^\+/, ""));
+  if (parts.length !== 1 && parts.length !== spec.values.length) return null;
+  const values = parts.map(value => {
+    if (spec.dice && /^1d(?:[2-9]|[1-9][0-9]|100)$/.test(value)) return value;
+    if (spec.die) {
+      const count = /^(\d{1,2})(?:d6)?$/.exec(value);
+      return count && +count[1] <= 20 ? +count[1] : null;
+    }
+    return /^-?\d{1,2}$/.test(value) && +value >= (spec.min ?? -99) ? +value : null;
+  });
+  if (values.includes(null)) return null;
+  return spec.values.map((_, index) => values[index] ?? values[0]);
+}
+
+function defaultEntryBonus(rule) {
+  const spec = automatedBonuses.get(rule);
+  return spec?.values.map(value => {
+    if (spec.die) return "+" + value + "d" + spec.die;
+    return String(value).startsWith("-") ? String(value) : "+" + value;
+  }).join(" / ");
+}
+
+function learnedBonus(character, name) {
+  const initial = character.abilities?.indexOf(name) ?? -1;
+  const entry = character.addedAbilities?.find(power => !power.homebrew && power.name === name &&
+    (!power.learnedNex || power.learnedNex <= character.nex));
+  const value = entry?.custom?.bonus ?? character.initialEdits?.[initial]?.bonus;
+  return (parseEntryBonus(name, value) || automatedBonuses.get(name).values)[0];
+}
+
 function activePower(character, name) {
   return character.addedAbilities?.some(power => !power.homebrew && power.name === name &&
     (!power.learnedNex || power.learnedNex <= character.nex)) || false;
@@ -68,6 +126,9 @@ function localSheetStats(data) {
     throw new Error("Classe ou nível de exposição inválido.");
   }
   const solo = Number(origin === "Revoltado" && data.solo === true);
+  const mobility = {Policial:"Patrulha", Ginasta:"Mobilidade Acrobática"}[origin];
+  const bonus = data.initialEdits?.[data.abilities?.indexOf(mobility)]?.bonus;
+  const [defenseBonus = 0, speedBonus = 0] = parseEntryBonus(mobility, bonus) || parseEntryBonus(mobility) || [];
   const resources = initialResources(type, attributes, origin);
   resources.PV += (level - 1) * (type.lifeGain + attributes.Vigor + Number(origin === "Desgarrado"));
   resources.PE += (level - 1) * (type.effortGain + attributes.Presença);
@@ -81,8 +142,8 @@ function localSheetStats(data) {
   return {
     resources,
     defense: 10 + (data.effective || attributes).Agilidade + (effects?.defense || 0) + armorOptions[armor].defense + (shield ? 2 : 0)
-      + (["Policial","Ginasta"].includes(origin) ? 2 : 0) + solo - (overloaded ? 5 : 0),
-    speed: (overloaded ? 6 : 9) + (origin === "Ginasta" ? 3 : 0) + (effects?.speed || 0),
+      + defenseBonus + solo - (overloaded ? 5 : 0),
+    speed: Math.max(0,(overloaded ? 6 : 9) + speedBonus + (effects?.speed || 0)),
     capacity, overloaded,
     effortLimit: survivor ? 1 : level + solo + Number(origin === "Universitário"),
   };
@@ -94,14 +155,17 @@ async function baseSheetStats(agent, load = 0, mode = "creation") {
     origin: agent.homebrew ? "" : agent.origin, solo: agent.solo === true, load, mode, armor: agent.armor, shield: agent.shield,
     ...capacityOptions(agent),
   };
+  if (["Policial", "Ginasta"].includes(data.origin) && agent.initialEdits?.some(edit => edit?.bonus !== undefined)) {
+    Object.assign(data, {abilities:agent.abilities, initialEdits:agent.initialEdits});
+  }
   // As fichas salvas em modo livre devem continuar legíveis ao restaurar as regras.
   if (mode === "sheet" && (Object.values(data.attributes).some((n) => n > 5) ||
       load + equippedLoad(data) > 2 * loadCapacity(data))) {
     return localSheetStats({ ...data, unrestricted: true });
   }
   // A API calcula a base. Bônus situacionais da ficha são derivados no próprio navegador.
-  if (data.equipment && (Object.values(data.equipment).some(Boolean) ||
-      Object.keys(data.attributes).some(name => data.attributes[name] !== data.effective[name]))) return localSheetStats(data);
+  if (data.initialEdits || (data.equipment && (Object.values(data.equipment).some(Boolean) ||
+      Object.keys(data.attributes).some(name => data.attributes[name] !== data.effective[name])))) return localSheetStats(data);
   delete data.equipment;
   delete data.effective;
   const url = document.querySelector('meta[name="cinco-api"]').content;

@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css">
+    <link rel="stylesheet" href="../frontend/css/photo-editor.css">
+    <script src="../frontend/js/shared/photo-editor.js" defer></script>
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/homebrews.js" defer></script>
@@ -219,7 +221,8 @@
                 <h2>Perfil</h2>
                 <p hidden>Criada em <time id="created-at"></time></p>
                 <form id="profile-editor">
-                  <label class="field">Descrição<textarea name="description" rows="3"></textarea></label>
+                  <label class="field">Aparência<textarea name="appearance" rows="3"></textarea></label>
+                  <label class="field">Personalidade<textarea name="personality" rows="3"></textarea></label>
                   <label class="field">História<textarea name="history" rows="5"></textarea></label>
                   <label class="field">Objetivo<textarea name="objective" rows="3"></textarea></label>
                   <label class="field">Anotações<textarea name="notes" rows="6" placeholder="Pistas, contatos e lembretes da missão"></textarea></label>
@@ -306,8 +309,14 @@
           </button>
           <button type="button" id="remove-item-photo" class="icon-button" aria-label="Remover foto do item" title="Remover foto"><i data-icon="trash-2"></i></button>
         </div>
+        <button type="button" id="reframe-item-photo" class="secondary-button" hidden>Reenquadrar foto</button>
         <p id="item-photo-error" role="alert" hidden></p>
-        <label class="field">Anotações<textarea name="notes" rows="2" maxlength="1000" placeholder="Efeitos ou usos especiais"></textarea></label>
+        <label class="field">Bônus<input name="bonus" maxlength="180" placeholder="Ex. +2 em Percepção"></label>
+        <label class="field">Descrição e anotações<textarea name="notes" rows="3" placeholder="Efeitos ou usos especiais"></textarea></label>
+        <div id="item-curse" hidden>
+          <label class="field">Elemento da maldição<select name="curseElement"></select></label>
+          <label class="field" hidden>Efeito da maldição<textarea name="curseEffect" rows="3"></textarea></label>
+        </div>
         </div>
         </div>
         <div class="item-totals" tabindex="0" role="region" aria-label="Prévia e limites do item">
@@ -451,6 +460,7 @@
       </div>
       <form id="catalog-homebrew" hidden>
         <label class="field">Nome<input name="title" maxlength="80" required></label>
+        <label class="field">Bônus<input name="bonus" maxlength="180" placeholder="Ex. +2 na Defesa"></label>
         <div class="catalog-homebrew-filters" hidden>
           <label class="field">Elemento<select name="element"></select></label>
           <label class="field">Círculo<select name="circle"></select></label>
@@ -513,6 +523,8 @@
       <form id="entry-editor">
         <label class="field wide">Nome<input name="name" required maxlength="100" pattern=".*\S.*" autofocus></label>
         <label class="field">Custo em PE<input name="cost" maxlength="80" placeholder="Ex. 2 ou 2 PE por turno"></label>
+        <label class="field wide">Bônus<input name="bonus" maxlength="180" aria-describedby="entry-bonus-hint" placeholder="Ex. +2 na Defesa"></label>
+        <p class="hint wide" id="entry-bonus-hint"></p>
         <label class="field">Elemento<select name="element"></select></label>
         <label class="field ritual-only">Círculo<select name="circle">
           <option value="1">1º círculo</option><option value="2">2º círculo</option>
@@ -582,6 +594,7 @@
       <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
       <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites. A preferência vale para todas as fichas atuais e futuras neste navegador.</p>
       <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>
+      <button type="button" id="reframe-portrait" class="secondary-button" hidden>Reenquadrar retrato</button>
       <button type="button" id="remove-portrait" class="secondary-button" hidden>Remover retrato</button>
     </dialog>
   </body>

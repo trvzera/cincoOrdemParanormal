@@ -154,7 +154,286 @@ def order(s):
     return sorted(s["units"], key=priority, reverse=True)
 
 
-def advance(s):
+# O relógio usa a posição real na iniciativa. Pausar e voltar a um turno
+# interrompido não abrem um novo orçamento nem repetem efeitos de início.
+def effort_clock(s, key):
+    if not s or not s["round"] or s["status"] != "live":
+        return None
+    if s["kind"] == "Combate" and s["current"] and key in s["units"]:
+        slot = s.get("opened", {}).get(s["current"], [0, 0])[1]
+    elif s["kind"] == "Investigação":
+        slot = 0
+    else:
+        return None
+    frame = f"{s['round']}:{slot}"
+    spent = s.get("effort", {}).get(frame, {}).get(key, 0)
+    return dict(scene=s["id"], frame=frame, spent=spent, paused=s.get("paused", False))
+
+
+def spend_effort(c, s, key, price):
+    clock = effort_clock(s, key)
+    check(clock and not clock["paused"], "Retome o turno antes de gastar PE.")
+    if price.get("scene") != clock["scene"] or price.get("frame") != clock["frame"]:
+        raise RuntimeError("O turno mudou. Reabra a ação na ficha.")
+    sheet = c["agents"][key]["sheet"]
+    cost = number(price["cost"], 0, 999)
+    minimum = number(price["minimum"], 0, 999)
+    nex = sheet["nex"]
+    limit = 20 if nex == 99 else nex // 5
+    origin = sheet.get("origin") if not sheet.get("homebrew") else ""
+    limit = 1 if nex == 0 else limit + int(origin == "Universitário") + int(origin == "Revoltado" and sheet.get("solo") is True)
+    if price.get("undo") is True:
+        check(cost <= clock["spent"], "O gasto já foi desfeito.")
+        s["effort"][clock["frame"]][key] = clock["spent"] - cost
+        return
+    check(price.get("free") is True or cost <= sheet.get("current", {}).get("PE", sheet["resources"]["PE"]), "PE insuficientes.")
+    check(not cost or price.get("free") is True or clock["spent"] + cost <= limit
+          or (not clock["spent"] and cost == minimum), "O gasto ultrapassa o limite de PE deste turno.")
+    s.setdefault("effort", {}).setdefault(clock["frame"], {})[key] = clock["spent"] + cost
+
+
+def remove_effect(c, key, reason):
+    effect = c["effects"].pop(key)
+    record = c["agents"].get(effect["unit"])
+    if record and effect.get("originUse"):
+        sheet = record["sheet"]
+        if sheet.get("originUse") == effect["originUse"]:
+            for field in ("originUse", "readingSkill", "taughtAttribute"):
+                sheet.pop(field, None)
+            record["rev"] += 1
+    if record and effect.get("vision"):
+        record["sheet"].pop("visionUsed", None)
+        record["rev"] += 1
+    if record and effect.get("tag"):
+        field = effect["field"]
+        for item in record["sheet"].get("inventory", []):
+            if item.get("sceneEffects", {}).get(field) != effect["tag"]:
+                continue
+            item.pop(field, None)
+            item["sceneEffects"].pop(field)
+            if not item["sceneEffects"]:
+                item.pop("sceneEffects")
+            record["rev"] += 1
+    log(c, f"Efeito encerrado · {effect['name']} · {reason}")
+
+
+EFFECT_KINDS = ("scene", "round-end", "rounds", "turn-end", "next-end", "sustain", "manual")
+
+
+def register_effect(c, s, data, unit, sheet=None):
+    check(s and s["status"] == "live" and s["kind"] != "Interlúdio", "Inicie uma cena de combate ou investigação.")
+    kind = data["kind"]
+    check(kind in EFFECT_KINDS)
+    if kind == "round-end":
+        check(s["round"], "Comece as rodadas antes de usar essa duração.")
+    if kind not in ("scene", "manual", "round-end"):
+        check(s["kind"] == "Combate" and unit in s["units"] and s["round"],
+              "Essa duração exige um participante nas rodadas do combate.")
+    count = s.get("turnCounts", {}).get(unit, 0)
+    if kind == "turn-end":
+        check(s["current"] == unit, "Escolha o participante do turno atual.")
+    effects = c.setdefault("effects", {})
+    check(len(effects) < 100, "Encerre efeitos antigos antes de adicionar mais.")
+    if kind == "sustain":
+        flow = sheet and sheet["nex"] >= 60 and any(
+            power.get("name") == "Fluxo de Poder" and not power.get("homebrew")
+            and (power.get("learnedNex") or 5) <= sheet["nex"] for power in sheet.get("addedAbilities", [])
+        )
+        check(sum(item["unit"] == unit and item["kind"] == "sustain" for item in effects.values()) < (2 if flow else 1),
+              "Encerre um ritual sustentado antes de registrar outro.")
+    key = uid()
+    effect = dict(id=key, scene=s["id"], unit=unit, name=text(data["name"], 120), kind=kind,
+                  target=text(data.get("target", ""), 160, False), notes=text(data.get("notes", ""), 600, False),
+                  public=data.get("public") is True, due=False)
+    if kind == "round-end":
+        effect["until"] = s["round"]
+    elif kind == "rounds":
+        effect["until"] = count + number(data["rounds"], 1, 999)
+    elif kind in ("turn-end", "next-end"):
+        effect["until"] = count + int(kind == "next-end")
+    if data.get("ref"):
+        effect["ref"] = text(data["ref"], 80)
+    if data.get("originUse"):
+        origin_use = text(data["originUse"], 120)
+        check(sheet and sheet.get("originUse") == origin_use)
+        effect["originUse"] = origin_use
+    if data.get("vision") is True:
+        check(sheet and sheet.get("visionUsed") is True)
+        effect["vision"] = True
+    if data.get("tag"):
+        field = data["field"]
+        tag = text(data["tag"], 80)
+        check(field in ("atroz", "weaponRitual") and sheet and any(
+            item.get("sceneEffects", {}).get(field) == tag for item in sheet.get("inventory", [])
+        ))
+        effect.update(tag=tag, field=field)
+    effects[key] = effect
+    log(c, "Efeito registrado · " + effect["name"])
+
+
+def scene_effects(c, s, unit=None):
+    return [(key, effect) for key, effect in c.get("effects", {}).items()
+            if effect["scene"] == s["id"] and (unit is None or effect["unit"] == unit)]
+
+
+def start_turn(c, s):
+    key = s["current"]
+    opened = s.setdefault("opened", {})
+    if opened.get(key, [0])[0] == s["round"]:
+        return
+    s["turnSerial"] = s.get("turnSerial", 0) + 1
+    opened[key] = [s["round"], s["turnSerial"]]
+    counts = s.setdefault("turnCounts", {})
+    counts[key] = counts.get(key, 0) + 1
+    for effect_id, effect in scene_effects(c, s, key):
+        if effect["kind"] == "rounds" and counts[key] >= effect["until"]:
+            remove_effect(c, effect_id, "Duração concluída")
+        elif effect["kind"] == "sustain":
+            effect["due"] = True
+    record = c["agents"].get(key)
+    if not record:
+        return
+    sheet = record["sheet"]
+    for resource, label in (("PV", "Morrendo"), ("SAN", "Enlouquecendo")):
+        if sheet.get("current", {}).get(resource, sheet["resources"][resource]) != 0:
+            continue
+        marks = sheet.setdefault("rounds", {}).setdefault(resource, [])
+        mark = next((i for i in (1, 2, 3) if i not in marks), None)
+        if mark is None:
+            continue
+        marks.append(mark)
+        record["rev"] += 1
+        log(c, f"{sheet['name']} · {label} · {len(marks)}/3")
+
+
+def end_turn(c, s, key, delay=False):
+    count = s.get("turnCounts", {}).get(key, 0)
+    for effect_id, effect in scene_effects(c, s, key):
+        if effect["kind"] == "sustain" and effect["due"]:
+            remove_effect(c, effect_id, "Sustentação não paga")
+        elif not delay and effect["kind"] in ("turn-end", "next-end") and count >= effect["until"]:
+            remove_effect(c, effect_id, "Fim do turno")
+
+
+def control_effect(c, d, gm):
+    cmd = d["action"]
+    s = c["scenes"].get(c["active"])
+    if cmd == "effect-add":
+        if not gm:
+            raise PermissionError
+        unit = d.get("unit") or ""
+        check(not unit or unit in c["agents"] or (s and unit in s.get("units", {})))
+        register_effect(c, s, d, unit, c["agents"].get(unit, {}).get("sheet"))
+        return
+    effect = c.get("effects", {})[d["effect"]]
+    unit = effect["unit"]
+    record = c["agents"].get(unit)
+    owner = record and record["owner"] == d["_actor"]
+    if not gm and not owner:
+        raise PermissionError
+    if cmd == "effect-end":
+        remove_effect(c, effect["id"], "Encerrado na mesa")
+        return
+    if not owner and record and not record.get("gm_edit", True):
+        raise PermissionError
+    check(s and s["id"] == effect["scene"] and s.get("current") == unit and effect["due"],
+          "Só é possível sustentar no início do turno do conjurador.")
+    check(not s.get("paused"), "Retome o combate antes de sustentar.")
+    if record:
+        clock = effort_clock(s, unit)
+        spend_effort(c, s, unit, {**clock, "cost": 1, "minimum": 1})
+        sheet = record["sheet"]
+        balance = sheet.get("current", {}).get("PE", sheet["resources"]["PE"])
+        sheet.setdefault("current", {})["PE"] = balance - 1
+        record["rev"] += 1
+    effect["due"] = False
+    log(c, f"Sustentado · {effect['name']} · 1 PE")
+
+
+def next_round(c, s):
+    for key, effect in scene_effects(c, s):
+        if effect["kind"] == "round-end" and s["round"] >= effect["until"]:
+            remove_effect(c, key, "Fim da rodada")
+    s["round"] += 1
+    s["done"] = []
+    s["effort"] = {}
+
+
+def advance_test_round(test):
+    test["round"] += 1
+    test["done"] = []
+    test["aid"] = {}
+
+
+def extended_test(c, s, d):
+    tests = s.setdefault("tests", {})
+    cmd = d["action"]
+    if cmd == "extended-add":
+        check(len(tests) < 50)
+        goal = number(d["goal"], 3, 7)
+        check(goal in (3, 5, 7))
+        units = d["participants"]
+        check(isinstance(units, list) and units and len(units) == len(set(units)) and all(k in c["agents"] for k in units))
+        key = uid()
+        tests[key] = dict(id=key, name=text(d["name"], 100), goal=goal, dt=number(d["dt"], 1),
+                          skill=text(d.get("skill", ""), 90, False), rising=d.get("rising") is True,
+                          penalty=number(d.get("penalty", 0), 0, 99), participants=units, round=1,
+                          success=0, failures=0, done=[], used=[], aid={}, aidSkills=[], rolls=[], status="open")
+        log(c, "Teste estendido · " + tests[key]["name"])
+        return
+    test = tests[d["test"]]
+    check(test["status"] == "open", "O teste estendido já foi concluído.")
+    if cmd == "extended-end":
+        test["status"] = "cancelled"
+        log(c, "Teste estendido encerrado · " + test["name"])
+        return
+    if cmd == "extended-next":
+        check(test["done"], "Registre pelo menos um teste na rodada.")
+        advance_test_round(test)
+        return
+    unit = d["unit"]
+    check(unit in test["participants"] and unit not in test["done"], "Este agente já participou da rodada.")
+    if cmd == "extended-aid":
+        target = d["target"]
+        check(target != unit and target in test["participants"] and target not in test["done"],
+              "Escolha outro agente que ainda vai agir nesta rodada do teste.")
+        skill = text(d["skill"], 90)
+        normalized = skill.casefold()
+        check(normalized not in test.get("aidSkills", []) and (test["skill"] or normalized not in test["used"]),
+              "Escolha uma perícia que ainda não foi usada na ajuda ou no teste aberto.")
+        total = number(d["value"])
+        bonus = max(0, total // 10)
+        aid = test.setdefault("aid", {})
+        aid[target] = aid.get(target, 0) + bonus
+        test.setdefault("aidSkills", []).append(normalized)
+        test["done"].append(unit)
+        name = c["agents"][unit]["sheet"]["name"]
+        log(c, f"{test['name']} · Ajuda de {name} · {skill} · {total} vs. DT 10 · +{bonus}")
+        return
+    skill = test["skill"] or text(d["skill"], 90)
+    normalized = skill.casefold()
+    check(normalized not in test.get("aidSkills", []), "Uma perícia usada para ajudar não pode ser reutilizada.")
+    check(test["skill"] or normalized not in test["used"], "No teste aberto, use uma perícia diferente.")
+    dt = test["dt"] + (2 * len(test["rolls"]) if test["rising"] else 0)
+    total = number(d["value"]) + test.get("aid", {}).get(unit, 0) + number(d.get("help", 0), 0, 99) - test["failures"] * test["penalty"]
+    outcome = d.get("outcome", "normal")
+    check(outcome in ("normal", "success", "failure"))
+    passed = total >= dt if outcome == "normal" else outcome == "success"
+    test["success" if passed else "failures"] += 1
+    test["done"].append(unit)
+    test["used"].append(normalized)
+    name = c["agents"][unit]["sheet"]["name"]
+    test["rolls"].append(dict(round=test["round"], name=name, skill=skill, dt=dt, total=total, success=passed))
+    if test["success"] >= test["goal"]:
+        test["status"] = "success"
+    elif test["failures"] >= 3:
+        test["status"] = "failure"
+    elif set(test["done"]) == set(test["participants"]):
+        advance_test_round(test)
+    log(c, f"{test['name']} · {name} · {skill} · {total} vs. DT {dt} · {'Sucesso' if passed else 'Falha'}")
+
+
+def advance(c, s):
     s["current"] = None
     if not s["round"] or not s["units"]:
         return
@@ -165,9 +444,9 @@ def advance(s):
                 check(u["value"] is not None, "Informe a iniciativa de quem entrou na luta.")
                 s["current"] = key
                 u["waiting"] = False
+                start_turn(c, s)
                 return
-        s["round"] += 1
-        s["done"] = []
+        next_round(c, s)
 
 
 def combat(c, s, d, gm):
@@ -187,12 +466,15 @@ def combat(c, s, d, gm):
         add_agent(s, c["agents"][key])
     elif cmd == "exclude":
         removed = units.pop(key)
+        for effect_id, effect in scene_effects(c, s, key):
+            if effect["kind"] not in ("scene", "manual"):
+                remove_effect(c, effect_id, "Participante removido")
         if removed.get("enemy") and not s["round"]:
             for other in units.values():
                 if other.get("enemy"):
                     other["value"] = None
         if key == s["current"]:
-            advance(s)
+            advance(c, s)
     elif cmd == "pause":
         s["paused"] = not s["paused"]
     elif cmd == "surprise":
@@ -208,27 +490,30 @@ def combat(c, s, d, gm):
               "Preencha todas as iniciativas antes de começar.")
         break_ties(c, s)
         s["round"] = 1
-        advance(s)
+        advance(c, s)
     elif cmd in ("next", "delay", "resume"):
         check(s["round"] and not s["paused"], "Retome o combate primeiro.")
         check(all(u["value"] is not None for u in units.values()), "Resolva a iniciativa dos novos participantes.")
         current = s["current"]
         if cmd == "next":
             if current:
+                end_turn(c, s, current)
                 s["done"].append(current)
-            advance(s)
+            advance(c, s)
         elif cmd == "delay":
             u = units[current]
             minimum = -u["bonus"]
             value = minimum if d.get("value") is None else d["value"]
+            end_turn(c, s, current, delay=True)
             u.update(value=number(value, minimum, u["value"] - 1), delayed=True,
                      waiting=d.get("value") is None, group=uid())
-            advance(s)
+            advance(c, s)
         else:
             u = units[key]
             check(u.get("waiting") and current)
             u.update(value=units[current]["value"], waiting=False)
             s["current"] = key
+            start_turn(c, s)
     elif cmd == "use":
         u = units[key]
         check(not u.get("agent"))
@@ -299,8 +584,7 @@ def investigate(c, s, d):
     log(c, f"{name} · {mode} · {result}")
     s["done"].append(key)
     if set(c["agents"]) <= set(s["done"]):
-        s["round"] += 1
-        s["done"] = []
+        next_round(c, s)
     s["expired"] = s["round"] > s["limit"]
     s["step"] += 1
 
@@ -407,6 +691,10 @@ def command(c, d, gm):
                 add_agent(s, a)
         elif s["kind"] == "Investigação":
             s["round"] = 1
+        if s["kind"] == "Combate":
+            for record in c["agents"].values():
+                if record["sheet"].pop("rounds", None):
+                    record["rev"] += 1
         log(c, "Início · " + s["name"])
         return
     if gm and cmd == "threat" and s["status"] == "planned" and s["kind"] == "Combate":
@@ -418,8 +706,17 @@ def command(c, d, gm):
     if cmd == "end" and gm:
         if s["kind"] == "Interlúdio":
             apply_rest(c, s, d)
+        for key, effect in scene_effects(c, s):
+            if effect["kind"] != "manual":
+                remove_effect(c, key, "Fim da cena")
+        for test in s.get("tests", {}).values():
+            if test["status"] == "open":
+                test["status"] = "cancelled"
         s["status"], c["active"] = "ended", None
         log(c, "Fim · " + s["name"])
+    elif cmd in ("extended-add", "extended-roll", "extended-aid", "extended-next", "extended-end") and gm and s["kind"] != "Interlúdio":
+        extended_test(c, s, d)
+        s["step"] += 1
     elif s["kind"] == "Combate":
         combat(c, s, d, gm)
     elif cmd == "investigate" and gm and s["kind"] == "Investigação":

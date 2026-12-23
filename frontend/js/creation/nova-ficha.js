@@ -288,8 +288,8 @@ form.addEventListener("submit", async (event) => {
       initialSetupPending: true,
       abilities: [...selectedClass.abilities, ...originData.abilities],
       attributes: { ...attributes }, name: fields.name.value.trim(),
-      description: fields.description.value.trim(), history: fields.history.value.trim(),
-      objective: fields.objective.value.trim(),
+      appearance: fields.appearance.value.trim(), personality: fields.personality.value.trim(),
+      history: fields.history.value.trim(), objective: fields.objective.value.trim(),
     };
     try {
       agent.resources = (await calculateSheet(agent, 0, freeMode() ? "sheet" : "creation")).resources;

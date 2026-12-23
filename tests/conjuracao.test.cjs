@@ -6,7 +6,7 @@ const {runInNewContext} = require("node:vm");
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
   "entradas","equipamentos","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({bargainRecovery, bargainLoss, castRequirements, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
+const r = runInNewContext(code + "\n({bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
@@ -68,4 +68,24 @@ test("Barganha Insana restaura PV e PE e só cobra SAN permanente ao fim da cena
   assert.equal(end.current.SAN,12);
   assert.equal(end.resources.SAN,18);
   assert.deepEqual({...end.resourceAdjustments},{PV:1,SAN:-1});
+});
+
+
+test("lê a duração do ritual e aplica a duração da versão avançada", () => {
+  assert.equal(r.ritualDuration(row("Cicatrização").data,0), null);
+  assert.equal(r.ritualDuration(row("Arma Atroz").data,0).kind, "sustain");
+  assert.equal(r.ritualDuration(row("Amaldiçoar Arma").data,0).kind, "scene");
+  assert.equal(r.ritualDuration(row("Chamas do Caos").data,1).kind, "sustain");
+  assert.equal(r.ritualDuration({duration:"3 rodadas"},0).rounds, 3);
+  assert.equal(r.ritualDuration({duration:"até o fim da rodada"},0).kind, "round-end");
+  assert.equal(r.ritualDuration({duration:"permanente"},0).kind, "manual");
+});
+
+test("conjurações de arma usam o bônus editado da versão escolhida", () => {
+  const sharp = row("Arma Atroz");
+  sharp.data.bonus = "+3 / +7 / +8";
+  assert.equal(r.castRequirements(agent,sharp,1,"Sangue",true,true).effectBonus,7);
+  const cursed = row("Sangue/Amaldiçoar Arma");
+  cursed.data.bonus = "+3d6";
+  assert.equal(r.castRequirements(agent,cursed,2,"Sangue",true,true).effectBonus,3);
 });

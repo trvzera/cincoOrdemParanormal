@@ -187,7 +187,7 @@ const curseAttributes = { Conhecimento:["Intelecto"], Energia:["Agilidade"], Mor
 function acceptedCurses(item) {
   const accepted = new Set(item.acceptedCurses || []);
   if (item.equipped) {
-    if (item.specialCurse) accepted.add(item.paranormalElement + "/" + item.model);
+    if (item.specialCurse) accepted.add(item.paranormalElement + "/" + (item.model || "Homebrew"));
     for (const entry of selectedUpgrades(item)) {
       if (entry.element) accepted.add(entry.element + "/" + entry.name);
     }

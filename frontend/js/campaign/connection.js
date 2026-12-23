@@ -16,10 +16,91 @@ async function campaignRequest(id = "", body = null, invite = "", since = "") {
   return result;
 }
 
+function campaignNotices(campaignId) {
+  let dialog, current, latestVersion = -1;
+  function show(state) {
+    if (state.version < latestVersion) return;
+    latestVersion = state.version;
+    const notice = state.notices?.[0];
+    if (!notice) {
+      if (dialog?.open) dialog.close();
+      current = undefined;
+      return;
+    }
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.className = "campaign-notice";
+      dialog.setAttribute("aria-labelledby", "campaign-notice-title");
+      dialog.setAttribute("aria-describedby", "campaign-notice-text");
+      dialog.innerHTML = '<h2 id="campaign-notice-title">Mensagem do mestre</h2>' +
+        '<p id="campaign-notice-text"></p><p role="status" class="notice-status"></p>' +
+        '<div class="modal-actions"><button type="button" class="primary-button">Entendi</button></div>';
+      const button = dialog.querySelector("button");
+      const status = dialog.querySelector("[role=status]");
+      button.onclick = async () => {
+        if (button.disabled) return;
+        button.disabled = true;
+        status.textContent = "";
+        try {
+          show(await campaignRequest(campaignId, {action:"read-notice", notice:current}));
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+          if (dialog.open) button.focus({preventScroll:true});
+        }
+      };
+      dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        button.click();
+      });
+      document.body.append(dialog);
+    }
+    if (current === notice.id) return;
+    current = notice.id;
+    dialog.querySelector("#campaign-notice-text").textContent = notice.text;
+    dialog.querySelector("[role=status]").textContent = "";
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  return show;
+}
+
 function initiativeProfile(sheet) {
   const agi = equipmentAttributes(sheet).Agilidade;
   const penalty = testPenalty(activeConditions(sheet), "Agilidade", "Iniciativa") + protectionPenalty(sheet, "Agilidade");
   return { agi, dice: agi - penalty, bonus: skillModifiers(sheet, "Iniciativa").total };
+}
+
+function campaignEffectDuration(effect) {
+  switch (effect.kind) {
+    case "scene": return "Até o fim da cena";
+    case "round-end": return "Até o fim da rodada atual";
+    case "sustain": return effect.due ? "Sustentação pendente neste turno" : "Sustentado";
+    case "rounds": return effect.remaining + (effect.remaining === 1 ? " rodada restante" : " rodadas restantes");
+    case "turn-end": return "Até o fim do turno";
+    case "next-end": return effect.remaining > 0 ? "Até o fim do próximo turno" : "Até o fim deste turno";
+    default: return "Encerramento manual";
+  }
+}
+
+function trackCampaignDuration(duration) {
+  const scene = sharedSheet?.scene;
+  if (!duration || !scene || scene.kind === "Interlúdio") return undefined;
+  const combat = scene.kind === "Combate" && sharedSheet.clock;
+  const timed = ["rounds", "sustain", "turn-end", "next-end"].includes(duration.kind);
+  const manual = (timed && !combat) || (duration.kind === "round-end" && !scene.round);
+  return {...duration, kind:manual ? "manual" : duration.kind};
+}
+
+function timedAction(cost, minimum, effect) {
+  const clock = sharedSheet?.clock;
+  if (!sharedSheet?.scene || (!effect && (!clock || !cost))) return undefined;
+  return {
+    scene: sharedSheet.scene.id,
+    spend: clock && cost ? { ...clock, cost, minimum, free: freeMode() } : undefined,
+    effect,
+  };
 }
 
 async function connectSheet() {
@@ -38,19 +119,61 @@ async function connectSheet() {
   status.role = "status";
   document.querySelector("#record-error").before(status);
   let rev = entry.rev, version = campaign.version, queue = Promise.resolve(), pending = 0, failed = false;
+  const showNotices = campaignNotices(id);
+  const effectPanel = document.createElement("div");
+  effectPanel.className = "sheet-campaign-effects";
+  status.after(effectPanel);
   const saved = () => { status.textContent = campaign.name + " · Ficha sincronizada"; };
   function sceneStatus(data) {
+    showNotices(data);
     const scene = data.scenes[data.active];
+    sharedSheet.scene = scene;
+    sharedSheet.clock = data.agents[key]?.clock;
+    sharedSheet.effects = (data.effects || []).filter(effect => effect.unit === key);
+    effectPanel.replaceChildren();
+    for (const effect of sharedSheet.effects) {
+      const row = document.createElement("div");
+      const description = document.createElement("span");
+      description.textContent = [effect.name, campaignEffectDuration(effect)].join(" · ");
+      row.append(description);
+      const controls = document.createElement("div");
+      const canSustain = effect.due && scene?.current === key && !scene.paused;
+      for (const [label, action] of [
+        ...(canSustain ? [["Sustentar · 1 PE", "effect-sustain"]] : []),
+        ["Encerrar efeito", "effect-end"],
+      ]) {
+        const button = document.createElement("button");
+        button.className = "secondary-button";
+        button.textContent = label;
+        button.onclick = async () => {
+          if (pending) return;
+          button.disabled = true;
+          try {
+            await campaignRequest(id, {action,effect:effect.id});
+            location.reload();
+          } catch (error) {
+            warn(error.message);
+            button.disabled = false;
+          }
+        };
+        controls.append(button);
+      }
+      row.append(controls);
+      effectPanel.append(row);
+    }
+    effectPanel.hidden = !effectPanel.children.length;
     if (!scene) return saved();
     const turn = scene.units?.[scene.current]?.name;
-    status.textContent = [scene.name,scene.kind,turn && "Vez de "+turn].filter(Boolean).join(" · ") + " · ";
+    const clock = sharedSheet.clock;
+    status.textContent = [scene.name, scene.round && "Rodada " + scene.round,
+      scene.paused ? "Em pausa" : turn && "Vez de " + turn,
+      clock && clock.spent + " PE gastos no turno"].filter(Boolean).join(" · ") + " · ";
     const link = document.createElement("a");
     link.href = back.href;
     link.textContent = scene.kind === "Interlúdio" ? "Escolher ações" : "Abrir cena";
     link.style.textDecoration = "underline";
     status.append(link);
   }
-  sceneStatus(campaign);
   function warn(message) {
     status.textContent = message + " ";
     const reload = document.createElement("a");
@@ -67,16 +190,21 @@ async function connectSheet() {
       const updated = data.agents[key];
       sharedSheet.sharing = { private: updated.private, gmEdit: updated.gmEdit };
     },
-    save(next) {
+    save(next, timing) {
       if (failed) throw Error("Ficha desatualizada");
       const sheet = structuredClone(next);
       const initiative = initiativeProfile(sheet);
       sharedSheet.sheet = sheet;
+      const price = timing?.spend;
+      if (price && sharedSheet.clock?.frame === price.frame) {
+        sharedSheet.clock = {...sharedSheet.clock,
+          spent: sharedSheet.clock.spent + (price.undo ? -price.cost : price.cost)};
+      }
       pending++;
       status.textContent = "Salvando na campanha…";
       queue = queue.then(async () => {
         if (failed) return;
-        const result = await campaignRequest(id, { action:"sheet", id:key, rev, sheet, initiative });
+        const result = await campaignRequest(id, { action:"sheet", id:key, rev, sheet, initiative, timing });
         rev = result.agents[key].rev;
         version = result.version;
         if (pending === 1) sceneStatus(result);
@@ -90,6 +218,7 @@ async function connectSheet() {
         .catch(() => warn("A rolagem não chegou ao mestre."));
     },
   };
+  sceneStatus(campaign);
   window.addEventListener("beforeunload", e => {
     if (pending) { e.preventDefault(); e.returnValue = ""; }
   });
@@ -99,6 +228,7 @@ async function connectSheet() {
       const fresh = await campaignRequest(id, null, "", version);
       if (!fresh || pending || fresh.version <= version) return;
       version = fresh.version;
+      showNotices(fresh);
       const a = fresh.agents[key];
       if (!a?.sheet || (!a.mine && a.gmEdit === false)) {
         location.assign(back.href);

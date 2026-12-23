@@ -36,8 +36,9 @@ function importJSON(text) {
     (item.category == null || natural(item.category)) &&
     (item.storedRule == null || string(item.storedRule)) &&
     (item.storedTier == null || [0,1,2].includes(item.storedTier)) &&
-    (item.atroz == null || [1,2,3].includes(item.atroz)) &&
-    (item.weaponRitual == null || (record(item.weaponRitual) && [1,2,4].includes(item.weaponRitual.count) &&
+    (item.atroz == null || [1,2,3].includes(item.atroz) || (record(item.atroz) &&
+      [1,2,3].includes(item.atroz.tier) && Number.isInteger(item.atroz.bonus) && Math.abs(item.atroz.bonus) <= 99)) &&
+    (item.weaponRitual == null || (record(item.weaponRitual) && natural(item.weaponRitual.count) && item.weaponRitual.count <= 20 &&
       ["Sangue","Morte","Conhecimento","Energia"].includes(item.weaponRitual.element))) &&
     (item.mods == null || map(item.mods, v => string(v) || typeof v === "boolean")) &&
     [item.baseDamageBonus,item.twoHandBonus].every(n => n == null || (Number.isInteger(n) && Math.abs(n) <= 9999)) &&
@@ -60,7 +61,7 @@ function importJSON(text) {
     }
     for (const key of ["trainingPowers","pendingNex"]) check(key, v => array(v, validNex));
     for (const key of ["resources","current","damageResistance"]) check(key, v => map(v, natural));
-    for (const key of ["description","objective","history","notes","resistances","proficiencies"]) check(key, string);
+    for (const key of ["appearance","personality","description","objective","history","notes","resistances","proficiencies"]) check(key, string);
     check("affinity", v => ["Sangue","Morte","Energia","Conhecimento"].includes(v));
     check("armor", v => ["none","light","heavy"].includes(v));
     check("pendingBargains", natural);

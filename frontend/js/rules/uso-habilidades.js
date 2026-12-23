@@ -1,13 +1,21 @@
 // Livro básico, pp. 23–24, 28–29 e 78. As opções representam um uso, não um turno inteiro.
-function abilityOptions(name, nex, intellect) {
+function abilityOptions(name, nex, intellect, bonusOverride) {
   const levels = [5,25,55,85].filter(required => nex >= required);
+  const bonuses = parseEntryBonus(name, bonusOverride) || parseEntryBonus(name);
   const options = (costs, label) => costs.map((cost, i) => ({cost, label:label(i, cost)}));
   const categories = ["0", "I", "II", "III", "IV"];
   switch (name) {
     case "Ataque Especial":
-      return levels.map((_, i) => ({cost:2+i, bonus:5*(i+1), label:"+" + 5*(i+1) + " para distribuir"}));
+      return levels.map((_, i) => {
+        const bonus = bonuses[i];
+        return {cost:2+i, bonus, label:"+" + bonus + " para distribuir"};
+      });
     case "Perito":
-      return levels.map((_, i) => ({cost:2+i, faces:6+2*i, label:"+1d" + (6+2*i)}));
+      return levels.map((_, i) => {
+        const value = bonuses[i];
+        return typeof value === "string" ? {cost:2+i, faces:Number(value.slice(2)), label:"+" + value}
+          : {cost:2+i, bonus:value, label:(value >= 0 ? "+" : "") + value};
+      });
     case "Engenhosidade":
       return options(nex >= 75 ? [4,6] : [4], i => (i ? "Expert" : "Veterano") + " com Eclético");
     case "Discurso Motivador":

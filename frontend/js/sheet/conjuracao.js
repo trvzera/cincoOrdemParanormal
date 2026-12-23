@@ -3,6 +3,11 @@ const castForm = document.querySelector("#cast-form");
 const castPreview = document.querySelector("#cast-preview");
 const castConfirm = document.querySelector("#cast-confirm");
 
+function canSustainAnother() {
+  const maximum = agent.nex >= 60 && activePower(agent, "Fluxo de Poder") ? 2 : 1;
+  return (sharedSheet.effects || []).filter(effect => effect.kind === "sustain").length < maximum;
+}
+
 function openCasting(row) {
   if (!calculated || casting.open) return;
   const { data } = row;
@@ -47,12 +52,16 @@ function openCasting(row) {
       base:plan.base + plan.extra, minimum:plan.base, balance:availableEffort(),
       surcharge:Number(activeConditions(agent).has("Alquebrado")),
       reduction:Number(Boolean(row.accessory && row.known)),
-      spent:0, limit:calculated.effortLimit, free:freeMode(),
+      spent:sharedSheet?.clock?.spent ?? 0, limit:calculated.effortLimit, free:freeMode(),
     });
+    if (sharedSheet?.clock?.paused) return block("O mestre pausou o combate.");
     if (payment.error) return block(payment.error);
     const target = plan.effect && recipient.value !== "" ? Number(recipient.value) : null;
     const dt = 15 + payment.cost;
     const notes = [payment.cost + " PE · Restam " + payment.after + " PE", "Ocultismo · DT " + dt];
+    const bonus = plan.effect === "atroz" ? signed(plan.effectBonus) + " no ataque" :
+      plan.effect === "curse" ? "+" + plan.effectBonus + "d6 de dano de " + data.element : data.bonus;
+    if (bonus) notes.push("Bônus da ficha · " + bonus);
     if (!row.accessory && currentAffinity() === data.element) notes.push("Afinidade com " + data.element + " · sem componentes.");
     if (plan.permanent) notes.push("Medo · perca " + payment.cost + " SAN e " + plan.permanent + " SAN permanente na mesa, independentemente do teste.");
     if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
@@ -63,10 +72,22 @@ function openCasting(row) {
       notes[0] = payment.cost + " PE · depois recupere todos os PV e PE";
       notes.push("A ficha vai remover as condições marcadas. Ao fim da cena, resolva a perda permanente de 1d4 SAN em Rituais.");
     } else if (!storage && target === null && !plan.formula) notes.push("Resolva o efeito na mesa.");
+    const duration = !storage && trackCampaignDuration(ritualDuration(data, tier));
+    let effect;
+    if (duration) {
+      effect = { ...duration, name:data.name,
+        target: target === null ? "" : agent.inventory[target].name,
+        notes: ["Duração do ritual · " + duration.label, bonus && "Bônus · " + bonus].filter(Boolean).join(" · ") };
+      if (effect.kind === "sustain" && !canSustainAnother()) {
+        return block("Encerre um ritual sustentado antes de conjurar este.");
+      }
+      notes.push("O ritual aparecerá em Efeitos em andamento na campanha.");
+    }
     notes.push("Ajuste a sanidade manualmente.");
     castPreview.textContent = notes.join("\n");
     castConfirm.disabled = !fields.sanity.value;
-    return {...plan,payment,dt,target,tier,bargain,online:fields.sanity.value === "site"};
+    const minimum = Math.max(1, plan.base + Number(activeConditions(agent).has("Alquebrado")) - Number(Boolean(row.accessory && row.known)));
+    return {...plan,payment,dt,target,tier,bargain,trackedEffect:effect,bonus,minimum,online:fields.sanity.value === "site"};
   }
   castForm.oninput = castForm.onchange = preview;
   castForm.onsubmit = event => {
@@ -80,6 +101,7 @@ function openCasting(row) {
       return;
     }
     const changes = {current:{...agent.current, PE:plan.payment.after}};
+    const effect = plan.trackedEffect && {...plan.trackedEffect};
     if (storage) {
       changes.inventory = [...agent.inventory];
       changes.inventory[row.storeAt] = {...storage, storedRitual:data.name, storedRule:plan.ruleName, storedTier:plan.tier};
@@ -89,12 +111,17 @@ function openCasting(row) {
       Object.assign(changes,bargainRecovery(agent,calculated.resources,plan.payment.after));
     } else if (plan.target !== null) {
       const item = {...agent.inventory[plan.target]};
-      if (plan.effect === "atroz") item.atroz = plan.tier + 1;
-      else item.weaponRitual = {count:[1,2,4][plan.tier],element:data.element};
+      if (effect) {
+        effect.tag = String(newAgentId());
+        effect.field = plan.effect === "atroz" ? "atroz" : "weaponRitual";
+        item.sceneEffects = {...item.sceneEffects,[effect.field]:effect.tag};
+      }
+      if (plan.effect === "atroz") item.atroz = {tier:plan.tier + 1, bonus:plan.effectBonus};
+      else item.weaponRitual = {count:plan.effectBonus,element:data.element};
       changes.inventory = [...agent.inventory];
       changes.inventory[plan.target] = item;
     }
-    if (!saveChanges(changes)) {
+    if (!saveChanges(changes,"",timedAction(plan.payment.cost,plan.minimum,effect))) {
       castPreview.textContent = "Não foi possível salvar o ritual.";
       castConfirm.disabled = false;
       return;
@@ -123,6 +150,7 @@ function ritualLabel(plan,tier) {
 function resolveCast(data,plan) {
   const {tier,dt,online,payment,formula,target,permanent} = plan;
   const notes = [];
+  if (plan.bonus) notes.push("Bônus da ficha · " + plan.bonus);
   const subtitle = ["Normal","Discente","Verdadeiro"][tier] + " · −" + payment.cost + " PE · restam " + payment.after;
   const result = {title:data.name,subtitle,notes,result:"normal",sound:Boolean(online || formula)};
   if (plan.bargain) {

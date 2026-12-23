@@ -14,8 +14,8 @@ function readAgents() {
     item.portrait?.startsWith("portrait-") && !item.attributes && !item.photo));
 }
 
-function writeAgents(agents) {
-  if (sharedSheet) return sharedSheet.save(agents[0]);
+function writeAgents(agents, timing) {
+  if (sharedSheet) return sharedSheet.save(agents[0], timing);
   const before = localStorage.getItem(agentsKey);
   const after = JSON.stringify(agents);
   if (before === after) return;

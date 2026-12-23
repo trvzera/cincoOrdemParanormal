@@ -2,12 +2,13 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
-const source = ["../shared/agents","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
+const source = ["../shared/agents","../shared/homebrews","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
 ({acceptedCurses, cursePrice, resistanceContexts, equipmentModels, gear, availableUpgrades, inventoryIssue, effectiveCategory, upgradeIssue, armorProfile,
   equipmentAttributes, equipmentEffects, localSheetStats, loadOf, capacityOptions, gearChanges, equippedLoad,
-  skillModifiers, damageResistances, previewReceivedDamage, ritualDifficulty, attackProfile, rollWeaponDamage, damageFormula})`);
+  skillModifiers, damageResistances, previewReceivedDamage, ritualDifficulty, attackProfile, rollWeaponDamage, damageFormula,
+  setHomebrewItemCurse})`);
 const agent = {className:"Combatente", nex:10, attributes:{Força:2, Agilidade:2, Intelecto:1, Vigor:2, Presença:2}, inventory:[]};
 const model = (name, mods = {}) => ({...(r.equipmentModels.get(name) || {...r.gear[name], kind:name}), model:name, equipped:true, mods});
 const character = (...items) => ({...agent, ...r.gearChanges(items)});
@@ -142,6 +143,10 @@ test("origens dos marca-páginas distinguem bônus fixos, condicionais e treino 
   const base = stats("Acadêmico");
   assert.equal(stats("Ginasta").speed,base.speed+3);
   assert.equal(stats("Ginasta").defense,base.defense+2);
+  const gymnast = r.localSheetStats({...agent,origin:"Ginasta",load:0,abilities:["Mobilidade Acrobática"],
+    initialEdits:[{bonus:"+4 / +5"}]});
+  assert.equal(gymnast.defense,base.defense+4);
+  assert.equal(gymnast.speed,base.speed+5);
   assert.equal(stats("Revoltado",false).defense,base.defense);
   assert.equal(stats("Revoltado",true).effortLimit,base.effortLimit+1);
   const writer = {...agent,origin:"Escritor",readingSkill:"Ciências"};
@@ -163,4 +168,20 @@ test("Faixas da Vidência contam como uma única maldição especial de Morte", 
   const acceptedCurses = r.acceptedCurses(bands);
   assert.equal(acceptedCurses.length,1);
   assert.equal(r.cursePrice({inventory:[{...bands,acceptedCurses,equipped:false}]}).Presença,2);
+});
+
+test("item amaldiçoado homebrew segue as regras de patente e preço da maldição", () => {
+  const item = {name:"Pingente", kind:"item", category:2, size:1};
+  r.setHomebrewItemCurse(item, "Sangue", "  Efeito da mesa.  ");
+  assert.equal(item.curseEffect,"Efeito da mesa.");
+  assert.match(r.inventoryIssue(agent,[item],0),/50 PP/);
+  assert.equal(r.inventoryIssue({...agent,prestige:50},[item],0),"");
+  assert.equal(r.effectiveCategory(agent,item),2);
+  const equipped = {...item,equipped:true};
+  assert.equal(r.cursePrice({...agent,inventory:[equipped]}).Força,2);
+  const stored = {...item,equipped:false,acceptedCurses:r.acceptedCurses(equipped)};
+  assert.equal(r.cursePrice({...agent,inventory:[stored]}).Vigor,2);
+  r.setHomebrewItemCurse(item, "", "");
+  assert.equal(r.inventoryIssue(agent,[{...item,category:0}],0),"");
+  assert.equal(item.curseEffect,undefined);
 });
