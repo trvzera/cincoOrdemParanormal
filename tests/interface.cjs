@@ -849,6 +849,8 @@ async function run(engine) {
     await page.selectOption(".favorite-choice select","0");
     await seeSection(3);
     assert.match(await page.innerText('#items [data-index="0"] summary'),/Cat. I ·/);
+    assert.match(await page.innerText('#items [data-index="0"] summary'),/A Favorita · −I\b/);
+    assert.match(await page.innerText('#items [data-index="0"] summary'),/Técnica Secreta · redução total de II/);
     await seeSection(1);
     await page.selectOption(".favorite-choice select","1");
     await page.reload();

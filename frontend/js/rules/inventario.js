@@ -14,8 +14,10 @@ const gear = {
 };
 
 function favoriteReduction(character) {
-  if (!activePower(character, "A Favorita")) return 0;
-  return activePower(character,"Máquina de Matar") ? 3 : activePower(character,"Técnica Secreta") ? 2 : 1;
+  if (character.nex < 10 || !activePower(character, "A Favorita")) return 0;
+  if (character.nex >= 99 && activePower(character, "Máquina de Matar")) return 3;
+  if (character.nex >= 40 && activePower(character, "Técnica Secreta")) return 2;
+  return 1;
 }
 
 function chooseFavorite(items, index) {

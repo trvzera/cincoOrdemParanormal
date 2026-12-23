@@ -50,6 +50,8 @@ function inventoryAttributes(item) {
   if (item.bonus) details.push("Bônus · " + item.bonus);
   if (item.ammoModel) details.push("Compatível com " + item.ammoModel + ".");
   if (item.note) details.push(item.note);
+  for (const mod of selectedUpgrades(item)) details.push(mod.name + (mod.choice ? " · " + mod.value : ""));
+  for (const mod of item.customUpgrades || []) details.push(mod.name + " · " + mod.effect);
   if (item.homebrew && item.notes) details.push(item.notes);
   if (item.specialCurse && item.curseEffect) details.push("Maldição · " + item.curseEffect);
   return details;

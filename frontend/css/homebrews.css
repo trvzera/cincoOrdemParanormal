@@ -82,6 +82,9 @@
   border-radius: 10px;
 }
 #homebrew-form fieldset > .hint { margin: 0 0 6px; }
+.homebrew-upgrade-groups, .custom-upgrade { display: grid; gap: 12px; }
+.custom-upgrade { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.custom-upgrade button { justify-self: start; }
 #homebrew-error { color: #ffb5ae; }
 #homebrew-error:empty { display: none; }
 #homebrew-photo {

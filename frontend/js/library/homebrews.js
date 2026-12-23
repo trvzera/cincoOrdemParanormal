@@ -61,7 +61,8 @@
           ritual: entry.circle && entry.circle + "º círculo · " + entry.element,
           item: entry.size !== undefined && [
             homebrewItemTypes[homebrewItemType(entry)].label,
-            "Categoria " + ["0", "I", "II", "III", "IV"][entry.category], "Espaços " + spaceFormat.format(entry.size),
+            "Categoria " + (["0", "I", "II", "III", "IV"][entry.category + categoryCost(entry)] ?? "acima de IV"),
+            "Espaços " + spaceFormat.format(entry.size),
             entry.specialCurse && entry.paranormalElement,
           ].filter(Boolean).join(" · "),
           origin: entry.skills?.join(" · "),
@@ -73,6 +74,7 @@
           for (const mod of selectedUpgrades(entry)) {
             node(details, "p", mod.name + (mod.choice ? " · " + mod.value : ""));
           }
+          for (const mod of entry.customUpgrades || []) node(details, "p", mod.name + " · " + mod.effect);
         }
         if (kind === "item" && entry.kind === "weapon") {
           const flat = entry.baseDamageBonus ? (entry.baseDamageBonus > 0 ? "+" : "") + entry.baseDamageBonus : "";
@@ -259,25 +261,47 @@
     const ammo = input(weapon, "ammo", "Munição usada", entry?.ammo || "", "select",
       {choices:["", ...new Set([...homebrewAmmoNames(), ...(entry?.ammo ? [entry.ammo] : [])])]});
     ammo.options[0].textContent = "Nenhuma";
+    const automatic = input(weapon, "automatic", "Automática", "", "checkbox", {checked:Boolean(entry?.automatic)});
+    automatic.parentElement.className = "homebrew-check";
     const ammoModel = input(fields, "ammoModel", "Compatível com", entry?.ammoModel || "", "select",
       {choices:["", ...munitionModels()]});
     ammoModel.options[0].textContent = "Munição personalizada";
     const skill = input(fields, "accessorySkill", "Perícia do acessório", entry?.accessorySkill || "",
       "select", {choices:["", ...accessorySkills()]});
     skill.options[0].textContent = "Nenhuma";
-    const mods = node(fields, "fieldset");
-    node(mods, "legend", "Modificações de acessório");
-    for (const mod of accessoryModifications()) {
-      const value = entry?.mods?.[mod.name];
-      if (mod.choice) {
-        const select = input(mods, "mod-" + mod.name, mod.name, value, "select", {choices:["", ...upgradeChoices(mod)]});
-        select.options[0].textContent = "Nenhuma";
-      } else {
-        const toggle = input(mods, "mod-" + mod.name, mod.name, "", "checkbox", {checked:Boolean(value)});
-        toggle.parentElement.className = "homebrew-check";
+    const mods = node(fields, "div");
+    mods.className = "homebrew-upgrade-groups";
+    const draftMods = {...entry?.mods};
+    let displayedMods = [];
+    function updateUpgrades() {
+      for (const [name, control] of displayedMods) {
+        draftMods[name] = control.type === "checkbox" ? control.checked : control.value;
       }
-      node(mods, "small", mod.effect).className = "hint";
+      displayedMods = [];
+      mods.replaceChildren();
+      const available = availableUpgrades({
+        ...homebrewItemTypes[type.value], itemType:type.value, type:weaponType.value, ammoModel:ammoModel.value,
+      });
+      mods.hidden = !available.length;
+      for (const [title, cursed] of [["Modificações", false], ["Maldições do catálogo", true]]) {
+        const options = available.filter(mod => Boolean(mod.element) === cursed);
+        if (!options.length) continue;
+        const fieldset = node(mods, "fieldset");
+        node(fieldset, "legend", title);
+        for (const mod of options) {
+          const name = "mod-" + mod.name;
+          const value = draftMods[mod.name];
+          const control = mod.choice
+            ? input(fieldset, name, mod.name, value, "select", {choices:["", ...upgradeChoices(mod)]})
+            : input(fieldset, name, mod.name, "", "checkbox", {checked:Boolean(value)});
+          if (mod.choice) control.options[0].textContent = "Nenhuma";
+          else control.parentElement.className = "homebrew-check";
+          displayedMods.push([mod.name, control]);
+          node(fieldset, "small", mod.effect).className = "hint";
+        }
+      }
     }
+    editCustomUpgrades(entry);
     const element = input(fields, "curseElement", "Elemento da maldição", entry?.specialCurse ? entry.paranormalElement : "",
       "select", {choices:["", ...homebrewCurseElements]});
     element.options[0].textContent = "Sem maldição";
@@ -288,20 +312,41 @@
       weapon.hidden = !isWeapon;
       for (const field of weapon.querySelectorAll("input, select")) field.disabled = !isWeapon;
       ammo.closest("label").hidden = !ranged;
+      automatic.parentElement.hidden = weaponType.value !== gun;
       range.options[0].disabled = ranged;
       if (ranged && range.value === melee) range.value = shortRange;
       ammoModel.closest("label").hidden = type.value !== "ammo";
       skill.closest("label").hidden = type.value !== "accessory";
-      mods.hidden = mods.disabled = type.value !== "accessory";
       element.required = type.value === "cursed";
       effect.closest("label").hidden = !element.value;
     }
-    type.onchange = weaponType.onchange = element.onchange = update;
+    type.onchange = weaponType.onchange = ammoModel.onchange = () => {
+      update();
+      updateUpgrades();
+    };
+    element.onchange = update;
     update();
+    updateUpgrades();
   }
 
-  function accessoryModifications() {
-    return availableUpgrades({itemType:"accessory"}).filter(mod => !mod.element);
+  function editCustomUpgrades(entry) {
+    const group = node(fields, "fieldset");
+    node(group, "legend", "Melhorias personalizadas");
+    const rows = node(group, "div");
+    rows.className = "homebrew-upgrade-groups";
+    const add = button(group, "Adicionar melhoria personalizada", () => addRow().focus());
+    function addRow(mod) {
+      const row = node(rows, "div");
+      row.className = "custom-upgrade";
+      const name = input(row, "customUpgradeName", "Nome da melhoria", mod?.name, "text", {required:true, maxLength:100});
+      input(row, "customUpgradeEffect", "Efeito definido pela mesa", mod?.effect, "textarea", {required:true});
+      button(row, "Remover melhoria", () => {
+        row.remove();
+        add.focus();
+      });
+      return name;
+    }
+    for (const mod of entry?.customUpgrades || []) addRow(mod);
   }
 
   function saveEntry(data) {
@@ -328,26 +373,29 @@
         Object.assign(entry, {type, range, proficiency, group:"Armas " + proficiency, grip:data.get("grip"),
           damage:damage.dice, baseDamageBonus:damage.bonus, damageType:data.get("damageType"),
           threat:+data.get("threat"), multiplier:+data.get("multiplier"),
-          ammo:type === melee ? "" : data.get("ammo"), throwable:type === melee && range !== melee});
+          automatic:type === gun && data.has("automatic"), ammo:type === melee ? "" : data.get("ammo"),
+          throwable:type === melee && range !== melee});
       } else {
         for (const key of ["type","range","proficiency","grip","damage","baseDamageBonus","damageType",
-          "threat","multiplier","ammo","throwable"]) delete entry[key];
+          "threat","multiplier","ammo","throwable","automatic"]) delete entry[key];
       }
       entry.ammoModel = itemType === "ammo" ? data.get("ammoModel") : "";
       entry.accessorySkill = itemType === "accessory" ? data.get("accessorySkill") : "";
-      if (itemType === "accessory") {
-        entry.mods = {...entry.mods};
-        for (const mod of accessoryModifications()) {
-          const name = "mod-" + mod.name;
-          const value = mod.choice ? data.get(name) : data.has(name);
-          if (value) entry.mods[mod.name] = value;
-          else delete entry.mods[mod.name];
-        }
-        if (entry.mods.Aprimorado && !entry.accessorySkill) throw new Error("Escolha a perícia principal para Aprimorado.");
-        const issue = upgradeIssue(entry);
-        if (issue) throw new Error(issue);
-      } else if (homebrewItemType(original) === "accessory") {
-        delete entry.mods;
+      entry.mods = {};
+      for (const mod of availableUpgrades(entry)) {
+        const key = "mod-" + mod.name;
+        const value = mod.choice ? data.get(key) : data.has(key);
+        if (value) entry.mods[mod.name] = value;
+      }
+      if (entry.mods.Aprimorado && !entry.accessorySkill) throw new Error("Escolha a perícia principal para Aprimorado.");
+      const issue = upgradeIssue(entry);
+      if (issue) throw new Error(issue);
+      const effects = data.getAll("customUpgradeEffect");
+      entry.customUpgrades = data.getAll("customUpgradeName").map((name, index) => ({
+        name:name.trim(), effect:effects[index].trim(),
+      }));
+      if (entry.customUpgrades.some(mod => !mod.name || !mod.effect)) {
+        throw new Error("Preencha o nome e o efeito de cada melhoria personalizada.");
       }
       setHomebrewItemCurse(entry, data.get("curseElement"), data.get("curseEffect"));
     }

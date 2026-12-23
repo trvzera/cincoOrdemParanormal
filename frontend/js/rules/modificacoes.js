@@ -108,7 +108,8 @@ function upgradeChoices(entry) {
     case "additional": return accessorySkills();
     case "element": return variableElements;
     case "ritual": return ritualCatalog.filter(ritual => ritual.circle === 1)
-      .flatMap(ritual => ritual.variable ? variableElements.map(element => ritual.name + " · " + element) : ritual.name).sort(compareNames);
+      .flatMap(ritual => ritual.variable ? variableElements.map(element => ritual.name + " · " + element) : ritual.name)
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
     default: return [];
   }
 }

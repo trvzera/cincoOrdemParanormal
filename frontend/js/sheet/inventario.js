@@ -79,10 +79,15 @@ prestige.onkeydown = (event) => {
   if (event.key === "Escape") { prestige.value = agent.prestige || 0; prestige.blur(); }
 };
 
+function favoriteUpgradeLabel(reduction) {
+  const name = reduction === 3 ? "Máquina de Matar" : "Técnica Secreta";
+  return name + " · redução total de " + categories[reduction] + " na categoria";
+}
+
 function renderFavorite(panel) {
   panel.replaceChildren();
   const reduction = favoriteReduction(agent);
-  const label = textNode(panel,"label","Arma favorita · −" + categories[reduction] + " na categoria");
+  const label = textNode(panel,"label","Arma favorita · −I na categoria");
   label.className = "field";
   const select = document.createElement("select");
   label.append(select);
@@ -95,6 +100,7 @@ function renderFavorite(panel) {
     select.add(new Option(item.name + " · " + (categories[before] ?? before) + " → " + (categories[after] ?? after),index));
   });
   select.value = String(current);
+  if (reduction > 1) textNode(panel, "p", favoriteUpgradeLabel(reduction)).className = "hint";
   const status = textNode(panel,"p","");
   status.setAttribute("role","status");
   select.disabled = select.options.length === 1;
@@ -156,10 +162,13 @@ function showInventory() {
     const size = itemSize(item, agent);
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
-    if (item.favorite && favoriteReduction(agent)) textNode(heading,"span","A Favorita · −" + categories[favoriteReduction(agent)]);
+    const favorite = item.favorite ? favoriteReduction(agent) : 0;
+    if (favorite) textNode(heading, "span", "A Favorita · −I");
+    if (favorite > 1) textNode(heading, "span", favoriteUpgradeLabel(favorite));
     textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${spaceFormat.format(size)} ${size === 1 ? "espaço" : "espaços"}`);
     if (item.paranormalElement) textNode(heading, "span", (item.specialCurse ? "Amaldiçoado · " : "") + item.paranormalElement);
-    if (mods.length) textNode(heading, "span", mods.map(entry => entry.name).join(" · ")).className = "item-mod-list";
+    const upgrades = [...mods, ...(item.customUpgrades || [])];
+    if (upgrades.length) textNode(heading, "span", upgrades.map(entry => entry.name).join(" · ")).className = "item-mod-list";
     details.dataset.element = mods.find(entry => entry.element)?.element || item.paranormalElement || "";
     const body = textNode(details, "div", "");
     body.className = "entry-body";
@@ -178,7 +187,7 @@ function showInventory() {
     if ((gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)) {
       textNode(body, "p", "Sem proficiência · −2d20").className = "warning";
     }
-    for (const entry of mods) {
+    for (const entry of upgrades) {
       const line = textNode(body, "p", "");
       const choice = entry.choice ? " · " + entry.value : "";
       textNode(line, "strong", entry.name + choice + " ");
@@ -528,7 +537,10 @@ function loadItemFields(item) {
   if (model?.veteranGrip && (skillModifiers(agent,"Luta").rank >= 10 || freeMode())) option("oneHand", "Empunhar com uma mão · Veterano em Luta");
   for (const [key, title, reduction] of itemBenefits(agent, itemDraft())) {
     const inUse = agent.inventory.some((other,i) => i !== editingItem && other[key]);
-    if (key === "favorite" && inUse) option(key, "Transferir A Favorita para esta arma · −" + categories[reduction]);
+    if (key === "favorite") {
+      const action = inUse ? "Transferir A Favorita para esta arma" : title;
+      option(key, action + " · −I na categoria" + (reduction > 1 ? " · " + favoriteUpgradeLabel(reduction) : ""));
+    }
     else if (!inUse) option(key, title + (reduction ? " · −" + reduction + " categoria" + (reduction > 1 ? "s" : "") : " · com aval do mestre"));
   }
   previewItem();

@@ -81,7 +81,10 @@ test("benefícios escolhidos de origem e trilha ajustam categoria, proficiência
   assert.equal(r.attackProfile({...agent,origin:"Lutador"},model("Faca")).damageBonus,5);
   assert.equal(r.effectiveCategory({...agent,origin:"Engenheiro"},{...model("Bandoleira"),tool:true}),0);
   const sniper = {...agent,addedAbilities:[{name:"A Favorita"},{name:"Técnica Secreta"}]};
-  assert.equal(r.effectiveCategory(sniper,{...model("Fuzil de precisão"),favorite:true}),1);
+  const favorite = {...model("Fuzil de precisão"),favorite:true};
+  assert.equal(r.effectiveCategory(sniper,favorite),3);
+  assert.equal(r.effectiveCategory({...sniper,nex:10},favorite),2);
+  assert.equal(r.effectiveCategory({...sniper,nex:40},favorite),1);
 });
 
 test("Mochila de Utilidades desconta um espaço antes e depois de equipar a proteção", () => {
