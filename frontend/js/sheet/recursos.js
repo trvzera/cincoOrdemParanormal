@@ -132,7 +132,8 @@ function showDefense() {
   for (const [name, value] of [
     ["Proteções", equipped.join(" e ") || "Sem proteção"],
     ["Resistências", resistances.join(" · ") || "Nenhuma"],
-    ...(affinity ? [["Vulnerabilidade", "Testes contra " + oppressorOf[affinity] + " −2d20"]] : []),
+    ...(agent.damageVulnerabilities?.length ? [["Vulnerabilidades", agent.damageVulnerabilities.join(" · ")]] : []),
+    ...(affinity ? [["Afinidade", "Testes contra " + oppressorOf[affinity] + " −2d20"]] : []),
     ["Proficiências", [...new Set(proficiencies)].join(" ")],
   ]) {
     textNode(summary, "h3", name);
@@ -240,35 +241,78 @@ document.querySelector("#equip").onclick = () => {
 };
 document.querySelector("#combat-inventory").onclick = () => document.querySelector("#equip").click();
 const proficiencyBoxes = armorForm.querySelectorAll("input[type=checkbox]");
-const typedResistanceFields = new Map();
 const typedResistancePanel = document.querySelector("#typed-resistances");
-for (const type of resistanceTypes) {
-  const label = document.createElement("label");
-  label.textContent = type;
+const vulnerabilityPanel = document.querySelector("#typed-vulnerabilities");
+const addResistance = document.querySelector("#add-resistance");
+const addVulnerability = document.querySelector("#add-vulnerability");
+
+function addDefenseRow(panel, type = "", amount = "") {
+  const resistance = panel === typedResistancePanel;
+  const row = textNode(panel, "div", "");
+  row.className = resistance ? "damage-fields" : "damage-fields vulnerability-fields";
+  const label = textNode(row, "label", "Tipo de dano");
   label.className = "field";
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "0";
-  input.max = String(Number.MAX_SAFE_INTEGER);
-  input.step = "1";
-  label.append(input);
-  typedResistancePanel.append(label);
-  typedResistanceFields.set(type, input);
+  const select = textNode(label, "select", "");
+  select.required = true;
+  select.replaceChildren(new Option("Selecione", ""), ...resistanceTypes.map(name => new Option(name, name)));
+  select.value = type;
+  if (resistance) {
+    const field = textNode(row, "label", "Valor");
+    field.className = "field";
+    const input = textNode(field, "input", "");
+    Object.assign(input, {type:"number", inputMode:"numeric", required:true, min:"1",
+      max:String(Number.MAX_SAFE_INTEGER), step:"1", value:amount});
+  }
+  const remove = textNode(row, "button", "");
+  remove.type = "button";
+  remove.className = "icon-button";
+  remove.setAttribute("aria-label", resistance ? "Remover resistência" : "Remover vulnerabilidade");
+  remove.innerHTML = icon("trash-2");
+  remove.onclick = () => {
+    row.remove();
+    (resistance ? addResistance : addVulnerability).focus();
+  };
+  return select;
 }
+addResistance.onclick = () => addDefenseRow(typedResistancePanel).focus();
+addVulnerability.onclick = () => addDefenseRow(vulnerabilityPanel).focus();
+
 document.querySelector("#edit-equipment-notes").onclick = () => {
   for (const box of proficiencyBoxes) box.checked = agent.extraProficiencies?.includes(box.value) || false;
-  armorForm.elements.resistances.value = agent.resistances || "";
-  for (const [type, input] of typedResistanceFields) input.value = agent.damageResistance?.[type] || "";
+  typedResistancePanel.replaceChildren();
+  vulnerabilityPanel.replaceChildren();
+  const values = {...agent.damageResistance};
+  const notes = (agent.resistances || "").split("\n").filter(line => {
+    const parts = line.split(";").filter(part => part.trim());
+    if (!parts.length || !parts.every(part => legacyDamageResistances(part).length)) return true;
+    for (const [type, amount] of legacyDamageResistances(line)) values[type] = Math.max(values[type] || 0, amount);
+    return false;
+  });
+  armorForm.elements.resistances.value = notes.join("\n");
+  for (const [type, amount] of Object.entries(values)) {
+    if (resistanceTypes.includes(type) && Number.isSafeInteger(amount) && amount > 0) addDefenseRow(typedResistancePanel,type,amount);
+  }
+  for (const type of new Set(agent.damageVulnerabilities || [])) {
+    if (resistanceTypes.includes(type)) addDefenseRow(vulnerabilityPanel,type);
+  }
   armorForm.elements.proficiencies.value = agent.proficiencies || "";
   armorForm.closest("dialog").showModal();
 };
 armorForm.onsubmit = (event) => {
   event.preventDefault();
-  const damageResistance = Object.fromEntries([...typedResistanceFields]
-    .map(([type, input]) => [type, input.valueAsNumber])
-    .filter(([, value]) => Number.isSafeInteger(value) && value > 0));
+  const damageResistance = {};
+  for (const row of typedResistancePanel.children) {
+    const type = row.querySelector("select").value;
+    const amount = row.querySelector("input").valueAsNumber;
+    if (resistanceTypes.includes(type) && Number.isSafeInteger(amount) && amount > 0) {
+      damageResistance[type] = Math.max(damageResistance[type] || 0, amount);
+    }
+  }
+  const damageVulnerabilities = [...new Set([...vulnerabilityPanel.querySelectorAll("select")]
+    .map(select => select.value).filter(type => resistanceTypes.includes(type)))];
   const changes = {
     damageResistance,
+    damageVulnerabilities,
     extraProficiencies: [...proficiencyBoxes].filter(box => box.checked).map(box => box.value),
     resistances: armorForm.elements.resistances.value.trim(),
     proficiencies: armorForm.elements.proficiencies.value.trim(),

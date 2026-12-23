@@ -13,7 +13,7 @@ const agent = {
   abilities:["Faro para Pistas"], initialEdits:[{cost:"3", description:"Meu efeito"}],
   addedAbilities:[{name:"Sexto sentido", homebrew:true, custom:{cost:"2"}}],
   rituals:["Cicatrização",{name:"Decadência",circle:1,element:"Morte"}],
-  inventory:[{name:"Faca",size:1,kind:"weapon",damage:"1d4",type:"Corpo a corpo",multiplier:2,threat:19,mods:{Cruel:true}}],
+  inventory:[{name:"Faca",size:0.5,kind:"weapon",damage:"1d4",type:"Corpo a corpo",multiplier:2,threat:19,mods:{Cruel:true}}],
   photo:"data:image/jpeg;base64,AAAA"
 };
 test("JSON antigo e novo mantêm os dados, mas recebem outro identificador", () => {

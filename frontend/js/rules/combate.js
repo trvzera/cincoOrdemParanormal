@@ -46,11 +46,6 @@ function compatibleAmmo(character, item) {
     && Boolean(pack.thickAmmo) === Boolean(item.mods?.["Calibre Grosso"]));
 }
 
-function parseWeaponDamage(raw) {
-  const parts = /^([1-9]\d?d[1-9]\d{0,2})([+-]\d{1,4})?$/.exec(raw.replaceAll(" ","").replace("−","-").toLowerCase());
-  return parts ? {dice:parts[1], bonus:Number(parts[2] || 0)} : null;
-}
-
 function weaponRange(item, mode) {
   if (mode === "Coronhada" || mode === melee) return melee;
   const ranges = [shortRange, mediumRange, "Longo · 36 m", "Extremo · 90 m"];

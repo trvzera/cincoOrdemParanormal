@@ -641,9 +641,14 @@ async function run(engine) {
     await page.locator('[data-resource="PV"] [data-current]').fill("12");
     await page.locator('[data-resource="PV"] [data-current]').press("Enter");
     await click("#edit-equipment-notes");
-    await click(".typed-resistances summary");
-    await page.locator("#typed-resistances").getByLabel("Corte",{exact:true}).fill("2");
-    await page.locator("#equipment-editor textarea[name=resistances]").fill("Fogo 3");
+    await click("#add-resistance");
+    await page.locator("#typed-resistances select").nth(0).selectOption("Corte");
+    await page.locator("#typed-resistances input").nth(0).fill("2");
+    await click("#add-resistance");
+    await page.locator("#typed-resistances select").nth(1).selectOption("Fogo");
+    await page.locator("#typed-resistances input").nth(1).fill("3");
+    await click("#add-vulnerability");
+    await page.locator("#typed-vulnerabilities select").selectOption("Energia");
     await click("#equipment-editor .primary-button");
 
     await seeSection(0);

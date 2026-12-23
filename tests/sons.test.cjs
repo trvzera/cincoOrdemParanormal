@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const code = readFileSync(require.resolve("../frontend/js/sheet/sons.js"), "utf8");
+const code = ["shared/preferences", "sheet/sons"]
+  .map(file => readFileSync(require.resolve("../frontend/js/" + file + ".js"),"utf8")).join("\n");
 
 function setup() {
   const timers = new Set();

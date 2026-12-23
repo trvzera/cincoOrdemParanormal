@@ -48,20 +48,13 @@ removePortrait.onclick = () => {
 };
 
 const guideToggle = document.querySelector("#disable-guidance");
-const guideKey = "cinco:manual-progress";
+const supplyToggle = document.querySelector("#ignore-supplies");
+const restoreSheetDefaults = document.querySelector("#restore-sheet-defaults");
+const sheetSettingsError = settingsDialog.querySelector(".save-error");
 function manualProgress() {
-  return localStorage.getItem(guideKey) === "true";
+  return preference("manualProgress");
 }
 document.querySelectorAll(".guide-settings").forEach((button) => button.onclick = openSettings);
-guideToggle.onchange = () => {
-  try {
-    localStorage.setItem(guideKey, String(guideToggle.checked));
-    refreshPreferences();
-  } catch {
-    guideToggle.checked = manualProgress();
-    settingsDialog.querySelector(".save-error").hidden = false;
-  }
-};
 const rollVolume = document.querySelector("#roll-volume");
 const rollVolumeValue = document.querySelector("#roll-volume-value");
 function showRollVolume() {
@@ -72,10 +65,10 @@ function showRollVolume() {
 }
 rollVolume.oninput = () => {
   try {
-    localStorage.setItem(rollVolumeKey, rollVolume.value);
-    settingsDialog.querySelector(".save-error").hidden = true;
+    setSheetPreference("rollVolume", rollVolume.valueAsNumber);
+    sheetSettingsError.hidden = true;
   } catch {
-    settingsDialog.querySelector(".save-error").hidden = false;
+    sheetSettingsError.hidden = false;
   }
   showRollVolume();
 };
@@ -111,42 +104,61 @@ function openSettings() {
   sharingStatus.textContent = "";
   showRollVolume();
   reframePortrait.hidden = !agent.photo;
-  supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
-  guideToggle.checked = manualProgress();
-  settingsToggle.checked = freeMode();
-  settingsDialog.querySelector(".save-error").hidden = true;
+  showSheetPreferences();
+  sheetSettingsError.hidden = true;
   settingsDialog.showModal();
 }
 settingsButton.onclick = openSettings;
 document.querySelector("#catalog-settings").onclick = openSettings;
 
-function refreshPreferences() {
-  supplyToggle.checked = localStorage.getItem(supplyKey) === "true";
+function showSheetPreferences() {
+  supplyToggle.checked = preference("ignoreSupplies");
   guideToggle.checked = manualProgress();
   settingsToggle.checked = freeMode();
+}
+
+function refreshPreferences() {
+  showSheetPreferences();
   updateTraining();
   if (calculated) showInventory();
   if (catalogDialog.open) refreshCatalogActions();
   showProgressNotice();
 }
-settingsToggle.onchange = () => {
+for (const [name, toggle] of Object.entries({
+  manualProgress:guideToggle, ignoreSupplies:supplyToggle, unrestricted:settingsToggle,
+})) {
+  toggle.onchange = () => {
+    try {
+      setSheetPreference(name, toggle.checked);
+      sheetSettingsError.hidden = true;
+      refreshPreferences();
+    } catch {
+      showSheetPreferences();
+      sheetSettingsError.hidden = false;
+    }
+  };
+}
+restoreSheetDefaults.onclick = () => {
   try {
-    localStorage.setItem(freeModeKey, String(settingsToggle.checked));
+    localStorage.removeItem(sheetPreferencesKey);
+    sheetSettingsError.hidden = true;
+    showRollVolume();
+    refreshPreferences();
   } catch {
-    settingsDialog.querySelector(".save-error").hidden = false;
-    settingsToggle.checked = freeMode();
-    return;
+    sheetSettingsError.hidden = false;
   }
-  refreshPreferences();
 };
 window.addEventListener("storage", (event) => {
-  if (event.key === rollVolumeKey || event.key === null) showRollVolume();
-  if (agent && (event.key === supplyKey || event.key === guideKey || event.key === freeModeKey || event.key === null)) refreshPreferences();
+  if (!agent || !preferenceStorageChanged(event.key)) return;
+  showRollVolume();
+  refreshPreferences();
 });
 
 // O navegador pode restaurar uma ficha antiga ao voltar pelo histórico.
 window.addEventListener("pageshow", (event) => {
   if (!event.persisted || !agent || savingPortrait) return;
+  showRollVolume();
+  refreshPreferences();
   const saved = readAgents().find((item) => item.id === agent.id);
   if (saved && saved.photo !== agent.photo) {
     agent.photo = saved.photo;
@@ -154,17 +166,6 @@ window.addEventListener("pageshow", (event) => {
   }
 });
 
-const supplyToggle = document.querySelector("#ignore-supplies");
-const supplyKey = "cinco:ignore-supplies";
 function suppliesOptional() {
-  return freeMode() || localStorage.getItem(supplyKey) === "true";
+  return freeMode() || preference("ignoreSupplies");
 }
-supplyToggle.onchange = () => {
-  try {
-    localStorage.setItem(supplyKey, String(supplyToggle.checked));
-    refreshPreferences();
-  } catch {
-    supplyToggle.checked = !supplyToggle.checked;
-    settingsDialog.querySelector(".save-error").hidden = false;
-  }
-};

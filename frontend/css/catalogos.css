@@ -111,6 +111,11 @@
 #record-panels .owned-entry { box-shadow: inset 4px 0 var(--accent, transparent); overflow-wrap: anywhere; }
 #record-panels .owned-entry summary { padding-left: 18px; }
 #record-panels .owned-entry summary::after { font-weight: 400; }
+.applied-ability {
+  flex: none; padding: 3px 7px; border: 1px solid #4c765d; border-radius: 6px;
+  color: #b4dfc0; font: 650 .72rem/1.25 var(--sans);
+}
+.applied-ability-note { color: #b4dfc0; }
 .column .entry-section, #items .entry-section {
   color: var(--secondary); font: 600 .82rem/1.35 var(--sans); margin: 20px 0 9px;
 }

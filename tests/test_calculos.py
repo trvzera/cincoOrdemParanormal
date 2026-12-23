@@ -51,6 +51,7 @@ class TestCalculos(unittest.TestCase):
         total = calcular_ficha(agente(load=4))
         self.assertTrue(total["overloaded"])
         self.assertEqual((total["speed"], total["defense"]), (6, 10))
+        self.assertTrue(calcular_ficha(agente(load=2.5))["overloaded"])
 
     def test_limite_e_origens(self):
         for nome, base in CLASSES.items():
@@ -65,7 +66,7 @@ class TestCalculos(unittest.TestCase):
 
     def test_rejeita_dados_invalidos(self):
         for dados in [None, [], {}, agente(nex=10), agente(className=[]), agente(origin=None),
-                      agente(load=-1), agente(load=5), agente(load=2.5), agente(attributes={})]:
+                      agente(load=-1), agente(load=4.5), agente(load=True), agente(attributes={})]:
             self.assertEqual(self.client.post("/api/calcular", json=dados).status_code, 400)
         for pontos in [[1, 1, 1, 1, 1], [0, 0, 3, 3, 3], [4, 2, 1, 1, 1], [True, 2, 2, 2, 2]]:
             dados = agente()

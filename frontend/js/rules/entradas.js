@@ -76,7 +76,8 @@ function cardData(entry, ritual) {
   base.bonus = entry.bonus ?? (!entry.homebrew ?
     defaultEntryBonus(entry.name) ?? contextualBonuses.get(entry.name) ?? [...new Set(modifiers)].join(" / ") : "");
   base.bonusLabel = !entry.homebrew ? automatedBonuses.get(entry.name)?.label : "";
-  return { ...base, ...entry.custom };
+  const trackNex = !ritual && !entry.homebrew ? entry.nex : null;
+  return { ...base, ...entry.custom, trackNex };
 }
 
 function ownedEntries(character, ritual) {
@@ -96,7 +97,33 @@ function ownedEntries(character, ritual) {
     const group = ritual ? data.element || "Outros" : abilityGroup(entry, initial, character);
     return { field, index, entry, data, group, ritual };
   }));
-  return rows.sort((a, b) => compareNames(a.group, b.group) || compareNames(a.data.name, b.data.name));
+  return rows.sort((a, b) => compareNames(a.group, b.group) ||
+    (a.data.trackNex || 0) - (b.data.trackNex || 0) || compareNames(a.data.name, b.data.name));
+}
+
+function appliedAbilityEffect(character, { entry, group, ritual }) {
+  if (ritual || entry.homebrew || entry.learnedNex > character.nex) return "";
+  if (group === "Origem") {
+    if (origins.find(item => item.name === character.origin)?.ability !== entry.name || character.homebrew) return "";
+    const level = character.nex === 99 ? 20 : character.nex / 5;
+    switch (entry.name) {
+      case "Calejado": return level ? "+" + level + " PV máximos" : "";
+      case "Cicatrizes Psicológicas": return level ? "+" + level + " SAN máxima" : "";
+      case "Dedicação": return "+" + Math.max(1, Math.ceil(level / 2)) + " PE máximos" +
+        (level ? " e +1 no limite de PE por turno" : "");
+      case "Patrulha":
+      case "Mobilidade Acrobática": {
+        const [defense, speed] = parseEntryBonus(entry.name, entry.custom?.bonus) || parseEntryBonus(entry.name);
+        return [defense && "+" + defense + " na Defesa", speed && "+" + speed + " m de deslocamento"].filter(Boolean).join(" e ");
+      }
+      case "Antes Só...": return character.solo ? "+1 na Defesa, nas perícias e no limite de PE por turno" : "";
+    }
+  }
+  if (entry.name === "Inventário Otimizado") return "Intelecto incluído no cálculo da carga";
+  if (entry.name === "Tanque de Guerra" && character.inventory?.some(item => item.kind === "heavy" && item.equipped)) {
+    return "+2 na Defesa e na resistência a dano da proteção pesada";
+  }
+  return "";
 }
 
 // Só a ficha recebe as diferenças. O nome e o ID de regra continuam disponíveis

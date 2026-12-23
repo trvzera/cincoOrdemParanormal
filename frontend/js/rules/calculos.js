@@ -67,15 +67,9 @@ function activePower(character, name) {
     (!power.learnedNex || power.learnedNex <= character.nex)) || false;
 }
 
-function lighterGear(character) {
-  return activePower(character, "Mochila de Utilidades") &&
-    character.inventory?.some(item => item.utility && item.equipped && ["light","heavy","shield"].includes(item.kind)) || false;
-}
-
 function capacityOptions(character) {
   return {
     ...(character.inventory?.length ? { equipment: equipmentEffects(character), effective: equipmentAttributes(character) } : {}),
-    reducedGear: lighterGear(character),
     optimized: activePower(character, "Inventário Otimizado"),
     backpack: character.inventory?.some(item => item.model === "Mochila militar") || false,
   };
@@ -88,9 +82,14 @@ function loadCapacity({ attributes, effective, optimized, backpack }) {
 }
 
 function equippedLoad(character) {
-  const { armor = "none", shield, reducedGear = lighterGear(character) } = character;
+  const { armor = "none", shield, reducedGear = false } = character;
   const adjustment = character.equipment?.spaces ?? (character.inventory?.length ? equipmentEffects(character).spaces : 0);
   return armorOptions[armor].spaces + (shield ? 2 : 0) - Number(reducedGear) + adjustment;
+}
+
+function totalLoad(load, character) {
+  // Some as frações sem deixar resíduos de ponto flutuante acionar a sobrecarga.
+  return Number((load + equippedLoad(character)).toFixed(10));
 }
 
 // Ao mudar o NEX ou os atributos, preserve o gasto de cada recurso.
@@ -115,8 +114,8 @@ function localSheetStats(data) {
   const { className, attributes, origin, load, nex, armor = "none", shield } = data;
   const type = classInfo(className);
   const capacity = loadCapacity(data);
-  const total = load + equippedLoad(data);
-  if (!Number.isInteger(load) || load < 0 || (!data.unrestricted && total > 2 * capacity)) {
+  const total = totalLoad(load, data);
+  if (!Number.isFinite(load) || load < 0 || (!data.unrestricted && total > 2 * capacity)) {
     throw new Error("A carga total não pode exceder o dobro da capacidade.");
   }
   const overloaded = total > capacity;
@@ -160,7 +159,7 @@ async function baseSheetStats(agent, load = 0, mode = "creation") {
   }
   // As fichas salvas em modo livre devem continuar legíveis ao restaurar as regras.
   if (mode === "sheet" && (Object.values(data.attributes).some((n) => n > 5) ||
-      load + equippedLoad(data) > 2 * loadCapacity(data))) {
+      totalLoad(load, data) > 2 * loadCapacity(data))) {
     return localSheetStats({ ...data, unrestricted: true });
   }
   // A API calcula a base. Bônus situacionais da ficha são derivados no próprio navegador.

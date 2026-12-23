@@ -118,16 +118,16 @@ function showInventory() {
   showCombat();
   showRitualSupplies();
   const items = agent.inventory;
-  const load = loadOf(items, agent) + equippedLoad(agent);
+  const load = totalLoad(loadOf(items, agent), agent);
   const { capacity, overloaded } = calculated;
-  document.querySelector("#load").textContent = `${load} / ${capacity} espaços`;
+  document.querySelector("#load").textContent = `${spaceFormat.format(load)} / ${capacity} espaços`;
   const bar = document.querySelector("#load-bar");
   bar.max = capacity;
   bar.value = load;
   bar.classList.toggle("overloaded", overloaded);
   document.querySelector("#load-note").textContent = (overloaded
     ? "Sobrecarga. −5 na Defesa e em perícias afetadas, −3 m de deslocamento."
-    : `${capacity - load} espaços livres.`) + (freeMode() ? " Carga livre." : ` Máximo com sobrecarga de ${2 * capacity} espaços.`);
+    : `${spaceFormat.format(capacity - load)} espaços livres.`) + (freeMode() ? " Carga livre." : ` Máximo com sobrecarga de ${2 * capacity} espaços.`);
   const list = document.querySelector("#items");
   list.replaceChildren();
   if (!items.length) textNode(list, "li", "Nenhum item no inventário.").className = "hint";
@@ -157,7 +157,7 @@ function showInventory() {
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
     if (item.favorite && favoriteReduction(agent)) textNode(heading,"span","A Favorita · −" + categories[favoriteReduction(agent)]);
-    textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${size} ${size === 1 ? "espaço" : "espaços"}`);
+    textNode(heading, "span", `Cat. ${categories[category] ?? category} · ${spaceFormat.format(size)} ${size === 1 ? "espaço" : "espaços"}`);
     if (item.paranormalElement) textNode(heading, "span", (item.specialCurse ? "Amaldiçoado · " : "") + item.paranormalElement);
     if (mods.length) textNode(heading, "span", mods.map(entry => entry.name).join(" · ")).className = "item-mod-list";
     details.dataset.element = mods.find(entry => entry.element)?.element || item.paranormalElement || "";
@@ -317,6 +317,7 @@ function itemSummary(item, compact = false) {
     if (p.ammo) stats.push(p.ammo + (item.mods?.["Calibre Grosso"] ? " de calibre grosso" : ""));
   } else if (item.damage) stats.push(item.damage + " " + item.damageType);
   if (item.thickAmmo) stats.push("Calibre grosso");
+  if (item.ammoModel) stats.push("Compatível com " + item.ammoModel);
   if (item.accessorySkill) stats.push(item.accessorySkill + (item.model === "Kit de perícia" ? " · Kit" : item.mods?.Aprimorado ? " +5" : " +2"));
   if (item.mods?.["Função Adicional"]) stats.push(item.mods["Função Adicional"] + (item.mods["Aprimorado adicional"] ? " +5" : " +2"));
   return stats.filter(Boolean).join(" · ");
@@ -332,17 +333,18 @@ function loadWeaponFields(item) {
     field.replaceChildren(...values.map(v => new Option(v || "Nenhuma", v)));
     field.value = value;
   }
-  choices(f.proficiency, ["simples","táticas","pesadas"], item.proficiency);
-  choices(f.weaponType, [melee,shot,gun], item.type);
-  choices(f.grip, [lightGrip,singleGrip,doubleGrip], item.grip);
-  choices(f.damageType, receivedDamageTypes, item.damageType);
-  choices(f.range, [melee,shortRange,mediumRange,"Longo · 36 m","Extremo · 90 m"], item.range);
-  const ammo = [...equipmentModels.values()].filter(m => m.group === "Munições").map(m => m.name);
+  choices(f.proficiency, weaponProficiencies, item.proficiency || "simples");
+  choices(f.weaponType, weaponTypes, item.type || melee);
+  choices(f.grip, weaponGrips, item.grip || singleGrip);
+  choices(f.damageType, receivedDamageTypes, item.damageType || "Impacto");
+  choices(f.range, weaponRanges, item.range || melee);
+  const ammo = new Set(homebrewAmmoNames(agent.inventory));
+  if (item.ammo) ammo.add(item.ammo);
   choices(f.ammo, ["",...ammo], item.ammo || "");
-  f.baseDamage.value = item.damage + (item.baseDamageBonus ? signed(item.baseDamageBonus) : "");
+  f.baseDamage.value = (item.damage || "1d6") + (item.baseDamageBonus ? signed(item.baseDamageBonus) : "");
   f.secondaryDamage.value = (item.twoHandDamage || "") + (item.twoHandBonus ? signed(item.twoHandBonus) : "");
-  f.threat.value = item.threat;
-  f.multiplier.value = item.multiplier;
+  f.threat.value = item.threat ?? 20;
+  f.multiplier.value = item.multiplier ?? 2;
 }
 
 function readWeaponFields(item) {
@@ -405,6 +407,9 @@ function showWeaponStats(parent,item) {
 }
 
 const itemCurse = document.querySelector("#item-curse");
+itemFields.itemType.replaceChildren(...Object.entries(homebrewItemTypes).map(([key, type]) => new Option(type.label,key)));
+itemFields.ammoModel.replaceChildren(new Option("Munição personalizada", ""),
+  ...munitionModels().map(model => new Option(model,model)));
 itemFields.curseElement.replaceChildren(new Option("Sem maldição", ""),
   ...homebrewCurseElements.map(element => new Option(element, element)));
 
@@ -412,16 +417,17 @@ function itemDraft() {
   const value = itemFields.kind.value;
   const model = equipmentModels.get(value);
   const original = agent.inventory[editingItem];
-  const kind = original?.kind || model?.kind || value;
+  const kind = original?.kind || model?.kind || itemSource?.kind || value;
   const item = {
     ...model, ...itemSource, ...original, kind,
     name: itemFields.namedItem("item").value.trim(), notes: itemFields.notes.value.trim(),
     bonus: itemFields.bonus.value.trim(),
-    size: itemFields.size.valueAsNumber, category: Number(itemFields.category.value),
+    size: readItemSize(itemFields.size.value), category: Number(itemFields.category.value),
   };
   if (draftPhoto) item.photo = draftPhoto;
   else delete item.photo;
   if (model) item.model = value;
+  if (!itemFields.ammoModel.closest("label").hidden) item.ammoModel = itemFields.ammoModel.value;
   if (!itemCurse.hidden) setHomebrewItemCurse(item, itemFields.curseElement.value, itemFields.curseEffect.value);
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
@@ -458,18 +464,20 @@ function previewItem() {
   }
   const items = draftInventory(item);
   const draft = { ...agent, ...gearChanges(items) };
-  const load = loadOf(items, draft) + equippedLoad(draft);
+  const load = totalLoad(loadOf(items, draft), draft);
   const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
   const rank = skillModifiers(agent, "Profissão").rank;
   const { counts, limits } = inventoryLimits(draft, rank);
   const i = effectiveCategory(draft, item) - 1;
   document.querySelector("#final-category").textContent = categories[i+1] ?? String(i+1);
   const size = itemSize(item,draft);
-  document.querySelector("#final-size").textContent = Number.isFinite(size) ? size : "—";
+  document.querySelector("#final-size").textContent = Number.isFinite(size) ? spaceFormat.format(size) : "—";
   const category = i >= 4 ? "Categoria " + (i+1) + " · acima de IV" : i < 0 ? "Categoria 0 · sem limite" : "Categoria " + categories[i+1] + " · " + counts[i] + "/" + limits[i];
-  const issue = itemFields.baseDamage.validationMessage || refreshUpgradeFields(item) || inventoryIssue(agent, items, rank);
+  const issue = itemFields.baseDamage.validationMessage || refreshUpgradeFields(item) ||
+    (item.itemType === "cursed" && !item.specialCurse ? "Escolha o elemento da maldição." : inventoryIssue(agent, items, rank));
   const loadWarning = load > 2 * capacity ? "Acima da carga máxima." : load > capacity ? "Sobrecarga · −5 na Defesa e em perícias de carga, −3 m de deslocamento." : "";
-  itemBudget.textContent = [category, itemSize(item, agent) + " esp.", Number.isFinite(load) && "Carga " + load + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
+  itemBudget.textContent = [category, Number.isFinite(size) && spaceFormat.format(size) + " esp.",
+    Number.isFinite(load) && "Carga " + spaceFormat.format(load) + "/" + capacity, issue, loadWarning].filter(Boolean).join(" · ");
   itemBudget.classList.toggle("warning", Boolean(issue || loadWarning));
   const training = (gear[item.kind] || item.kind === "weapon") && !proficient(agent, item)
     ? "Sem proficiência · −2d20 " + (gear[item.kind] ? "em Força e Agilidade." : "no ataque.") : "";
@@ -483,18 +491,21 @@ function loadItemFields(item) {
   const model = equipmentModels.get(value) || gear[value];
   itemFields.namedItem("item").value = item?.name ?? model?.name ?? "";
   itemFields.bonus.value = item?.bonus ?? model?.bonus ?? "";
-  itemCurse.hidden = Boolean(model) || Boolean(item?.kind && item.kind !== "item");
+  itemCurse.hidden = Boolean(model);
   itemFields.curseElement.value = item?.specialCurse ? item.paranormalElement : "";
   itemFields.curseEffect.value = item?.curseEffect ?? "";
   document.querySelector("#item-durability").hidden = !sharedSheet && !item?.maxHp;
   itemFields.itemHp.value = item?.hp ?? "";
   itemFields.itemMax.value = item?.maxHp ?? "";
-  itemFields.size.value = item?.size ?? model?.size ?? 1;
-  itemFields.size.readOnly = Boolean(model && model.kind !== "weapon");
+  itemFields.size.value = spaceFormat.format(item?.size ?? model?.size ?? 1);
   itemFields.category.value = item?.category ?? model?.category ?? 0;
   itemFields.category.disabled = Boolean(model && model.kind !== "weapon" && !freeMode());
   itemOptions.replaceChildren();
-  const base = {...model, ...item, model:value, kind:item?.kind || model?.kind || value};
+  const base = {...model, ...item, kind:item?.kind || model?.kind || value};
+  if (model) base.model = value;
+  const hasAmmoModel = !model && base.group === "Munições";
+  itemFields.ammoModel.closest("label").hidden = !hasAmmoModel;
+  itemFields.ammoModel.value = item?.ammoModel || "";
   const note = document.querySelector("#item-rule");
   note.textContent = base.note || "";
   note.hidden = !base.note;
@@ -526,15 +537,18 @@ function loadItemFields(item) {
 function editItem(index, modelChoice, returnFocus, thickAmmo = false, initialItem = null) {
   supplyFocus = returnFocus;
   editingItem = index;
-  itemSource = initialItem;
-  const item = agent.inventory[index] ?? initialItem;
+  const newCustom = index < 0 && !initialItem && !modelChoice;
+  itemSource = initialItem || (newCustom ? {homebrew:true, itemType:"equipment", kind:"item", group:"Operacionais"} : null);
+  const item = agent.inventory[index] ?? itemSource;
   const model = modelChoice ?? item?.model ?? item?.kind;
-  itemFields.kind.value = equipmentModels.has(model) || Object.hasOwn(gear, model) ? model : "item";
+  itemFields.kind.value = !item?.homebrew && (equipmentModels.has(model) || Object.hasOwn(gear, model)) ? model : "item";
+  itemFields.itemType.closest("label").hidden = !newCustom;
+  itemFields.itemType.value = homebrewItemType(item);
   photoRequest++;
   loadingPhoto(false);
   showItemPhoto(item?.photo);
   itemFields.notes.value = item?.notes ?? item?.description ?? "";
-  loadItemFields(item || (thickAmmo ? {thickAmmo:true} : null));
+  loadItemFields(thickAmmo ? {...item, thickAmmo:true} : item);
   document.querySelector("#item-heading").textContent = item?.name || "Adicionar item";
   itemForm.querySelector(".primary-button").textContent = index >= 0 ? "Salvar item" : "Adicionar item";
   itemDialog.showModal();
@@ -542,6 +556,24 @@ function editItem(index, modelChoice, returnFocus, thickAmmo = false, initialIte
   itemPanels.scrollTop = 0;
   if (index < 0 && itemFields.kind.value === "item") itemFields.namedItem("item").focus();
 }
+
+itemFields.itemType.onchange = () => {
+  const itemType = itemFields.itemType.value;
+  const {kind, group} = homebrewItemTypes[itemType];
+  itemSource = {homebrew:true, itemType, kind, group};
+  const common = {
+    name:itemFields.namedItem("item").value, bonus:itemFields.bonus.value,
+    category:Number(itemFields.category.value), size:readItemSize(itemFields.size.value) || 0,
+    itemType: itemType, kind, group,
+  };
+  setHomebrewItemCurse(common, itemFields.curseElement.value, itemFields.curseEffect.value);
+  loadItemFields(common);
+};
+
+itemFields.ammoModel.onchange = () => {
+  buildUpgradeFields(itemDraft());
+  previewItem();
+};
 
 async function updateItems(items, index, selector = ".item-info") {
   const target = itemDialog.open ? itemForm : inventoryStatus;
@@ -590,6 +622,12 @@ itemForm.onsubmit = event => {
   event.preventDefault();
   if (itemPhotoButton.disabled) return;
   const item = itemDraft();
+  if (item.itemType === "cursed" && !item.specialCurse) {
+    itemError.hidden = false;
+    itemError.textContent = "Escolha o elemento da maldição.";
+    itemFields.curseElement.focus();
+    return;
+  }
   if (item.maxHp !== undefined && (!Number.isSafeInteger(item.maxHp) || item.maxHp < 1 ||
       !Number.isSafeInteger(item.hp) || item.hp < 0 || item.hp > item.maxHp)) {
     itemError.textContent = "Informe os PV máximos do objeto e um valor atual entre zero e o máximo.";
@@ -605,7 +643,7 @@ itemForm.onsubmit = event => {
     itemError.scrollIntoView({block:"nearest"});
     return;
   }
-  if (!item.name || !Number.isSafeInteger(item.size) || item.size < 0) {
+  if (!item.name || !validItemSize(item.size)) {
     itemError.textContent = "Informe o nome e uma quantidade válida de espaços.";
     itemError.hidden = false;
     return;

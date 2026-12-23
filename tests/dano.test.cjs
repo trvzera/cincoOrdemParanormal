@@ -51,3 +51,11 @@ test("afinidade muda o número de dados contra efeitos, sem alterar o dano por s
     assert.equal(damageResistances({...agent,affinity:oppressor}).get(affinity),10);
   }
 });
+
+test("vulnerabilidade dobra apenas os tipos selecionados antes de aplicar RD", () => {
+  const resistance = damageResistances({resistances:"RD 3 contra Fogo", damageResistance:{Corte:2}});
+  const result = previewReceivedDamage([{type:"Fogo",value:5},{type:"Corte",value:6}], resistance, ["Fogo", "Fogo"]);
+  assert.deepEqual([result.raw,result.extra,result.final], [11,5,11]);
+  assert.deepEqual(Array.from(result.rows,row => row.vulnerable), [true,false]);
+  assert.deepEqual(Array.from(result.rows,row => row.reduction), [3,2]);
+});

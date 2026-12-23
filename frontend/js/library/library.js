@@ -362,6 +362,34 @@ document.querySelectorAll("[data-preview]").forEach((button) => {
   });
 });
 
+const accountSettings = document.querySelector("#account-settings");
+const accountForm = accountSettings.querySelector("form");
+const accountVolume = accountForm.elements.rollVolume;
+const accountSettingsError = accountForm.querySelector(".save-error");
+accountVolume.oninput = () => { accountForm.querySelector("output").value = accountVolume.value + "%"; };
+for (const button of document.querySelectorAll("[data-account-settings]")) {
+  button.onclick = () => {
+    if (mobileMenu.open) mobileMenu.close();
+    accountVolume.value = preference("rollVolume");
+    accountVolume.oninput();
+    for (const input of accountForm.querySelectorAll('input[type="checkbox"]')) input.checked = preference(input.name);
+    accountSettingsError.hidden = true;
+    accountSettings.showModal();
+  };
+}
+accountForm.onsubmit = event => {
+  event.preventDefault();
+  const settings = {rollVolume:accountVolume.valueAsNumber};
+  for (const input of accountForm.querySelectorAll('input[type="checkbox"]')) settings[input.name] = input.checked;
+  try {
+    localStorage.setItem(accountPreferencesKey, JSON.stringify(settings));
+    accountSettings.close();
+    showToast("Preferências da conta salvas.");
+  } catch {
+    accountSettingsError.hidden = false;
+  }
+};
+
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector("kbd").textContent = "Ctrl K";
 document.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
@@ -517,7 +545,7 @@ for (const control of document.querySelectorAll("[data-import]")) {
 function openLibraryShortcut() {
   const actions = {
     "#importar": "#transfer",
-    "#ajustes": '.sidebar [title="Ajustes"]',
+    "#ajustes": ".sidebar [data-account-settings]",
     "#perfil": ".sidebar .profile",
   };
   const target = actions[location.hash];

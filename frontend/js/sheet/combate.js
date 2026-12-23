@@ -63,8 +63,16 @@ function weaponCard(item, index) {
   const addAmmo = textNode(ammo, "button", "Adicionar munição");
   addAmmo.className = "secondary-button";
   addAmmo.setAttribute("aria-haspopup", "dialog");
-  addAmmo.onclick = () => editItem(-1, profile.ammo, () =>
-    combatWeapons.querySelector(`[data-index="${index}"] .combat-actions .primary-button`), Boolean(item.mods?.["Calibre Grosso"]));
+  addAmmo.onclick = () => {
+    const name = profile.ammo;
+    let custom;
+    if (!equipmentModels.has(name)) {
+      try { custom = loadHomebrews("item").find(pack => pack.group === "Munições" && pack.name === name); } catch {}
+      custom ||= {name, homebrew:true, itemType:"ammo", kind:"item", group:"Munições", size:1, category:0};
+    }
+    editItem(-1, name, () => combatWeapons.querySelector(`[data-index="${index}"] .combat-actions .primary-button`),
+      Boolean(item.mods?.["Calibre Grosso"]), custom);
+  };
   const ammoChoice = document.createElement("select");
   ammoChoice.setAttribute("aria-label", "Munição de " + item.name);
   ammoChoice.onchange = () => { choices.pack = Number(ammoChoice.value); refresh(); };

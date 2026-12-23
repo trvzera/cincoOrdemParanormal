@@ -90,6 +90,21 @@ equipment("Paranormais", 2, ["Medidor de estabilidade da Membrana"], { note:"Que
 equipment("Paranormais", 2, ["Scanner de manifestação paranormal"], { chooseElement:true, note:"Ative com uma ação padrão. Por 1 PE por rodada, localize a direção das manifestações ativas do elemento em alcance longo, inclusive quando for um elemento complementar." });
 
 function hasSupply(inventory, model) {
-  return inventory.some(item => !item.broken && (item.model === model || (!item.model && item.kind === "item" &&
+  return inventory.some(item => !item.broken && (item.model === model ||
+    (item.group === "Munições" && item.ammoModel === model) || (!item.model && item.kind === "item" &&
     normalized(item.name.trim()) === normalized(model))));
+}
+
+function munitionModels() {
+  return [...equipmentModels.values()].filter(item => item.group === "Munições").map(item => item.name);
+}
+
+const weaponProficiencies = ["simples", "táticas", "pesadas"];
+const weaponTypes = [melee, shot, gun];
+const weaponGrips = [lightGrip, singleGrip, doubleGrip];
+const weaponRanges = [melee, shortRange, mediumRange, "Longo · 36 m", "Extremo · 90 m"];
+
+function parseWeaponDamage(raw) {
+  const parts = /^([1-9]\d?d[1-9]\d{0,2})([+-]\d{1,4})?$/.exec(raw.replaceAll(" ","").replace("−","-").toLowerCase());
+  return parts ? {dice:parts[1], bonus:Number(parts[2] || 0)} : null;
 }

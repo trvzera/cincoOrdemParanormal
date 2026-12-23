@@ -81,6 +81,7 @@ let calculating = false;
 
 function refreshStats() {
   showAffinity();
+  refreshAppliedAbilityEffects();
   document.querySelector("#record-attributes").hidden = false;
   renderAttributes();
   showResources();
@@ -109,8 +110,8 @@ async function changeStats(changes, form) {
     const load = loadOf(draft.inventory, draft);
     const capacity = loadCapacity({ ...draft, ...capacityOptions(draft) });
     // Ao reativar as regras, permita reduzir o excesso em várias etapas.
-    const excess = load + equippedLoad(draft) - 2 * capacity;
-    const previousExcess = calculated ? loadOf(agent.inventory, agent) + equippedLoad(agent) - 2 * calculated.capacity : 0;
+    const excess = totalLoad(load, draft) - 2 * capacity;
+    const previousExcess = calculated ? totalLoad(loadOf(agent.inventory, agent), agent) - 2 * calculated.capacity : 0;
     if (!freeMode() && excess > Math.max(0, previousExcess)) {
       error.textContent = `A carga com os equipamentos ultrapassa o limite de ${capacity * 2} espaços.`;
       error.hidden = false;

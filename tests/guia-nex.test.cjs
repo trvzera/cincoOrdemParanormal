@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
-const rules = runInNewContext(["regras-criacao","pericias","treinamento","rituais","habilidades","requisitos","progressao"]
+const rules = runInNewContext(["../shared/preferences","regras-criacao","pericias","treinamento","rituais","habilidades","requisitos","progressao"]
   .map((file) => readFileSync(require.resolve("../frontend/js/rules/" + file + ".js"), "utf8")).join("\n") +
   "\n({abilityCatalog, trackGains, atLevel, levelActions, pendingLevels, progression, ritualIssues, ritualCatalog})");
 const hero = { nex: 5, className: "Ocultista", attributes: { Intelecto: 2, Força: 2, Agilidade: 2, Vigor: 2, Presença: 1 } };

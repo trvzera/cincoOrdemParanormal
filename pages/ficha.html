@@ -20,6 +20,7 @@
     <script src="../frontend/js/shared/photo-editor.js" defer></script>
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/shared/preferences.js" defer></script>
     <script src="../frontend/js/shared/homebrews.js" defer></script>
     <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
@@ -270,6 +271,8 @@
         <div id="item-base">
         <input type="hidden" name="kind" value="item">
         <label class="field">Nome<input name="item" required maxlength="80" placeholder="Nome do equipamento"></label>
+        <label class="field" hidden>Tipo de item<select name="itemType"></select></label>
+        <label class="field" hidden>Compatível com<select name="ammoModel"></select></label>
         <div id="weapon-base" class="item-fields" hidden>
           <label class="field">Proficiência<select name="proficiency"></select></label>
           <label class="field">Tipo<select name="weaponType"></select></label>
@@ -287,7 +290,7 @@
             <option value="0">0</option><option value="1">I</option><option value="2">II</option>
             <option value="3">III</option><option value="4">IV</option>
           </select></label>
-          <label class="field">Espaços base<input name="size" type="number" min="0" step="1" value="1" required></label>
+          <label class="field">Espaços base<input name="size" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" value="1" required></label>
           <div class="field">Categoria final<strong id="final-category"></strong></div>
           <div class="field">Espaços finais<strong id="final-size"></strong></div>
         </div>
@@ -369,11 +372,17 @@
     <dialog id="equipment-dialog" aria-labelledby="armor-heading">
       <form id="equipment-editor">
         <div class="modal-heading"><h2 id="armor-heading">Resistências e proficiências</h2><button class="icon-button" type="button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button></div>
-        <details class="typed-resistances">
-          <summary>Resistências manuais por tipo</summary>
-          <div id="typed-resistances" class="item-fields"></div>
-        </details>
-        <label class="field">Anotações de resistência<textarea name="resistances" rows="2" placeholder="Ex.: Fogo 5"></textarea></label>
+        <fieldset class="typed-resistances">
+          <legend>Resistências manuais</legend>
+          <div id="typed-resistances"></div>
+          <button class="secondary-button" type="button" id="add-resistance">Adicionar resistência</button>
+        </fieldset>
+        <fieldset class="typed-resistances">
+          <legend>Vulnerabilidades</legend>
+          <div id="typed-vulnerabilities"></div>
+          <button class="secondary-button" type="button" id="add-vulnerability">Adicionar vulnerabilidade</button>
+        </fieldset>
+        <label class="field">Anotações de resistência<textarea name="resistances" rows="2"></textarea></label>
         <fieldset id="weapon-training">
           <legend>Proficiências adicionais</legend>
           <label><input type="checkbox" value="táticas">Armas táticas</label>
@@ -588,12 +597,13 @@
       </label>
       <input id="roll-volume" type="range" min="0" max="100" step="1" aria-describedby="roll-volume-value">
       <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
-      <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX neste navegador. Você ainda pode fazer as escolhas manualmente.</p>
+      <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX desta ficha.</p>
       <label class="settings-option">Permitir armas sem munição e rituais sem componentes<input type="checkbox" role="switch" id="ignore-supplies" aria-describedby="supply-hint"></label>
-      <p class="hint" id="supply-hint">Dispensa apenas a presença desses itens no inventário em todas as fichas neste navegador.</p>
+      <p class="hint" id="supply-hint">Dispensa a presença desses itens no inventário desta ficha.</p>
       <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
-      <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites. A preferência vale para todas as fichas atuais e futuras neste navegador.</p>
+      <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites desta ficha.</p>
       <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>
+      <button type="button" id="restore-sheet-defaults" class="secondary-button">Usar padrões da conta</button>
       <button type="button" id="reframe-portrait" class="secondary-button" hidden>Reenquadrar retrato</button>
       <button type="button" id="remove-portrait" class="secondary-button" hidden>Remover retrato</button>
     </dialog>

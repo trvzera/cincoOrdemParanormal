@@ -18,19 +18,11 @@ const nextResult = {
   20: soundBank("critico", [0.38, 0.5, 0.5, 0.85].map((volume) => ({ volume }))),
   1: soundBank("falha", [0.9, 1, 0.8, 0.55].map((volume) => ({ volume }))),
 };
-const rollVolumeKey = "cinco:roll-volume";
 const resultDelayMs = 120;
 let rollMixer;
 
 function getRollVolume() {
-  try {
-    const stored = localStorage.getItem(rollVolumeKey);
-    if (stored === null) return 100;
-    const value = Number(stored);
-    return Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100;
-  } catch {
-    return 100;
-  }
+  return preference("rollVolume");
 }
 
 function applyRollVolume(volume) {

@@ -20,7 +20,8 @@ function showElement(card, flag, data) {
 function cardHeading(summary, card, data) {
   const heading = textNode(summary, "span", "");
   heading.className = "entry-heading";
-  textNode(heading, "strong", data.name);
+  const title = data.trackNex ? data.trackNex + "% · " + data.name : data.name;
+  textNode(heading, "strong", title);
   const flag = textNode(heading, "span", "");
   flag.className = "element-flag";
   showElement(card, flag, data);
@@ -58,6 +59,10 @@ function cardDetails(body, data) {
   }
 }
 
+function refreshAppliedAbilityEffects() {
+  for (const card of document.querySelectorAll("#powers details.owned-entry")) card.refreshAppliedEffect();
+}
+
 function renderOwned(ritual) {
   const list = document.querySelector(ritual ? "#learned-rituals" : "#powers");
   list.replaceChildren();
@@ -75,6 +80,21 @@ function renderOwned(ritual) {
     cardHeading(summary, card, row.data);
     const body = textNode(card, "div", "");
     body.className = "entry-body";
+    if (!ritual) {
+      const badge = textNode(summary, "span", "");
+      badge.className = "applied-ability";
+      textNode(badge, "span", "✓").setAttribute("aria-hidden", "true");
+      badge.append(" Ativo");
+      const note = textNode(body, "p", "");
+      note.className = "applied-ability-note";
+      card.refreshAppliedEffect = () => {
+        const effect = calculated ? appliedAbilityEffect(agent, row) : "";
+        badge.hidden = note.hidden = !effect;
+        badge.title = effect;
+        note.textContent = effect ? "Aplicado na ficha · " + effect : "";
+      };
+      card.refreshAppliedEffect();
+    }
     cardDetails(body, row.data);
     if (!ritual && row.entry.name === "Perito" && !row.entry.homebrew && agent.expertise?.length) {
       textNode(body, "p", "Especialidades escolhidas · " + agent.expertise.join(" e ") + ".");

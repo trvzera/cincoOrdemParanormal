@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
-const source = ["regras-criacao","calculos","modificacoes", "pericias","treinamento","inventario","equipamentos","condicoes","combate"]
+const source = ["../shared/preferences","regras-criacao","calculos","modificacoes", "pericias","treinamento","inventario","equipamentos","condicoes","combate"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
   ({equipmentModels, parseWeaponDamage, chooseFavorite, attackProfile, rollWeaponDamage, damageFormula, loadOf, inventoryIssue,

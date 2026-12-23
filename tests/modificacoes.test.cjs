@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
-const source = ["../shared/agents","../shared/homebrews","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
+const source = ["../shared/agents","../shared/homebrews","../shared/preferences","regras-criacao","modificacoes","calculos","pericias","treinamento","inventario","equipamentos","condicoes","combate","rituais","dano"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8")).join("\n");
 const r = runInNewContext(source + `
 ({acceptedCurses, cursePrice, resistanceContexts, equipmentModels, gear, availableUpgrades, inventoryIssue, effectiveCategory, upgradeIssue, armorProfile,
@@ -14,6 +14,16 @@ const model = (name, mods = {}) => ({...(r.equipmentModels.get(name) || {...r.ge
 const character = (...items) => ({...agent, ...r.gearChanges(items)});
 const stats = a => r.localSheetStats({...a, ...r.capacityOptions(a), load:r.loadOf(a.inventory, a)});
 const names = item => r.availableUpgrades(item).map(m => m.name);
+
+test("carga suporta espaços fracionários mesmo com proteção equipada", () => {
+  const armor = {...model("light"), size:0.5};
+  const accessory = {name:"Pingente", kind:"item", itemType:"accessory", size:0.5, mods:{Aprimorado:true}};
+  const a = character(armor,accessory);
+  assert.equal(r.loadOf(a.inventory, a), 0.5);
+  assert.equal(r.equippedLoad(a), 0.5);
+  assert.equal(r.loadOf(a.inventory,a) + r.equippedLoad(a), 1);
+  assert.ok(names(accessory).includes("Aprimorado"));
+});
 
 test("compatibilidade, requisitos e elementos opressores nos dois sentidos", () => {
   assert(names(model("Soqueira")).includes("Empuxo"));
@@ -184,4 +194,14 @@ test("item amaldiçoado homebrew segue as regras de patente e preço da maldiç�
   r.setHomebrewItemCurse(item, "", "");
   assert.equal(r.inventoryIssue(agent,[{...item,category:0}],0),"");
   assert.equal(item.curseEffect,undefined);
+});
+
+test("munição homebrew compatível com balas curtas aceita Dum Dum e altera o crítico", () => {
+  const ammo = {name:"Cartucho artesanal", kind:"item", itemType:"ammo", group:"Munições",
+    ammoModel:"Balas curtas", category:0, size:1, mods:{"Dum Dum":true}};
+  const weapon = model("Pistola");
+  const a = character(ammo);
+  assert(names(ammo).includes("Dum Dum"));
+  assert.equal(r.attackProfile(a,weapon).supplies[0].name,ammo.name);
+  assert.equal(r.attackProfile(a,weapon).multiplier,weapon.multiplier + 1);
 });

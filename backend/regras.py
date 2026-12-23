@@ -65,9 +65,12 @@ def calcular_ficha(dados):
     forca = valores["Força"] + (valores["Intelecto"] if otimizado else 0)
     capacidade = (5 * forca or 2) + 2 * mochila
     equipamento = espacos + 2 * escudo - int(reduzido)
-    if type(carga) is not int or carga < 0 or carga + equipamento > 2 * capacidade:
+    if type(carga) not in (int, float) or not 0 <= carga <= 2 * capacidade:
         raise ValueError("A carga total não pode exceder o dobro da capacidade.")
-    sobrecarga = carga + equipamento > capacidade
+    total = round(carga + equipamento, 10)
+    if total > 2 * capacidade:
+        raise ValueError("A carga total não pode exceder o dobro da capacidade.")
+    sobrecarga = total > capacidade
     sanidade = classe.sanidade // 2 if origem == "Cultista Arrependido" else classe.sanidade
     # Os aumentos de Vigor e Presença são retroativos. A redução do
     # Cultista afeta apenas a Sanidade inicial, antes dos ganhos por NEX.

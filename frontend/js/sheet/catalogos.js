@@ -353,7 +353,9 @@ function renderCatalog() {
   const sectionName = (entry) => isAbility()
     ? usingHomebrews ? "Homebrews" : abilityCatalogGroups[entry.group]
     : entry.element;
-  matches.sort((a, b) => compareNames(sectionName(a), sectionName(b)) || compareNames(a.name, b.name));
+  const trackNex = (entry) => isAbility() && !usingHomebrews && !entry.homebrew ? entry.nex || 0 : 0;
+  matches.sort((a, b) => compareNames(sectionName(a), sectionName(b)) ||
+    trackNex(a) - trackNex(b) || compareNames(a.name, b.name));
   const sections = new Map();
   for (const [index, entry] of matches.entries()) {
     const section = sectionName(entry);

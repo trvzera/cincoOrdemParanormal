@@ -1,6 +1,16 @@
 const attributeNames = ["Agilidade", "Força", "Intelecto", "Presença", "Vigor"];
 const agentsKey = "cinco:agents";
 
+function validItemSize(value) {
+  return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+}
+
+function readItemSize(value) {
+  return /^\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(",", ".")) : NaN;
+}
+
+const spaceFormat = new Intl.NumberFormat("pt-BR", {useGrouping:false, maximumFractionDigits:10});
+
 let sharedSheet;
 function readAgents() {
   if (sharedSheet) return [structuredClone(sharedSheet.sheet)];

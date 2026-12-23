@@ -31,7 +31,7 @@ function importJSON(text) {
     (x.custom == null || custom(x.custom)) && (x.id == null || string(x.id) || natural(x.id));
   const dice = formula => string(formula) && /^[1-9]\d?d[1-9]\d{0,2}$/.test(formula);
   const photo = v => string(v) && /^data:image\/(jpeg|png|webp|avif|gif);base64,[a-z0-9+/]+=*$/i.test(v);
-  const equipment = item => record(item) && named(item.name) && natural(item.size) &&
+  const equipment = item => record(item) && named(item.name) && validItemSize(item.size) &&
     (item.photo == null || photo(item.photo)) &&
     (item.category == null || natural(item.category)) &&
     (item.storedRule == null || string(item.storedRule)) &&
@@ -61,6 +61,7 @@ function importJSON(text) {
     }
     for (const key of ["trainingPowers","pendingNex"]) check(key, v => array(v, validNex));
     for (const key of ["resources","current","damageResistance"]) check(key, v => map(v, natural));
+    check("damageVulnerabilities", v => array(v, string));
     for (const key of ["appearance","personality","description","objective","history","notes","resistances","proficiencies"]) check(key, string);
     check("affinity", v => ["Sangue","Morte","Energia","Conhecimento"].includes(v));
     check("armor", v => ["none","light","heavy"].includes(v));

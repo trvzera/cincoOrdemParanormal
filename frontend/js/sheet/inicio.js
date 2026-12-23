@@ -41,7 +41,8 @@ function renderAttributeDiagram() {
 }
 
 function openSavedAgent() {
-  const sheetId = new URLSearchParams(location.search).get("id");
+  const params = new URLSearchParams(location.search);
+  const sheetId = params.get("id");
   if (!sheetId) return;
   try {
     agent = readAgents().find((item) => String(item.id) === sheetId);
@@ -54,6 +55,7 @@ function openSavedAgent() {
     document.querySelector(".lead").textContent = "Confira se você abriu a biblioteca no mesmo navegador e endereço.";
     return;
   }
+  setSheetPreferenceScope(sheetId, params.get("campanha"));
   document.title = agent.name + " — CINCO";
   document.querySelector("h1").textContent = agent.name;
   document.querySelector(".lead").textContent = [agent.className, originFor(agent)].filter(Boolean).join(" · ");

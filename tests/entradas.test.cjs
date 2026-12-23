@@ -6,8 +6,8 @@ const { runInNewContext } = require("node:vm");
 const source = ["regras-criacao", "calculos", "habilidades", "rituais", "descricoes", "narrativas", "entradas"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
-const { cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges } = runInNewContext(source +
-  "\n({cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges})");
+const { cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges, appliedAbilityEffect } = runInNewContext(source +
+  "\n({cardData, ownedEntries, ritualCatalog, abilityCatalog, ownedChanges, appliedAbilityEffect})");
 
 test("bônus editado pertence à ficha e pode voltar ao padrão", () => {
   const original = {abilities:["Faro para Pistas"]};
@@ -49,6 +49,28 @@ test("separa habilidades iniciais, de origem, de trilha e poderes sem alterar o 
   assert.deepEqual(Array.from(rows, (row) => row.group), ["Classe", "Origem", "Poderes de classe", "Trilha · Aniquilador"]);
   assert.equal(rows[0].data.name, "À espreita");
   assert.equal(agent.abilities[0], "Perito");
+});
+
+test("ordena as habilidades da trilha pelo NEX do catálogo mesmo com nomes editados", () => {
+  const addedAbilities = abilityCatalog.filter(entry => entry.category === "Guerreiro").reverse()
+    .map(entry => ({...entry, learnedNex:50, custom:{name:100 - entry.nex + " Habilidade"}}));
+  const rows = ownedEntries({addedAbilities}, false);
+  assert.deepEqual(Array.from(rows, row => row.data.trackNex), [10,40,65,99]);
+  assert.deepEqual(Array.from(addedAbilities, entry => entry.nex), [99,65,40,10]);
+});
+
+test("indica o efeito aplicado à ficha, incluindo as condições e bônus editados", () => {
+  const effect = (character, name) => appliedAbilityEffect(character,
+    ownedEntries(character, false).find(row => row.entry.name === name));
+  assert.equal(effect({origin:"Desgarrado", nex:99, abilities:["Calejado"]}, "Calejado"), "+20 PV máximos");
+  assert.equal(effect({origin:"Desgarrado", nex:0, abilities:["Calejado"]}, "Calejado"), "");
+  assert.equal(effect({origin:"Policial", abilities:["Patrulha"], initialEdits:[{bonus:"+4"}]}, "Patrulha"), "+4 na Defesa");
+  assert.equal(effect({origin:"Revoltado", abilities:["Antes Só..."], solo:false}, "Antes Só..."), "");
+  assert.match(effect({origin:"Revoltado", abilities:["Antes Só..."], solo:true}, "Antes Só..."), /na Defesa/);
+  assert.equal(effect({origin:"Investigador", abilities:["Faro para Pistas"]}, "Faro para Pistas"), "");
+  const armor = {inventory:[{kind:"heavy", equipped:true}], addedAbilities:[{name:"Tanque de Guerra", learnedNex:30}]};
+  assert.equal(effect({...armor, nex:25}, "Tanque de Guerra"), "");
+  assert.match(effect({...armor, nex:30}, "Tanque de Guerra"), /proteção pesada/);
 });
 
 test("edições e exclusões mantêm os índices das habilidades iniciais e não alteram outra ficha", () => {

@@ -136,10 +136,10 @@
 .attack-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-block: 10px; }
 .attack-setup strong { font-size: .9375rem; }
 .attack-setup button { padding-inline: 10px; font-size: .8125rem; }
-#damage-dialog { container-type: inline-size; }
+#damage-dialog, #equipment-dialog { container-type: inline-size; }
 #damage-rows { display: grid; gap: 10px; }
 .damage-row { margin: 0; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
-.damage-row legend, .typed-resistances summary { font-size: .875rem; font-weight: 600; }
+.damage-row legend, .typed-resistances legend { font-size: .875rem; font-weight: 600; }
 .damage-fields {
   display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 44px; gap: 8px; align-items: end;
 }
@@ -152,9 +152,10 @@
 .damage-row p:empty { display: none; }
 #add-damage { margin-top: 10px; }
 #damage-summary { margin-block: 14px; font-weight: 550; }
-.typed-resistances { margin-bottom: 14px; }
-.typed-resistances summary { cursor: pointer; padding-block: 10px; }
-#typed-resistances { margin-top: 8px; }
+.typed-resistances { margin: 0 0 14px; min-width: 0; }
+.typed-resistances > legend { margin-bottom: 8px; }
+.typed-resistances .damage-fields { margin-bottom: 8px; }
+.typed-resistances .vulnerability-fields { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* Ações de equipamento dentro do cartão expandido. */
 #items li[data-index] { border: 0; padding: 0; align-items: flex-start; gap: 8px; margin-bottom: 8px; }

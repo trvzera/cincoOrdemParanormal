@@ -14,17 +14,6 @@ function upgradeSelect(parent, title, choices, value) {
   return select;
 }
 
-function upgradeChoices(entry) {
-  switch (entry.choice) {
-    case "kit": return [...kitSkills];
-    case "additional": return skills.filter(name => !["Luta","Pontaria"].includes(name));
-    case "element": return variableElements;
-    case "ritual": return ritualCatalog.filter(r => r.circle === 1)
-      .flatMap(r => r.variable ? variableElements.map(e => r.name + " · " + e) : r.name).sort(compareNames);
-    default: return [];
-  }
-}
-
 function upgradeCheckbox(parent, key, title, checked) {
   const label = textNode(parent, "label", "");
   const input = document.createElement("input");
@@ -158,7 +147,7 @@ function buildUpgradeFields(item) {
   const types = upgradeTypes(item);
   if (types.includes("accessory") || types.includes("kit")) {
     const kit = types.includes("kit");
-    const choices = kit ? [...kitSkills] : skills.filter(name => !["Luta","Pontaria"].includes(name));
+    const choices = kit ? [...kitSkills] : accessorySkills();
     const primary = upgradeSelect(itemChoices, kit ? "Kit de perícia" : "Perícia principal · +2", ["Selecione", ...choices], item.accessorySkill);
     primary.options[0].value = "";
     primary.name = "accessorySkill";
@@ -214,7 +203,7 @@ function refreshUpgradeFields(item) {
   if (itemFields.fullDay) itemFields.fullDay.hidden = !item.mods.Vitalidade && !item.mods["Esforço Adicional"];
   if (itemFields.held) itemFields.held.hidden = !item.mods.Conjuração;
   if (itemFields.paranormalElement && !item.paranormalElement) return "Escolha o elemento no item.";
-  if (itemFields.accessorySkill && !item.accessorySkill) return "Selecione a perícia principal no item.";
+  if (itemFields.accessorySkill && !item.accessorySkill && item.itemType !== "accessory") return "Selecione a perícia principal no item.";
   const issue = upgradeIssue(item);
   if (issue) return issue;
   if (!freeMode() && !(agent.prestige >= 50) && selectedUpgrades(item).some(entry => entry.element)

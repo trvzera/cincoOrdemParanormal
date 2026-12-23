@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="frontend/css/afinidade.css">
     <script src="frontend/js/shared/icons.js" defer></script>
     <script src="frontend/js/shared/agents.js" defer></script>
+    <script src="frontend/js/shared/preferences.js" defer></script>
     <script src="frontend/js/shared/ui.js" defer></script>
     <script src="frontend/js/library/transfer.js" defer></script>
     <script src="frontend/js/library/library.js" defer></script>
@@ -52,7 +53,7 @@
         </section>
         <footer class="sidebar-footer">
           <button class="nav-item" title="Importar" data-import><i data-icon="upload"></i><span>Importar</span></button>
-          <button class="nav-item" title="Ajustes" data-preview><i data-icon="settings"></i><span>Ajustes</span></button>
+          <button class="nav-item" title="Ajustes" data-account-settings aria-haspopup="dialog"><i data-icon="settings"></i><span>Ajustes</span></button>
           <button class="nav-item profile" title="Giovanni" data-preview><span class="profile-avatar">GT</span><span>Giovanni</span><i data-icon="chevrons-up-down"></i></button>
         </footer>
       </aside>
@@ -170,6 +171,25 @@
       <button id="download-agent"><i data-icon="download"></i>Baixar ficha em JSON</button>
       <p id="share-note" role="status"></p>
     </dialog>
+    <dialog id="account-settings" aria-labelledby="account-settings-title">
+      <form>
+        <header class="modal-heading">
+          <h2 id="account-settings-title">Preferências da conta</h2>
+          <button class="icon-button" type="button" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+        </header>
+        <p class="hint">Os padrões são salvos neste navegador e valem para as fichas que usam as preferências da conta.</p>
+        <label for="account-roll-volume">Volume das rolagens <output for="account-roll-volume"></output></label>
+        <input id="account-roll-volume" name="rollVolume" type="range" min="0" max="100" step="1">
+        <label><input type="checkbox" name="manualProgress">Desativar orientações de progressão</label>
+        <label><input type="checkbox" name="ignoreSupplies">Permitir armas sem munição e rituais sem componentes</label>
+        <label><input type="checkbox" name="unrestricted">Desabilitar restrições de ficha</label>
+        <p class="save-error" role="alert" hidden>Não foi possível salvar as preferências neste navegador.</p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-close>Cancelar</button>
+          <button type="submit" class="primary-button">Salvar preferências</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="mobile-menu" aria-labelledby="menu-title">
       <header class="modal-heading">
         <h2 id="menu-title">Menu</h2>
@@ -182,7 +202,7 @@
       <a href="pages/campanhas.html"><i data-icon="flag"></i>Campanhas</a>
       <a href="pages/homebrews.html"><i data-icon="book-open"></i>Homebrews</a>
       <button data-import><i data-icon="upload"></i>Importar</button>
-      <button data-preview><i data-icon="settings"></i>Ajustes</button>
+      <button data-account-settings aria-haspopup="dialog"><i data-icon="settings"></i>Ajustes</button>
       <button data-preview><i data-icon="user"></i>Perfil local</button>
     </dialog>
     <div id="toast" role="status"></div>

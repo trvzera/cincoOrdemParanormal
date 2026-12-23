@@ -52,13 +52,8 @@ function originBenefits(origin, chosenSkills, customAbility) {
 }
 
 const initialNex = 5;
-const freeModeKey = "cinco:sheet-unrestricted";
 function freeMode() {
-  try {
-    return typeof localStorage !== "undefined" && localStorage.getItem(freeModeKey) === "true";
-  } catch {
-    return false;
-  }
+  return preference("unrestricted");
 }
 
 function remainingPoints(values, budget = 4) {

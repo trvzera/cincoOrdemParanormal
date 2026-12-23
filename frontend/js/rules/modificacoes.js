@@ -87,15 +87,30 @@ function upgradeTypes(item) {
     return item.type === "Disparo" ? ["weapon", "melee"] : ["weapon", "melee", "contact"];
   }
   if (["light", "heavy", "shield"].includes(item.kind)) return ["armor", item.kind];
-  if (["Balas curtas", "Balas longas"].includes(item.model)) return ["bullet"];
+  if (["Balas curtas", "Balas longas"].includes(item.model || item.ammoModel)) return ["bullet"];
   if (item.model === "Kit de perícia") return ["kit"];
-  if (["Vestimenta", "Utensílio"].includes(item.model)) return ["accessory"];
+  if (["Vestimenta", "Utensílio"].includes(item.model) || item.itemType === "accessory" || item.group === "Acessórios") return ["accessory"];
   return [];
 }
 
 function availableUpgrades(item) {
   const types = upgradeTypes(item);
   return upgrades.filter(entry => entry.types.some(type => types.includes(type)));
+}
+
+function accessorySkills() {
+  return Object.keys(skillData).filter(name => !["Luta","Pontaria"].includes(name));
+}
+
+function upgradeChoices(entry) {
+  switch (entry.choice) {
+    case "kit": return [...kitSkills];
+    case "additional": return accessorySkills();
+    case "element": return variableElements;
+    case "ritual": return ritualCatalog.filter(ritual => ritual.circle === 1)
+      .flatMap(ritual => ritual.variable ? variableElements.map(element => ritual.name + " · " + element) : ritual.name).sort(compareNames);
+    default: return [];
+  }
 }
 
 function selectedUpgrades(item) {
@@ -161,7 +176,7 @@ function equipmentEffects(character) {
     + Math.max(equippedWith(character,"Defesa") ? 5 : 0, equippedWith(character,"Repulsora") ? 2 : 0);
   return {
     defense, fortification: profiles.reduce((sum, p) => sum + p.fortification, 0),
-    spaces: armor.reduce((sum, item) => sum + modifiedSpaces(item), 0),
+    spaces: armor.reduce((sum, item) => sum + itemSize(item, character) - gear[item.kind].size, 0),
     speed: equippedWith(character, "Lépida") ? 3 : 0,
     life: worn.some(i => i.fullDay && i.mods?.Vitalidade) ? 15 : 0,
     effort: worn.some(i => i.fullDay && i.mods?.["Esforço Adicional"]) ? 5 : 0,

@@ -5,7 +5,7 @@ const receivedDamageTypes = [
   "Balístico", "Corte", "Eletricidade", "Fogo", "Frio", "Impacto",
   "Perfuração", "Químico", ...paranormalDamageTypes, "Outro",
 ];
-const resistanceTypes = ["Qualquer dano", "Paranormal", ...receivedDamageTypes.filter(type => type !== "Outro")];
+const resistanceTypes = ["Qualquer dano", "Paranormal", ...receivedDamageTypes];
 const resistanceNames = new Map(resistanceTypes.map(type => [normalized(type), type]));
 resistanceNames.set("dano", "Qualquer dano");
 
@@ -15,7 +15,7 @@ function legacyDamageResistances(text) {
   for (const line of (text || "").split(/[\n;]+/)) {
     const entry = normalized(line.trim()).replace(/\.$/, "");
     const match = /^(?:resistencia\s+(?:a|contra)\s+|rd\s+)?([a-z ,]+?)\s*[:=+]?\s*(\d+)$/.exec(entry);
-    const reversed = /^rd\s+(\d+)\s*(?:\(\s*)?([a-z ,]+?)\s*\)?$/.exec(entry);
+    const reversed = /^(?:rd|resistencia)\s*[:=]?\s*(\d+)\s*(?:\(\s*|(?:a|contra|de)\s+)?([a-z ,]+?)\s*\)?$/.exec(entry);
     const names = (match?.[1] || reversed?.[2] || "").split(/,|\s+e\s+/).map(name => resistanceNames.get(name.trim()));
     if (names.every(Boolean)) {
       for (const name of names) result.push([name, Number(match?.[2] || reversed[1])]);
@@ -71,20 +71,26 @@ function damageResistances(character, resources) {
   return resistances;
 }
 
-function previewReceivedDamage(entries, resistances) {
+function previewReceivedDamage(entries, resistances, vulnerabilities = []) {
   let raw = 0;
+  let extra = 0;
   let final = 0;
   const rows = [];
   for (const { type, value } of entries) {
     if (!receivedDamageTypes.includes(type) || !Number.isSafeInteger(value) || value <= 0) return null;
+    const isParanormal = paranormalDamageTypes.includes(type);
+    const vulnerable = vulnerabilities.includes("Qualquer dano") || vulnerabilities.includes(type) ||
+      (isParanormal && vulnerabilities.includes("Paranormal"));
+    const incoming = vulnerable ? 2 * value : value;
     const general = resistances.get("Qualquer dano") || 0;
-    const paranormal = paranormalDamageTypes.includes(type) ? resistances.get("Paranormal") || 0 : 0;
-    const reduction = Math.min(value, Math.max(general, paranormal, resistances.get(type) || 0));
-    const applied = value - reduction;
+    const paranormal = isParanormal ? resistances.get("Paranormal") || 0 : 0;
+    const reduction = Math.min(incoming, Math.max(general, paranormal, resistances.get(type) || 0));
+    const applied = incoming - reduction;
     raw += value;
+    extra += incoming - value;
     final += applied;
-    if (!Number.isSafeInteger(raw)) return null;
-    rows.push({ reduction, applied });
+    if (!Number.isSafeInteger(raw + extra)) return null;
+    rows.push({ reduction, applied, vulnerable });
   }
-  return { rows, raw, final };
+  return { rows, raw, extra, final };
 }

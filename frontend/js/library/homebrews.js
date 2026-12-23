@@ -60,14 +60,25 @@
           threat: entry.info && [entry.info["Tipo e tamanho"], "VD " + entry.info.VD, entry.max + " PV"].join(" · "),
           ritual: entry.circle && entry.circle + "º círculo · " + entry.element,
           item: entry.size !== undefined && [
-            "Categoria " + ["0", "I", "II", "III", "IV"][entry.category], "Espaços " + entry.size,
-            entry.specialCurse && "Amaldiçoado · " + entry.paranormalElement,
+            homebrewItemTypes[homebrewItemType(entry)].label,
+            "Categoria " + ["0", "I", "II", "III", "IV"][entry.category], "Espaços " + spaceFormat.format(entry.size),
+            entry.specialCurse && entry.paranormalElement,
           ].filter(Boolean).join(" · "),
           origin: entry.skills?.join(" · "),
         }[kind];
         if (meta) node(summary, "small", meta);
         const bonus = kind === "threat" ? "" : entry.custom?.bonus ?? entry.bonus;
         if (bonus) node(details, "p", "Bônus · " + bonus);
+        if (kind === "item") {
+          for (const mod of selectedUpgrades(entry)) {
+            node(details, "p", mod.name + (mod.choice ? " · " + mod.value : ""));
+          }
+        }
+        if (kind === "item" && entry.kind === "weapon") {
+          const flat = entry.baseDamageBonus ? (entry.baseDamageBonus > 0 ? "+" : "") + entry.baseDamageBonus : "";
+          node(details, "p", [entry.damage + flat, entry.damageType, entry.range, entry.ammo].filter(Boolean).join(" · "));
+        }
+        if (kind === "item" && entry.ammoModel) node(details, "p", "Compatível com " + entry.ammoModel);
         node(details, "p", entry.description || entry.info?.Descrição || entry.effect || "Sem descrição.");
         if (kind === "item" && entry.specialCurse && entry.curseEffect) node(details, "p", "Maldição · " + entry.curseEffect);
         const actions = node(card, "div");
@@ -194,18 +205,7 @@
         input(group, key, fieldLabel, entry?.custom?.[key] ?? entry?.[key], "text", { maxLength: 300 });
       }
     }
-    if (kind === "item") {
-      const group = grid();
-      number(group, "size", "Espaços", entry?.size ?? 1, 0, 99);
-      number(group, "category", "Categoria (0 a 4)", entry?.category ?? 0, 0, 4);
-      const element = input(fields, "curseElement", "Elemento da maldição", entry?.specialCurse ? entry.paranormalElement : "",
-        "select", { choices:["", ...homebrewCurseElements] });
-      element.options[0].textContent = "Sem maldição";
-      const effect = input(fields, "curseEffect", "Efeito da maldição", entry?.curseEffect, "textarea");
-      const update = () => { effect.closest("label").hidden = !element.value; };
-      element.onchange = update;
-      update();
-    }
+    if (kind === "item") editItemFields(entry);
     if (kind === "origin") {
       const group = grid();
       const choices = ["", ...Object.keys(skillData)];
@@ -237,6 +237,73 @@
     form.elements.title.focus();
   }
 
+  function editItemFields(entry) {
+    const group = grid();
+    const type = input(group, "itemType", "Tipo de item", homebrewItemType(entry), "select",
+      {choices:Object.keys(homebrewItemTypes)});
+    for (const option of type.options) option.textContent = homebrewItemTypes[option.value].label;
+    input(group, "size", "Espaços", spaceFormat.format(entry?.size ?? 1), "text",
+      {inputMode:"decimal", pattern:"[0-9]+([.,][0-9]+)?", required:true});
+    number(group, "category", "Categoria (0 a 4)", entry?.category ?? 0, 0, 4);
+    const weapon = grid();
+    const weaponType = input(weapon, "weaponType", "Tipo de arma", entry?.type || melee, "select", {choices:weaponTypes});
+    input(weapon, "proficiency", "Proficiência", entry?.proficiency || "simples", "select", {choices:weaponProficiencies});
+    input(weapon, "grip", "Empunhadura", entry?.grip || singleGrip, "select", {choices:weaponGrips});
+    const flat = entry?.baseDamageBonus || 0;
+    input(weapon, "damage", "Dano base", (entry?.damage || "1d6") + (flat ? (flat > 0 ? "+" : "") + flat : ""),
+      "text", {required:true, maxLength:15, placeholder:"Ex. 1d8+2"});
+    input(weapon, "damageType", "Tipo de dano", entry?.damageType || "Impacto", "select", {choices:receivedDamageTypes});
+    const range = input(weapon, "range", "Alcance", entry?.range || melee, "select", {choices:weaponRanges});
+    number(weapon, "threat", "Crítico", entry?.threat ?? 20, 2, 20);
+    number(weapon, "multiplier", "Multiplicador", entry?.multiplier ?? 2, 2, 10);
+    const ammo = input(weapon, "ammo", "Munição usada", entry?.ammo || "", "select",
+      {choices:["", ...new Set([...homebrewAmmoNames(), ...(entry?.ammo ? [entry.ammo] : [])])]});
+    ammo.options[0].textContent = "Nenhuma";
+    const ammoModel = input(fields, "ammoModel", "Compatível com", entry?.ammoModel || "", "select",
+      {choices:["", ...munitionModels()]});
+    ammoModel.options[0].textContent = "Munição personalizada";
+    const skill = input(fields, "accessorySkill", "Perícia do acessório", entry?.accessorySkill || "",
+      "select", {choices:["", ...accessorySkills()]});
+    skill.options[0].textContent = "Nenhuma";
+    const mods = node(fields, "fieldset");
+    node(mods, "legend", "Modificações de acessório");
+    for (const mod of accessoryModifications()) {
+      const value = entry?.mods?.[mod.name];
+      if (mod.choice) {
+        const select = input(mods, "mod-" + mod.name, mod.name, value, "select", {choices:["", ...upgradeChoices(mod)]});
+        select.options[0].textContent = "Nenhuma";
+      } else {
+        const toggle = input(mods, "mod-" + mod.name, mod.name, "", "checkbox", {checked:Boolean(value)});
+        toggle.parentElement.className = "homebrew-check";
+      }
+      node(mods, "small", mod.effect).className = "hint";
+    }
+    const element = input(fields, "curseElement", "Elemento da maldição", entry?.specialCurse ? entry.paranormalElement : "",
+      "select", {choices:["", ...homebrewCurseElements]});
+    element.options[0].textContent = "Sem maldição";
+    const effect = input(fields, "curseEffect", "Efeito da maldição", entry?.curseEffect, "textarea");
+    function update() {
+      const isWeapon = type.value === "weapon";
+      const ranged = weaponType.value !== melee;
+      weapon.hidden = !isWeapon;
+      for (const field of weapon.querySelectorAll("input, select")) field.disabled = !isWeapon;
+      ammo.closest("label").hidden = !ranged;
+      range.options[0].disabled = ranged;
+      if (ranged && range.value === melee) range.value = shortRange;
+      ammoModel.closest("label").hidden = type.value !== "ammo";
+      skill.closest("label").hidden = type.value !== "accessory";
+      mods.hidden = mods.disabled = type.value !== "accessory";
+      element.required = type.value === "cursed";
+      effect.closest("label").hidden = !element.value;
+    }
+    type.onchange = weaponType.onchange = element.onchange = update;
+    update();
+  }
+
+  function accessoryModifications() {
+    return availableUpgrades({itemType:"accessory"}).filter(mod => !mod.element);
+  }
+
   function saveEntry(data) {
     const name = data.get("title").trim();
     const description = data.get("description").trim();
@@ -247,7 +314,41 @@
       if (entry.custom?.bonus != null) entry.custom = {...entry.custom, bonus:entry.bonus};
     }
     if (kind === "item") {
-      Object.assign(entry, { size: +data.get("size"), category: +data.get("category") });
+      const itemType = data.get("itemType");
+      const {kind: itemKind, group} = homebrewItemTypes[itemType];
+      const size = readItemSize(data.get("size"));
+      if (!validItemSize(size) || size > 99) throw new Error("Informe uma quantidade de espaços entre 0 e 99.");
+      Object.assign(entry, {itemType, kind:itemKind, group, size, category:+data.get("category")});
+      if (itemType === "weapon") {
+        const damage = parseWeaponDamage(data.get("damage"));
+        if (!damage) throw new Error("Use uma fórmula de dano como 1d8 ou 1d10+2.");
+        const type = data.get("weaponType");
+        const range = data.get("range");
+        const proficiency = data.get("proficiency");
+        Object.assign(entry, {type, range, proficiency, group:"Armas " + proficiency, grip:data.get("grip"),
+          damage:damage.dice, baseDamageBonus:damage.bonus, damageType:data.get("damageType"),
+          threat:+data.get("threat"), multiplier:+data.get("multiplier"),
+          ammo:type === melee ? "" : data.get("ammo"), throwable:type === melee && range !== melee});
+      } else {
+        for (const key of ["type","range","proficiency","grip","damage","baseDamageBonus","damageType",
+          "threat","multiplier","ammo","throwable"]) delete entry[key];
+      }
+      entry.ammoModel = itemType === "ammo" ? data.get("ammoModel") : "";
+      entry.accessorySkill = itemType === "accessory" ? data.get("accessorySkill") : "";
+      if (itemType === "accessory") {
+        entry.mods = {...entry.mods};
+        for (const mod of accessoryModifications()) {
+          const name = "mod-" + mod.name;
+          const value = mod.choice ? data.get(name) : data.has(name);
+          if (value) entry.mods[mod.name] = value;
+          else delete entry.mods[mod.name];
+        }
+        if (entry.mods.Aprimorado && !entry.accessorySkill) throw new Error("Escolha a perícia principal para Aprimorado.");
+        const issue = upgradeIssue(entry);
+        if (issue) throw new Error(issue);
+      } else if (homebrewItemType(original) === "accessory") {
+        delete entry.mods;
+      }
       setHomebrewItemCurse(entry, data.get("curseElement"), data.get("curseEffect"));
     }
     if (kind === "ritual") {

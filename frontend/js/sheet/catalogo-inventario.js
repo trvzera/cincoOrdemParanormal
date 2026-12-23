@@ -3,6 +3,7 @@ const inventoryGroups = {
   melee: "Armas brancas",
   ammo: "Munições",
   armor: "Proteções",
+  accessory: "Acessórios",
   equipment: "Equipamentos",
   paranormal: "Itens paranormais",
   homebrew: "Homebrews",
@@ -17,6 +18,7 @@ const inventoryCatalogStatus = document.querySelector("#inventory-catalog-status
 function inventoryGroup(item) {
   if (item.kind === "weapon") return item.type === melee ? "melee" : "ranged";
   if (Object.hasOwn(gear, item.kind)) return "armor";
+  if (item.group === "Acessórios" || item.itemType === "accessory") return "accessory";
   if (item.group === "Paranormais") return "paranormal";
   return item.group === "Munições" ? "ammo" : "equipment";
 }
@@ -36,7 +38,7 @@ function inventoryAttributes(item) {
   const summary = itemSummary(item);
   if (summary) details.push(summary);
   if (item.kind === "weapon") details.push(item.type + " · Armas " + item.proficiency);
-  if (item.section === "armor") {
+  if (Object.hasOwn(gear,item.kind)) {
     const proficiency = item.kind === "light" ? "Proteções leves" : "Proteções pesadas e escudos";
     details.push(proficiency);
   }
@@ -46,6 +48,7 @@ function inventoryAttributes(item) {
   }
   if (item.group && item.section === "equipment") details.push(item.group);
   if (item.bonus) details.push("Bônus · " + item.bonus);
+  if (item.ammoModel) details.push("Compatível com " + item.ammoModel + ".");
   if (item.note) details.push(item.note);
   if (item.homebrew && item.notes) details.push(item.notes);
   if (item.specialCurse && item.curseEffect) details.push("Maldição · " + item.curseEffect);
@@ -61,7 +64,7 @@ function appendInventoryEntry(parent, item, known) {
   textNode(heading, "strong", item.name);
   const category = effectiveCategory(agent, item);
   const space = item.size === 1 ? " espaço" : " espaços";
-  textNode(heading, "small", "Categoria " + categories[category] + " · " + item.size + space);
+  textNode(heading, "small", "Categoria " + categories[category] + " · " + spaceFormat.format(item.size) + space);
   if (item.specialCurse) textNode(heading, "small", "Amaldiçoado · " + item.paranormalElement);
   if (known !== null) {
     const status = textNode(heading, "small", known ? "Com proficiência" : "Sem proficiência");
@@ -71,14 +74,14 @@ function appendInventoryEntry(parent, item, known) {
   const body = textNode(details, "div", "");
   for (const detail of inventoryAttributes(item)) textNode(body, "p", detail);
   if (known === false) {
-    const penalty = item.section === "armor" ? "nos testes de Força e Agilidade" : "no ataque";
+    const penalty = Object.hasOwn(gear,item.kind) ? "nos testes de Força e Agilidade" : "no ataque";
     textNode(body, "p", "Sem proficiência, aplique −2d20 " + penalty + ".").className = "catalog-reason";
   }
   const quantity = agent.inventory.filter(entry => item.homebrew
-    ? entry.kind === "item" && entry.name === item.name
+    ? entry.kind === item.kind && (entry.id != null ? entry.id === item.id : entry.name === item.name)
     : (entry.model || entry.kind) === item.model).length;
   if (quantity) textNode(body, "p", "No inventário · " + quantity);
-  if (!body.children.length) textNode(body, "p", "Ocupa " + item.size + space + " no inventário.");
+  if (!body.children.length) textNode(body, "p", "Ocupa " + spaceFormat.format(item.size) + space + " no inventário.");
 
   const add = textNode(card, "button", "Adicionar");
   add.type = "button";
@@ -102,24 +105,25 @@ function renderInventoryCatalog() {
   let unreadable = false;
   try {
     custom = loadHomebrews("item").map(({description, ...item}) =>
-      ({...item, homebrew:true, kind:"item", section:"homebrew", notes:description}));
+      ({...item, homebrew:true, kind:item.kind || "item", section:"homebrew", notes:description}));
   } catch {
     unreadable = true;
   }
   for (const item of [...inventoryEntries, ...custom]) {
-    if (section && item.section !== section) continue;
+    const groupKey = item.homebrew && section && section !== "homebrew" ? inventoryGroup(item) : item.section;
+    if (section && groupKey !== section) continue;
     if (term && !normalized(item.name).includes(term)) continue;
-    const hasRequirement = item.kind === "weapon" || item.section === "armor";
+    const hasRequirement = item.kind === "weapon" || Object.hasOwn(gear,item.kind);
     const known = hasRequirement ? Boolean(proficient(agent, item)) : null;
     if (filter === "known" && known !== true) continue;
     if (filter === "unknown" && known !== false) continue;
     if (filter && filter !== "known" && filter !== "unknown" && item.proficiency !== filter) continue;
-    if (!bySection.has(item.section)) {
+    if (!bySection.has(groupKey)) {
       const group = textNode(inventoryResults, "section", "");
-      textNode(group, "h3", inventoryGroups[item.section]);
-      bySection.set(item.section, group);
+      textNode(group, "h3", inventoryGroups[groupKey]);
+      bySection.set(groupKey, group);
     }
-    appendInventoryEntry(bySection.get(item.section), item, known);
+    appendInventoryEntry(bySection.get(groupKey), item, known);
     count++;
   }
   inventoryCatalogStatus.textContent = count === 1 ? "1 item encontrado" : `${count} itens encontrados`;
@@ -129,7 +133,7 @@ function renderInventoryCatalog() {
 
 function changeInventoryCategory() {
   const section = inventoryCategories.dataset.value;
-  const nonCombat = ["ammo","equipment","paranormal","homebrew"].includes(section);
+  const nonCombat = ["ammo","accessory","equipment","paranormal","homebrew"].includes(section);
   const armor = section === "armor";
   inventoryProficiency.parentElement.hidden = nonCombat;
   for (const option of [...inventoryProficiency.options].slice(3)) option.disabled = armor;

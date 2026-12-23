@@ -42,7 +42,7 @@ const abilityCatalog = Object.entries({
 ));
 
 const abilityCatalogGroups = {
-  Combatente: "Combate",
+  Combatente: "Combatente",
   Especialista: "Especialista",
   Ocultista: "Ocultista",
   Paranormal: "Poderes paranormais",

@@ -52,6 +52,7 @@ function currentLife() {
 function updateDamagePreview() {
   const rows = [...damageRows.children];
   const resistances = damageResistances(agent, calculated.resources);
+  const vulnerabilities = agent.damageVulnerabilities || [];
   const entries = rows.map((row, i) => {
     const number = i + 1;
     row.querySelector("legend").textContent = "Dano " + number;
@@ -60,18 +61,19 @@ function updateDamagePreview() {
     remove.setAttribute("aria-label", "Remover dano " + number);
     const type = row.querySelector("select").value;
     const value = row.querySelector("input").valueAsNumber;
-    const preview = previewReceivedDamage([{ type, value }], resistances)?.rows[0];
+    const preview = previewReceivedDamage([{ type, value }], resistances, vulnerabilities)?.rows[0];
     row.querySelector("p").textContent = preview
-      ? `Resistência −${preview.reduction} · ${preview.applied} PV de dano`
+      ? (preview.vulnerable ? "Vulnerabilidade ×2 · " : "") + `Resistência −${preview.reduction} · ${preview.applied} PV de dano`
       : "";
     return { type, value };
   });
-  const preview = previewReceivedDamage(entries, resistances);
+  const preview = previewReceivedDamage(entries, resistances, vulnerabilities);
   addDamage.disabled = applyDamage.disabled = !preview;
   const before = currentLife();
   const after = Math.max(0, before - (preview?.final ?? 0));
+  const extra = preview?.extra ? `+${preview.extra} por vulnerabilidade · ` : "";
   receivedDamageSummary.textContent = preview
-    ? `${preview.raw} de dano · ${preview.raw - preview.final} absorvido · ${preview.final} aplicado · PV ${before} → ${after}`
+    ? `${preview.raw} de dano · ${extra}${preview.raw + preview.extra - preview.final} absorvido · ${preview.final} aplicado · PV ${before} → ${after}`
     : "Preencha o tipo e o valor de cada dano.";
   return preview;
 }

@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync(require.resolve("../frontend/js/rules/regras-criacao.js"), "utf8");
+const source = ["shared/preferences","rules/regras-criacao"]
+  .map(file => readFileSync(require.resolve("../frontend/js/" + file + ".js"),"utf8")).join("\n");
 const rules = runInNewContext(source + "\n({ initialNex, origins, originBenefits, canAdjust, remainingPoints, agentClasses, abilitySummaries, initialResources, trainingPlan })");
 
 test("agentes iniciam com NEX 5 e quatro pontos livres", () => {

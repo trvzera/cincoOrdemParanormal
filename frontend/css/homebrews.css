@@ -73,6 +73,15 @@
   gap: 12px;
 }
 #homebrew-form .homebrew-check { display: flex; align-items: center; }
+#homebrew-form fieldset {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#homebrew-form fieldset > .hint { margin: 0 0 6px; }
 #homebrew-error { color: #ffb5ae; }
 #homebrew-error:empty { display: none; }
 #homebrew-photo {
