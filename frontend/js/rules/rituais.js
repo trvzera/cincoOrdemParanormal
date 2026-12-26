@@ -54,6 +54,14 @@ function savedRitual(saved) {
   }
 }
 
+function ritualIdentity(entry) {
+  return String(entry.id ?? entry.name);
+}
+
+function accessoryRitualKey(entry) {
+  return "ficha:" + ritualIdentity(entry);
+}
+
 function ritualDifficulty(agent) {
   const limit = agent.nex === 99 ? 20 : agent.nex / 5;
   return 10 + limit + (equipmentAttributes(agent).Presença ?? 0) + Number(equippedWith(agent, "Potência"));

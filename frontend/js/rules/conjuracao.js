@@ -30,6 +30,38 @@ const ritualDice = new Map(Object.entries({
   "Purgatório": ["6d6"],
 }));
 const castingVersions = ["normal","discente","verdadeiro"];
+const ritualOutcomes = ["Dano", "Cura", "PV temporários"];
+
+function castingDiscounts(character, row) {
+  const discounts = [];
+  const key = ritualIdentity(row.entry);
+  const known = character.rituals?.some(saved => {
+    const ritual = savedRitual(saved);
+    return ritual && ritualIdentity(ritual) === key;
+  });
+  if (known && activePower(character, "Ritual Predileto") && String(character.favoriteRitual ?? "") === key) {
+    discounts.push("Ritual Predileto");
+  }
+  if (activePower(character, "Tatuagem Ritualística") && /^pessoal$/i.test(row.data.range?.trim()) &&
+      /^você$/i.test(row.data.target?.trim())) discounts.push("Tatuagem Ritualística");
+  if (row.accessory && known) discounts.push("Conjuração");
+  return discounts;
+}
+
+function ritualExtraCost(data,tier) {
+  if (!tier) return 0;
+  const version = castingVersions[tier];
+  const configured = data[version + "PE"];
+  if (/^\d+$/.test(configured ?? "")) return Number(configured);
+  return Number(data[version]?.split("·")[0].match(/\+\s*(\d+)\s*PE/i)?.[1]);
+}
+
+function ritualFormulaParts(value) {
+  const expression = String(value ?? "").toLowerCase().replace(/\s/g, "").replace("−", "-").replace(/[*x]/, "×");
+  const parts = /^(\d{1,2})d(\d{1,3})([+-]\d{1,4})?(?:×(\d{1,2}))?$/.exec(expression);
+  if (!parts || +parts[1] < 1 || +parts[2] < 2 || +(parts[4] ?? 1) < 1) return null;
+  return {expression, count:+parts[1], faces:+parts[2], flat:Number(parts[3] ?? 0), multiplier:Number(parts[4] ?? 1)};
+}
 
 function castRequirements(character, row, tier, affinity, ignoreSupplies, unrestricted) {
   const {entry,data,accessory} = row;
@@ -37,7 +69,7 @@ function castRequirements(character, row, tier, affinity, ignoreSupplies, unrest
   const upgrade = tier ? data[version] : "";
   if (!version || (tier && !upgrade)) return {error:"Versão indisponível."};
   const header = upgrade.split("·")[0];
-  const extra = tier ? Number(header.match(/\+\s*(\d+)\s*PE/i)?.[1]) : 0;
+  const extra = ritualExtraCost(data,tier);
   const base = abilityPrice(data.cost);
   if (!Number.isSafeInteger(extra) || base === null) return {error:"Edite o custo em PE. Nas versões, use o formato (+2 PE, 2º círculo)."};
   const {element,circle} = data;
@@ -49,25 +81,29 @@ function castRequirements(character, row, tier, affinity, ignoreSupplies, unrest
   if (!unrestricted) {
     const occultist = character.className === "Ocultista" || activePower(character,"Escolhido pelo Outro Lado");
     const thresholds = occultist ? [5,25,55,85] : [5,45,75];
-    const required = Math.max(accessory ? 0 : circle, Number(header.match(/([1-4])º/)?.[1] || 0));
+    const required = Math.max(accessory ? 0 : circle, Number(data[version + "Circle"] || header.match(/([1-4])º/)?.[1] || 0));
     if (!entry.homebrew && element === "Medo" && circle === 4) {
       if (character.nex < 99 || !activePower(character,entry.name)) return {error:"Exige NEX 99% e o poder de trilha " + entry.name + "."};
     } else if (required > thresholds.filter(n => n <= character.nex).length) {
       return {error:"Exige acesso ao " + required + "º círculo."};
     }
-    if (/afinidade/i.test(header) && affinity !== element) return {error:"Exige afinidade com " + element + "."};
+    if ((data[version + "Affinity"] === "Sim" || /afinidade/i.test(header)) && affinity !== element) {
+      return {error:"Exige afinidade com " + element + "."};
+    }
   }
   const ruleName = entry.homebrew || entry.custom?.[tier ? version : "description"] ? "" : entry.name;
-  const formula = ritualDice.get(ruleName)?.[tier];
+  const formula = ritualFormulaParts(data[["formula","discenteFormula","verdadeiroFormula"][tier]])?.expression ??
+    ritualDice.get(ruleName)?.[tier];
   const effect = ruleName === "Amaldiçoar Arma" ? "curse" : ruleName === "Arma Atroz" ? "atroz" : "";
   const effectBonus = effect ? (parseEntryBonus(ruleName, data.bonus) || parseEntryBonus(ruleName))[tier] : undefined;
-  return {base, extra, effect, effectBonus, formula, ruleName, permanent:element === "Medo" ? tier+1 : 0};
+  return {base, extra, effect, effectBonus, formula, ruleName, discounts:castingDiscounts(character,row),
+    permanent:element === "Medo" ? tier+1 : 0};
 }
 
 function ritualRoll(formula, bonus = 0, random = Math.random) {
-  const [,count,faces,flat,multiple] = /^(\d+)d(\d+)(?:\+(\d+))?(?:×(\d+))?$/.exec(formula);
-  const dice = Array.from({length:Number(count)}, () => 1 + Math.floor(random() * Number(faces)));
-  return {dice, total:dice.reduce((a,b) => a+b,Number(flat || 0)) * Number(multiple || 1) + bonus};
+  const {count,faces,flat,multiplier} = ritualFormulaParts(formula);
+  const dice = Array.from({length:count}, () => 1 + Math.floor(random() * faces));
+  return {dice, total:Math.max(0, dice.reduce((a,b) => a+b,flat) * multiplier + bonus)};
 }
 
 function canEnchant(item, effect) {
@@ -98,7 +134,7 @@ function ritualDuration(data, tier) {
   const upgrade = tier ? data[castingVersions[tier]] || "" : "";
   const span = "(sustentad[ao]|cena|permanente|instantâne[ao]|\\d+ (?:rodadas?|minutos?|horas?|dias?))";
   const override = new RegExp("duração(?: passa a(?: ser)?| é|,)?\\s+" + span, "i").exec(upgrade);
-  const label = (override?.[1] || data.duration || "").trim();
+  const label = ((tier && data[castingVersions[tier] + "Duration"]) || override?.[1] || data.duration || "").trim();
   if (!label || /^instantâne/i.test(label)) return null;
   if (/^sustentad[ao]$/i.test(label)) return {kind:"sustain",label};
   if (/^(?:uma )?cena$/i.test(label)) return {kind:"scene",label};

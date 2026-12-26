@@ -35,6 +35,8 @@ function cardDetails(body, data) {
     ["Duração", data.duration], ["Resistência", data.resistance],
     ["Custo", data.cost && (/\bPE\b/i.test(data.cost) ? data.cost : data.cost + " PE")],
     ["Bônus", data.bonus && [data.bonus, data.bonusLabel].filter(Boolean).join(" · ")],
+    ["Condição", data.condition],
+    ["Resultado", data.formula && [data.outcome, data.outcome === "Dano" && data.damageType, data.formula].filter(Boolean).join(" · ")],
     ["Alquebrado", surcharge && data.cost !== "0" && (data.cost && /^\d+$/.test(data.cost) ? (Number(data.cost) + 1) + " PE no total" : "+1 PE no custo")],
   ].filter(([, value]) => value);
   if (attributes.length) {
@@ -63,6 +65,54 @@ function refreshAppliedAbilityEffects() {
   for (const card of document.querySelectorAll("#powers details.owned-entry")) card.refreshAppliedEffect();
 }
 
+function showFavoriteRitual(body) {
+  const label = textNode(body, "label", "Ritual predileto");
+  label.className = "field";
+  const select = textNode(label, "select", "");
+  select.add(new Option("Escolher um ritual", ""));
+  const learned = ownedEntries(agent,true);
+  for (const {entry,data} of learned) {
+    select.add(new Option(data.name + (data.element ? " · " + data.element : ""), ritualIdentity(entry)));
+  }
+  select.value = agent.favoriteRitual ?? "";
+  select.disabled = !learned.length;
+  select.onchange = () => {
+    if (!saveChanges({favoriteRitual:select.value}, "Ritual predileto atualizado.")) select.value = agent.favoriteRitual ?? "";
+    refreshAppliedAbilityEffects();
+    renderLearnedRituals();
+  };
+}
+
+function editExpertise(body) {
+  const {active} = trainingState(agent);
+  const eligible = skills.filter(name => !["Luta","Pontaria"].includes(name) && active[name] >= 5);
+  const form = textNode(body,"form","");
+  form.className = "perito-editor";
+  const selectors = [0,1].map(index => {
+    const label = textNode(form,"label","Especialidade " + (index + 1));
+    label.className = "field";
+    const select = textNode(label,"select","");
+    select.required = true;
+    select.add(new Option("Selecionar perícia", ""));
+    for (const name of eligible) select.add(new Option(name));
+    select.value = agent.expertise?.[index] ?? "";
+    return select;
+  });
+  const save = textNode(form,"button","Salvar especialidades");
+  save.className = "secondary-button";
+  const status = textNode(form,"p","");
+  status.setAttribute("role","status");
+  form.onsubmit = event => {
+    event.preventDefault();
+    const expertise = selectors.map(select => select.value);
+    if (expertise[0] === expertise[1]) {
+      status.textContent = "Escolha duas perícias diferentes.";
+      return;
+    }
+    if (saveChanges({expertise})) status.textContent = "Especialidades salvas.";
+  };
+}
+
 function renderOwned(ritual) {
   const list = document.querySelector(ritual ? "#learned-rituals" : "#powers");
   list.replaceChildren();
@@ -89,20 +139,33 @@ function renderOwned(ritual) {
       note.className = "applied-ability-note";
       card.refreshAppliedEffect = () => {
         const effect = calculated ? appliedAbilityEffect(agent, row) : "";
-        badge.hidden = note.hidden = !effect;
-        badge.title = effect;
-        note.textContent = effect ? "Aplicado na ficha · " + effect : "";
+        const available = !row.entry.homebrew && (row.entry.learnedNex || row.entry.nex || 0) <= agent.nex;
+        const support = available && Object.hasOwn(integratedAbilityEffects,row.entry.name)
+          ? integratedAbilityEffects[row.entry.name] : "";
+        const homebrewSupport = row.entry.homebrew && (row.data.formula || row.data.bonusSkill)
+          ? "Rolagem ao usar a habilidade" : "";
+        const summaryText = effect || support || homebrewSupport;
+        badge.hidden = note.hidden = !summaryText;
+        badge.title = summaryText;
+        badge.lastChild.textContent = effect ? " Ativo" : " Integrada";
+        note.textContent = effect ? "Aplicado na ficha · " + effect : summaryText;
       };
       card.refreshAppliedEffect();
     }
     cardDetails(body, row.data);
-    if (!ritual && row.entry.name === "Perito" && !row.entry.homebrew && agent.expertise?.length) {
-      textNode(body, "p", "Especialidades escolhidas · " + agent.expertise.join(" e ") + ".");
+    if (!ritual && row.entry.name === "Perito" && !row.entry.homebrew && agent.className === "Especialista") {
+      editExpertise(body);
     }
     if (!ritual && !row.entry.homebrew && row.entry.name === "A Favorita" && favoriteReduction(agent)) {
       const selector = textNode(body, "div", "");
       selector.className = "favorite-choice";
       renderFavorite(selector);
+    }
+    if (!ritual && !row.entry.homebrew && row.entry.name === "Ritual Predileto" && activePower(agent,"Ritual Predileto")) {
+      showFavoriteRitual(body);
+    }
+    if (ritual && activePower(agent,"Ritual Predileto") && agent.favoriteRitual === ritualIdentity(row.entry)) {
+      textNode(body, "p", "Ritual Predileto · −1 PE ao conjurar").className = "applied-ability-note";
     }
     if (!ritual && row.group === "Origem" && !row.entry.homebrew) originControls(body,row.entry.name);
     appendEntryActions(body, row);

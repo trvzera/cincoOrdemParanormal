@@ -189,7 +189,9 @@ function showInventory() {
     }
     for (const entry of upgrades) {
       const line = textNode(body, "p", "");
-      const choice = entry.choice ? " · " + entry.value : "";
+      const chosen = entry.name === "Conjuração" && item.conjurationRitual
+        ? cardData(item.conjurationRitual,true).name : entry.value;
+      const choice = entry.choice ? " · " + chosen : "";
       textNode(line, "strong", entry.name + choice + " ");
       appendHighlighted(line, entry.effect);
     }
@@ -302,7 +304,7 @@ itemPhotoFile.onchange = () => {
 
 function canEquip(item) {
   return gear[item.kind] || item.kind === "weapon" || item.specialCurse ||
-    item.group === "Acessórios" || ["Soqueira","Traje hazmat",sightBands].includes(item.model);
+    item.group === "Acessórios" || itemSkillBonus(item) || ["Soqueira","Traje hazmat",sightBands].includes(item.model);
 }
 
 function itemSummary(item, compact = false) {
@@ -440,6 +442,7 @@ function itemDraft() {
   if (!itemCurse.hidden) setHomebrewItemCurse(item, itemFields.curseElement.value, itemFields.curseEffect.value);
   for (const input of itemOptions.querySelectorAll("input")) item[input.name] = input.checked;
   readUpgradeFields(item);
+  item.customUpgrades = readCustomUpgrades(new FormData(itemForm));
   itemFields.baseDamage.setCustomValidity(readWeaponFields(item));
   if (itemFields.itemMax.value || itemFields.itemHp.value) {
     item.maxHp = itemFields.itemMax.valueAsNumber;
@@ -520,6 +523,7 @@ function loadItemFields(item) {
   note.hidden = !base.note;
   loadWeaponFields(base);
   buildUpgradeFields(base);
+  buildCustomUpgrades(document.querySelector("#item-custom-upgrades"),base.customUpgrades,previewItem);
   function option(key, title) {
     const label = textNode(itemOptions, "label", "");
     const box = document.createElement("input");
@@ -634,6 +638,11 @@ itemForm.onsubmit = event => {
   event.preventDefault();
   if (itemPhotoButton.disabled) return;
   const item = itemDraft();
+  if (item.customUpgrades.some(upgrade => !upgrade.name || !upgrade.effect)) {
+    itemError.hidden = false;
+    itemError.textContent = "Preencha o nome e o efeito da melhoria personalizada.";
+    return;
+  }
   if (item.itemType === "cursed" && !item.specialCurse) {
     itemError.hidden = false;
     itemError.textContent = "Escolha o elemento da maldição.";

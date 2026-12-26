@@ -184,17 +184,32 @@ function equipmentEffects(character) {
   };
 }
 
-function equipmentSkill(character, name) {
-  let bonus = 0;
+function equipmentSkillEffect(character, name) {
+  let effect = {bonus:0, source:""};
   for (const item of character.inventory || []) {
     if (!item.equipped) continue;
     const m = item.mods || {};
+    let bonus = 0;
     if (item.accessorySkill === name && item.model !== "Kit de perícia") bonus = Math.max(bonus, m.Aprimorado ? 5 : 2);
     if (m["Função Adicional"] === name) bonus = Math.max(bonus, m["Aprimorado adicional"] ? 5 : 2);
     if (name === "Atletismo" && m.Lépida) bonus = Math.max(bonus, 10);
     if (name === "Furtividade" && m.Sombria) bonus = Math.max(bonus, 5);
+    const table = itemSkillBonus(item);
+    if (table?.skill === name) bonus = Math.max(bonus, table.bonus);
+    if (bonus > effect.bonus) effect = {bonus, source:item.name || item.model || "Equipamento"};
   }
-  return bonus;
+  return effect;
+}
+
+function itemSkillBonus(item) {
+  const match = /^\+(\d{1,2})\s+(?:em|na perícia)\s+(.+)$/iu.exec(String(item.bonus ?? "").trim());
+  if (!match) return null;
+  const skill = Object.keys(skillData).find(name => name.localeCompare(match[2], "pt-BR", {sensitivity:"base"}) === 0);
+  return skill ? {skill, bonus:Number(match[1])} : null;
+}
+
+function equipmentSkill(character, name) {
+  return equipmentSkillEffect(character,name).bonus;
 }
 
 // O preço começa ao usar o item e continua até o intervalo entre missões (p. 145).

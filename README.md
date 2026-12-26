@@ -61,6 +61,8 @@ Se a hospedagem apagar os arquivos a cada implantação, monte um volume persist
 
 ### Cenas
 
+O mestre pode definir o controle padrão de combate da campanha e alterar esse modo ao criar uma cena. No modo manual, escolhe quem age e quando começa a próxima rodada. No automático, a iniciativa organiza a sequência e o sistema acompanha duração e PE. Use **Subir** e **Descer** para reordenar cenas planejadas e **Desfazer avanço** para voltar a um turno ou uma rodada imediatamente após avançar.
+
 - **Investigação** (págs. 79–81). A pista básica aparece na abertura. Defina pontos de interesse, uma DT inicial por ponto e uma pista por linha. Registre a abordagem e o total de cada agente. O mestre pode ajustar a DT e escolher qual pista o sucesso libera. Facilitar dá +2 na próxima busca dos aliados, sem acumular. A urgência limita as rodadas e pode cair a cada três falhas. O prazo esgotado bloqueia novas ações até o mestre encerrar a cena.
 - **Combate** (págs. 82–83 e 87). Os jogadores e o mestre podem informar totais ou rolar. Os inimigos iniciais compartilham um teste com o menor bônus. Escolha o desempate do livro por nova rolagem ou a variante por Agilidade e sorte. Quem entra depois do início das rodadas age a partir da próxima. Para atrasar, informe uma iniciativa menor ou deixe o valor vazio para aguardar. O limite é o negativo do bônus de Iniciativa. A nova posição vale até o fim do combate. O mestre pode pausar, avançar ou encerrar, inclusive sem participantes.
 - **Duração e PE** (págs. 23, 33, 88 e 120). Abra **Efeitos em andamento** no Escudo para registrar efeitos de habilidades, ameaças e outros acontecimentos. Conjurações com duração entram na lista pela ficha compartilhada. O avanço do mestre controla o fim de turnos, rodadas e cenas, o gasto acumulado de PE e as marcações de Morrendo e Enlouquecendo. Pague 1 PE no início do turno do conjurador em **Sustentar**, na ficha ou na campanha. O efeito termina ao avançar sem o pagamento. Períodos em minutos, horas ou dias e efeitos permanentes têm encerramento manual.
@@ -194,6 +196,11 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - Em **Resistências e proficiências**, adicione resistências por tipo e valor e selecione os tipos aos quais o agente é vulnerável. **Receber dano** dobra as parcelas vulneráveis e aplica a resistência correspondente antes de descontar os PV. Dano mental usa Sanidade.
 
 ### Habilidades, rituais e perfil
+
+- Em **Homebrews**, escolha o resultado e preencha os campos de execução, alcance, alvo, duração e resistência. Dano, cura e PV temporários podem ter fórmulas, como `3d8+2`. Informe o custo adicional, o círculo, a afinidade e a duração próprios nas versões Discente e Verdadeiro.
+- Na ficha, **Integrada** indica que há suporte para pelo menos parte do efeito. **Ativo** indica um efeito que já está aplicado. Edite as especialidades de Perito no cartão da habilidade. O campo de bônus de cada perícia soma o valor automático ao ajuste manual, e a linha sob a perícia identifica as fontes.
+- Em **Ritual Predileto**, escolha um ritual da ficha, inclusive homebrew. O ritual escolhido recebe redução de 1 PE, com piso de 1 PE após somar outras reduções. **Conjuração** também aceita homebrews de 1º círculo aprendidos na ficha. Ao conjurar, confira ou ajuste os dados, o tipo de dano e o alvo. A mesa aplica os resultados ao alvo.
+- Em **Perfil**, **Exportar PDF** abre a impressão do navegador. **Baixar retrato para OBS** gera um arquivo HTML com fundo transparente para usar como fonte local no OBS.
 
 - As origens dos marca-páginas são Cientista Forense, Dublê, Escritor, Gaudério Abutre, Ginasta, Professor e Revoltado. Abra a habilidade de origem para ativar bônus situacionais e encerrar os efeitos da cena ou da rodada. Registre o bônus de Aula de Campo na ficha do aliado. Mobilidade Acrobática entra automaticamente na Defesa e no deslocamento.
 - **Barganha Insana** recupera PV e PE e limpa as condições marcadas. No fim da cena, use o botão em **Rituais** para aplicar a perda permanente de 1d4 SAN por conjuração. A pendência fica salva mesmo após fechar a ficha.

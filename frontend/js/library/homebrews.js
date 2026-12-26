@@ -202,11 +202,8 @@
       const group = grid();
       input(group, "element", "Elemento", entry?.element ?? elements[0], "select", { choices: [...elements, "Varia"] });
       number(group, "circle", "Círculo", entry?.circle ?? 1, 1, 4);
-      for (const key of ["execution", "range", "target", "duration", "resistance"]) {
-        const fieldLabel = { execution:"Execução", range:"Alcance", target:"Alvo ou área", duration:"Duração", resistance:"Resistência" }[key];
-        input(group, key, fieldLabel, entry?.custom?.[key] ?? entry?.[key], "text", { maxLength: 300 });
-      }
     }
+    if (kind === "ritual" || kind === "ability") buildHomebrewEffectFields(grid(), kind === "ritual", entry);
     if (kind === "item") editItemFields(entry);
     if (kind === "origin") {
       const group = grid();
@@ -301,7 +298,7 @@
         }
       }
     }
-    editCustomUpgrades(entry);
+    buildCustomUpgrades(node(fields,"div"),entry?.customUpgrades);
     const element = input(fields, "curseElement", "Elemento da maldição", entry?.specialCurse ? entry.paranormalElement : "",
       "select", {choices:["", ...homebrewCurseElements]});
     element.options[0].textContent = "Sem maldição";
@@ -327,26 +324,6 @@
     element.onchange = update;
     update();
     updateUpgrades();
-  }
-
-  function editCustomUpgrades(entry) {
-    const group = node(fields, "fieldset");
-    node(group, "legend", "Melhorias personalizadas");
-    const rows = node(group, "div");
-    rows.className = "homebrew-upgrade-groups";
-    const add = button(group, "Adicionar melhoria personalizada", () => addRow().focus());
-    function addRow(mod) {
-      const row = node(rows, "div");
-      row.className = "custom-upgrade";
-      const name = input(row, "customUpgradeName", "Nome da melhoria", mod?.name, "text", {required:true, maxLength:100});
-      input(row, "customUpgradeEffect", "Efeito definido pela mesa", mod?.effect, "textarea", {required:true});
-      button(row, "Remover melhoria", () => {
-        row.remove();
-        add.focus();
-      });
-      return name;
-    }
-    for (const mod of entry?.customUpgrades || []) addRow(mod);
   }
 
   function saveEntry(data) {
@@ -390,10 +367,7 @@
       if (entry.mods.Aprimorado && !entry.accessorySkill) throw new Error("Escolha a perícia principal para Aprimorado.");
       const issue = upgradeIssue(entry);
       if (issue) throw new Error(issue);
-      const effects = data.getAll("customUpgradeEffect");
-      entry.customUpgrades = data.getAll("customUpgradeName").map((name, index) => ({
-        name:name.trim(), effect:effects[index].trim(),
-      }));
+      entry.customUpgrades = readCustomUpgrades(data);
       if (entry.customUpgrades.some(mod => !mod.name || !mod.effect)) {
         throw new Error("Preencha o nome e o efeito de cada melhoria personalizada.");
       }
@@ -402,7 +376,9 @@
     if (kind === "ritual") {
       entry.element = data.get("element");
       entry.circle = Number(data.get("circle"));
-      for (const key of ["execution", "range", "target", "duration", "resistance"]) entry.custom = { ...entry.custom, [key]: data.get(key).trim() };
+    }
+    if (kind === "ritual" || kind === "ability") {
+      entry.custom = {...readHomebrewEffect(data), ...(entry.custom?.bonus !== undefined ? {bonus:entry.bonus} : {})};
     }
     if (kind === "origin") {
       entry.skills = [data.get("skill1"), data.get("skill2")];

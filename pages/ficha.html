@@ -65,14 +65,15 @@
       <script src="../frontend/js/sheet/conjuracao.js"></script>
       <script src="../frontend/js/sheet/afinidade.js"></script>
       <script src="../frontend/js/sheet/ficha.js"></script>
+      <script src="../frontend/js/sheet/exportacao.js"></script>
     </template>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para a ficha</a>
-    <header class="sheet-bar">
+    <header class="sheet-bar agent-header">
+      <a class="exit" href="../index.html#fichas"><i data-icon="arrow-left"></i>Minhas fichas</a>
       <a href="../index.html#inicio" class="brand"><span class="brand-mark"></span>CINCO</a>
       <span>Ficha do agente</span>
-      <a class="exit" href="../index.html#fichas"><i data-icon="arrow-left"></i>Minhas fichas</a>
     </header>
     <main class="sheet record" id="conteudo" tabindex="-1">
       <header class="record-title">
@@ -168,19 +169,12 @@
               </section>
               <section id="abilities" aria-label="Habilidades" hidden>
                 <div class="section-title catalog-heading"><h2>Habilidades</h2><button type="button" id="add-ability" class="secondary-button"><i data-icon="plus"></i>Adicionar habilidade</button></div>
+                <button type="button" id="open-sheet-progression" class="secondary-button" aria-haspopup="dialog">Progressão da classe</button>
                 <div id="ability-result" hidden>
                   <p role="status"></p>
                   <div class="modal-actions"></div>
                 </div>
                 <div id="powers"></div>
-                <details id="sheet-progression">
-                  <summary>Progressão da classe</summary>
-                  <p id="progression-gains"></p>
-                  <table aria-label="Ganhos por NEX">
-                    <thead><tr><th scope="col">NEX</th><th scope="col">Ganho</th></tr></thead>
-                    <tbody></tbody>
-                  </table>
-                </details>
                 <details id="training-power">
                   <summary>Treinamento em Perícia<span id="power-count"></span></summary>
                   <p>Cada escolha concede um grau a duas perícias diferentes. Marque os níveis em que adquiriu o poder e ajuste os graus em Perícias.</p>
@@ -220,13 +214,17 @@
               </section>
               <section id="profile" aria-label="Perfil" hidden>
                 <h2>Perfil</h2>
+                <div class="profile-exports">
+                  <button type="button" id="export-pdf" class="secondary-button">Exportar PDF</button>
+                  <button type="button" id="export-obs" class="secondary-button">Baixar retrato para OBS</button>
+                </div>
                 <p hidden>Criada em <time id="created-at"></time></p>
                 <form id="profile-editor">
+                  <label class="field">Anotações<textarea name="notes" rows="6" placeholder="Pistas, contatos e lembretes da missão"></textarea></label>
                   <label class="field">Aparência<textarea name="appearance" rows="3"></textarea></label>
                   <label class="field">Personalidade<textarea name="personality" rows="3"></textarea></label>
                   <label class="field">História<textarea name="history" rows="5"></textarea></label>
                   <label class="field">Objetivo<textarea name="objective" rows="3"></textarea></label>
-                  <label class="field">Anotações<textarea name="notes" rows="6" placeholder="Pistas, contatos e lembretes da missão"></textarea></label>
                   <button class="secondary-button">Salvar perfil</button>
                 </form>
               </section>
@@ -236,6 +234,18 @@
         </div>
       </div>
     </main>
+    <article id="print-agent" hidden></article>
+    <dialog id="sheet-progression" aria-labelledby="sheet-progression-heading">
+      <div class="modal-heading">
+        <h2 id="sheet-progression-heading">Progressão da classe</h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+      </div>
+      <p id="progression-gains"></p>
+      <table aria-label="Ganhos por NEX">
+        <thead><tr><th scope="col">NEX</th><th scope="col">Ganho</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </dialog>
     <div id="effect-tip" role="tooltip" hidden></div>
     <dialog id="inventory-catalog" aria-labelledby="inventory-catalog-title">
       <header class="modal-heading">
@@ -305,6 +315,7 @@
         <div id="item-choices"></div>
         <div id="item-options"></div>
         <div id="item-upgrades" hidden></div>
+        <div id="item-custom-upgrades"></div>
         <div class="item-photo-tools">
           <input type="file" id="item-photo-file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
           <button type="button" id="item-photo-button">
@@ -366,7 +377,7 @@
         <p class="hint" id="attribute-hint" role="status"></p>
         <div id="attribute-inputs" class="diagram" role="group" aria-label="Ajustar atributos"></div>
         <span class="sr-only" id="attribute-status" role="status"></span>
-        <div class="modal-actions"><button class="secondary-button" type="button" data-dismiss>Cancelar</button><button class="primary-button">Salvar atributos</button></div>
+        <div class="modal-actions"><a class="secondary-button" href="homebrews.html" target="_blank" rel="noopener">Editar homebrews</a><button class="secondary-button" type="button" data-dismiss>Cancelar</button><button class="primary-button">Salvar atributos</button></div>
       </form>
     </dialog>
     <dialog id="equipment-dialog" aria-labelledby="armor-heading">
@@ -474,6 +485,7 @@
           <label class="field">Elemento<select name="element"></select></label>
           <label class="field">Círculo<select name="circle"></select></label>
         </div>
+        <div id="catalog-homebrew-effect"></div>
         <label class="field">Descrição<textarea name="description" rows="3" maxlength="1200"></textarea></label>
         <div class="modal-actions">
           <button type="button" class="secondary-button" id="cancel-homebrew">Cancelar</button>
@@ -493,6 +505,13 @@
         <label class="field">Versão<select name="tier"></select></label>
         <p class="hint" id="cast-text"></p>
         <label class="field" hidden>Aplicar em<select name="recipient"></select></label>
+        <fieldset id="cast-outcome">
+          <legend>Resultado do ritual</legend>
+          <label class="field">Efeito<select name="outcome"><option>Dano</option><option>Cura</option><option>PV temporários</option><option>Bônus</option><option>Condição</option><option>Efeito</option></select></label>
+          <label class="field">Dados ou total<input name="formula" maxlength="22" placeholder="Ex. 3d8+3 ou 12"></label>
+          <label class="field">Tipo de dano<select name="damageType"></select></label>
+          <label class="field">Alvo ou nota<input name="targetNote" maxlength="120"></label>
+        </fieldset>
         <label class="field">Teste de sanidade
           <select name="sanity" required>
             <option value="">Escolha onde testar</option>
@@ -549,6 +568,7 @@
         <label class="field wide">Resistência<input name="resistance" maxlength="300"></label>
         <label class="field wide">Ambientação<textarea name="intro" rows="3"></textarea></label>
         <label class="field wide">Efeito<textarea name="description" rows="5"></textarea></label>
+        <div id="entry-homebrew-effect" class="wide" hidden></div>
         <label class="field wide ritual-only">Discente<textarea name="discente" rows="3"></textarea></label>
         <label class="field wide ritual-only">Verdadeiro<textarea name="verdadeiro" rows="3"></textarea></label>
         <p class="hint wide">As alterações valem apenas para esta ficha.</p>

@@ -35,6 +35,8 @@ function importJSON(text) {
     (item.photo == null || photo(item.photo)) &&
     (item.category == null || natural(item.category)) &&
     (item.storedRule == null || string(item.storedRule)) &&
+    (item.storedFormula == null || string(item.storedFormula)) &&
+    (item.conjurationRitual == null || (entry(item.conjurationRitual) && item.conjurationRitual.homebrew && item.conjurationRitual.circle === 1)) &&
     (item.storedTier == null || [0,1,2].includes(item.storedTier)) &&
     (item.atroz == null || [1,2,3].includes(item.atroz) || (record(item.atroz) &&
       [1,2,3].includes(item.atroz.tier) && Number.isInteger(item.atroz.bonus) && Math.abs(item.atroz.bonus) <= 99)) &&
@@ -67,7 +69,7 @@ function importJSON(text) {
     check("affinity", v => ["Sangue","Morte","Energia","Conhecimento"].includes(v));
     check("armor", v => ["none","light","heavy"].includes(v));
     check("pendingBargains", natural);
-    for (const key of ["readingSkill","taughtAttribute","originUse"]) check(key,string);
+    for (const key of ["readingSkill","taughtAttribute","originUse","favoriteRitual"]) check(key,string);
     for (const key of ["solo","visionUsed"]) check(key,v => typeof v === "boolean");
     check("resourceAdjustments", v => map(v, Number.isSafeInteger));
     check("bonuses", v => map(v, Number.isSafeInteger));

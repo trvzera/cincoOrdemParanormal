@@ -56,7 +56,7 @@ function trackedAbility(data, name, action, target) {
   else if (duration) kind = duration.kind === "sustain" ? "manual" : duration.kind;
   else if (!changes.originUse && !changes.visionUsed) return undefined;
   const notes = [duration?.label && "Duração · " + duration.label, data.bonus && "Bônus · " + data.bonus,
-    action.tableEffect && "Ajuste da mesa · " + action.tableEffect]
+    data.condition && "Condição · " + data.condition, action.tableEffect && "Ajuste da mesa · " + action.tableEffect]
     .filter(Boolean).join(" · ");
   return {name: data.name,kind,target,notes,rounds:duration?.rounds,ref:String(newAgentId()),
     originUse:changes.originUse,vision:changes.visionUsed};
@@ -99,6 +99,18 @@ function openAbilityUse(row) {
     if (vision) choices.sort(([a],[b]) => Number(b === "Investigação") - Number(a === "Investigação"));
     if (name === "Saber é Poder") choices.unshift(["INT","Intelecto"]);
     test = useField(reading ? "Perícia até o fim da cena" : "Teste", "test", choices);
+  }
+  const customBonus = entry.homebrew && data.outcome === "Bônus" && skillData[data.bonusSkill] &&
+    /^[+−-]?\d{1,3}$/.test(data.bonus?.trim());
+  if (customBonus) test = useField("Perícia", "test", [[data.bonusSkill,data.bonusSkill]]);
+  const customRoll = entry.homebrew && rolledHomebrewOutcomes.includes(data.outcome);
+  let customFormula;
+  if (customRoll) {
+    const field = textNode(useOptions,"label","Dados do efeito");
+    field.className = "field";
+    customFormula = textNode(field,"input","");
+    customFormula.value = data.formula || "";
+    customFormula.placeholder = "Ex. 3d8+3";
   }
   if (name === "Ataque Especial") {
     const weapons = [];
@@ -187,6 +199,10 @@ function openAbilityUse(row) {
     if ([tableBonus, tableDamage].some(input => input && !input.validity.valid)) {
       problem = "Informe um ajuste inteiro entre −99 e +99.";
     }
+    const formula = ritualFormulaParts(customFormula?.value)?.expression;
+    if (customFormula?.value.trim() && !formula) problem = "Use uma fórmula de dados como 3d8+3.";
+    if (formula) effect = [data.outcome, data.outcome === "Dano" && data.damageType, formula].filter(Boolean).join(" · ");
+    if (data.condition) effect = "Condição · " + data.condition;
     const bonusFromTable = tableBonus?.valueAsNumber || 0;
     const damageFromTable = tableDamage?.valueAsNumber || 0;
     const tableEffect = [
@@ -204,9 +220,10 @@ function openAbilityUse(row) {
     if (tableEffect) textNode(usePreview, "p", "Ajuste da mesa · " + tableEffect);
     usePreview.classList.toggle("invalid", Boolean(problem));
     useConfirm.disabled = Boolean(problem);
-    useConfirm.textContent = profile || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
+    useConfirm.textContent = profile || formula || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
     return {payment,variant,item,profile,attack,damage,skill:test?.value,balance,bonusValues,bonusFromTable,damageFromTable,
-      tableEffect,minimum:minimum ? minimum + surcharge : 0};
+      tableEffect,formula,customBonus:customBonus ? Number(data.bonus.trim().replace("−","-")) : undefined,
+      minimum:minimum ? minimum + surcharge : 0};
   }
 
   useForm.oninput = preview;
@@ -296,16 +313,23 @@ function resolveAbilityUse(row, action, note) {
     const trained = name === "Eclético" || name === "Engenhosidade";
     const grade = bonusValues?.[name === "Engenhosidade" && variant.cost === 6 ? 1 : 0];
     const die = variant?.faces;
-    const bonus = trained ? Math.max(0,grade - skillModifiers(agent,skill).rank) :
-      die ? 1 + Math.floor(Math.random()*die) : variant?.bonus ?? grade ?? 5;
+    const bonus = action.customBonus ?? (trained ? Math.max(0,grade - skillModifiers(agent,skill).rank) :
+      die ? 1 + Math.floor(Math.random()*die) : variant?.bonus ?? grade ?? 5);
     const summary = title + (die ? " · 1d" + die : "") + " · " + signed(bonus);
     details.push(skill + " " + signed(bonus));
     rollTest(attribute,attributeOnly ? null : skill,null,"",{bonus:bonus+bonusFromTable, note:summary+adjustment, trained});
+  } else if (action.formula) {
+    const {outcome,damageType} = row.data;
+    const label = [outcome, outcome === "Dano" && damageType].filter(Boolean).join(" · ");
+    const roll = ritualRoll(action.formula);
+    details.push(label + " · " + roll.total);
+    presentRoll({...roll,title,label,detail:action.formula,result:"normal"});
   } else if (row.entry.name === "Ataque Especial") {
     details.push("Ataque +" + attack + " · dano +" + damage);
   } else if (row.data.bonus) {
     details.push("Bônus da ficha · " + row.data.bonus);
   }
+  if (row.data.condition) details.push("Condição · " + row.data.condition);
   status.textContent = details.filter(Boolean).join(" · ");
   if (payment.cost) {
     const undo = textNode(buttons,"button","Desfazer gasto");

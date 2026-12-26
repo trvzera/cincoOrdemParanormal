@@ -172,6 +172,8 @@ function showDefense() {
   }
 }
 
+document.querySelector("#open-sheet-progression").onclick = () => document.querySelector("#sheet-progression").showModal();
+
 function renderAttributes() {
   const levels = progression(agent.className);
   const classType = classInfo(agent.className);
@@ -207,7 +209,9 @@ const attributeEditor = setupAttributeControls(
   () => {
     const expected = (agent.nex === 0 ? 8 : 9) + [20, 50, 80, 95].filter((level) => agent.nex >= level).length;
     const used = Object.values(draftAttributes).reduce((sum, value) => sum + value, 0);
-    document.querySelector("#attribute-hint").textContent = `${used} pontos · ${expected} previstos no NEX ${agent.nex}%`;
+    const difference = used - expected;
+    const adjustment = difference ? " · " + signed(difference) + (difference > 0 ? " acima da progressão" : " abaixo da progressão") : "";
+    document.querySelector("#attribute-hint").textContent = `${used} na ficha · ${expected} pela progressão do NEX ${agent.nex}%` + adjustment;
   },
   document.querySelector("#attribute-status"),
 );

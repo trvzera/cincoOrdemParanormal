@@ -408,6 +408,7 @@ catalogSearch.oninput = renderCatalog;
 
 newHomebrew.onclick = () => {
   homebrewForm.reset();
+  buildHomebrewEffectFields(document.querySelector("#catalog-homebrew-effect"), !isAbility());
   homebrewForm.querySelector(".catalog-homebrew-filters").hidden = isAbility();
   catalogResults.hidden = true;
   document.querySelector(".catalog-filters").hidden = true;
@@ -435,7 +436,7 @@ homebrewForm.onsubmit = (event) => {
   try {
     const entries = catalogHomebrews();
     const entry = { id: newAgentId(), name, description: fields.description.value.trim(),
-      bonus:fields.bonus.value.trim(), homebrew: true };
+      bonus:fields.bonus.value.trim(), homebrew: true, custom:readHomebrewEffect(new FormData(homebrewForm)) };
     if (!isAbility()) Object.assign(entry, { element: fields.element.value, circle: Number(fields.circle.value) });
     const repeated = entries.some((saved) => normalized(saved.name) === normalized(name) &&
       saved.element === entry.element && saved.circle === entry.circle);
@@ -448,8 +449,8 @@ homebrewForm.onsubmit = (event) => {
     changeCatalogSource(true);
     catalogStatus.textContent = name + " foi salvo em Homebrews.";
     catalogResults.querySelector("summary")?.focus();
-  } catch {
-    catalogStatus.textContent = "Não foi possível salvar o homebrew. Verifique o espaço disponível no navegador.";
+  } catch (error) {
+    catalogStatus.textContent = error.name === "QuotaExceededError" ? "O armazenamento do navegador está cheio." : error.message;
   }
 };
 

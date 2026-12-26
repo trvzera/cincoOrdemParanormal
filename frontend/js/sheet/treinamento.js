@@ -1,7 +1,7 @@
 function showTrainingStatus(state) {
-  const counts = [state.baseLeft === 1 ? "1 livre" : `${state.baseLeft} livres`];
-  if (agent.nex >= 35) counts.push(state.advanceLeft === 1 ? "1 avanço" : `${state.advanceLeft} avanços`);
-  if (state.powerLeft) counts.push(`${state.powerLeft} do poder`);
+  const counts = [state.baseLeft === 1 ? "1 perícia para treinar" : `${state.baseLeft} perícias para treinar`];
+  if (agent.nex >= 35) counts.push(state.advanceLeft === 1 ? "1 grau para subir" : `${state.advanceLeft} graus para subir`);
+  if (state.powerLeft) counts.push(`${state.powerLeft} pelo poder Treinamento em Perícia`);
   document.querySelector("#training-status").textContent = freeMode() ? "Graus livres" : counts.join(" · ");
   const note = document.querySelector("#training-note");
   note.hidden = !state.suspended.length;

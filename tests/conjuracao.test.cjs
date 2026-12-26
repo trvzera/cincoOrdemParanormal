@@ -6,7 +6,7 @@ const {runInNewContext} = require("node:vm");
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
   "entradas","equipamentos","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
+const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
@@ -51,6 +51,20 @@ test("dispensar componentes não dispensa círculo ou afinidade", () => {
 test("multiplica o dano da Deflagração e soma Ritual Potente uma vez", () => {
   assert.equal(r.ritualRoll("3d10×10",3,()=>0).total,33);
   assert.equal(r.ritualRoll("2d8+2",3,()=>0).total,7);
+});
+
+test("Predileto reconhece homebrew aprendido, acumula com Conjuração e respeita o mínimo de PE", () => {
+  const entry = {id:"ritual-autor",name:"Fagulha",homebrew:true,circle:1,element:"Energia",
+    custom:{formula:"3d10-2",discente:"(+2 PE) · Duas fagulhas",discenteFormula:"4d10"}};
+  const caster = {...agent,rituals:[entry],favoriteRitual:entry.id,addedAbilities:[{name:"Ritual Predileto"}]};
+  const spell = {entry,data:r.cardData(entry,true),accessory:true};
+  const plan = r.castRequirements(caster,spell,1,"",true);
+  assert.deepEqual(Array.from(plan.discounts),["Ritual Predileto","Conjuração"]);
+  assert.equal(plan.formula,"4d10");
+  assert.equal(r.abilityPayment({base:plan.base+plan.extra,minimum:plan.base,surcharge:0,
+    reduction:plan.discounts.length,spent:0,balance:8,limit:5,free:false}).cost,1);
+  assert.equal(r.castRequirements({...caster,rituals:[]},spell,1,"",true).discounts.length,0);
+  assert.equal(r.ritualRoll("3d10-2",0,()=>0).total,1);
 });
 
 test("Barganha Insana restaura PV e PE e só cobra SAN permanente ao fim da cena", () => {

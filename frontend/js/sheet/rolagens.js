@@ -111,9 +111,10 @@ function rollTest(attribute, skill, attack, context = "", ability = null, agains
   });
 }
 
-function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true, price = 0 }) {
+function presentRoll({ title, subtitle, dice = [], kept, total, result, label, detail, notes = [], sound = true, price = 0, logDetails = [] }) {
   if (typeof sharedSheet !== "undefined" && sharedSheet) {
-    sharedSheet.roll([title, subtitle, dice.length && "[" + dice.join(", ") + "]", detail, label, total == null ? "" : String(total)].filter(Boolean).join(" · "));
+    sharedSheet.roll([title, subtitle, dice.length && "[" + dice.join(", ") + "]", detail, label,
+      total == null ? "" : String(total), ...logDetails].filter(Boolean).join(" · ").slice(0,1000));
   }
   clearTimeout(toastTimer);
   if (sound) playRollSounds(result === "critical" ? 20 : result === "failure" ? 1 : null);
@@ -272,18 +273,24 @@ function renderSkills() {
     heading.className = "skill-name";
     heading.setAttribute("aria-haspopup", "dialog");
     heading.onclick = () => showSkill(name);
-    const tags = [];
-    if (!agent.homebrew && agent.origin === "Escritor" && agent.readingSkill === name) tags.push("Treinado até o fim da cena");
-    if (!agent.homebrew && agent.origin === "Revoltado" && agent.solo) tags.push("Antes Só... +1");
-    if (trainedOnly.has(name)) tags.push("Só treinado");
-    if (loadSkills.has(name)) {
-      const penalty = skillModifiers(agent, name, calculated?.overloaded).penalty;
-      tags.push(penalty ? "Carga −" + penalty : "Carga");
+    const breakdown = textNode(heading, "small", "");
+    breakdown.className = "skill-tags";
+    const automatic = equipmentSkillEffect(agent, name);
+    const solo = Number(!agent.homebrew && agent.origin === "Revoltado" && agent.solo === true);
+    const extraAutomatic = automatic.bonus + solo;
+    const modifiers = skillModifiers(agent, name, calculated?.overloaded);
+    function showBreakdown(extra) {
+      const sources = [
+        modifiers.rank && signed(modifiers.rank) + (agent.readingSkill === name && (state.active[name] || 0) < 5 ? " Bagagem de Leitura" : " treinamento"),
+        automatic.bonus && signed(automatic.bonus) + " " + automatic.source,
+        solo && "+1 Antes Só...",
+        extra && signed(extra) + " ajuste manual",
+        modifiers.penalty && signed(-modifiers.penalty) + " carga ou proteção",
+      ].filter(Boolean);
+      const total = modifiers.total + extra - modifiers.extra;
+      breakdown.textContent = signed(total) + " total" + (sources.length ? " · " + sources.join(" · ") : "");
     }
-    if (kitSkills.has(name)) tags.push("Kit");
-    const equipment = equipmentSkill(agent, name);
-    if (equipment) tags.push("Item +" + equipment);
-    if (tags.length) textNode(heading, "small", tags.join(" · ")).className = "skill-tags";
+    showBreakdown(modifiers.extra);
     const code = skillData[name][0];
     textNode(row, "abbr", code).title = attributeCodes[code];
     const select = document.createElement("select");
@@ -304,21 +311,23 @@ function renderSkills() {
     const input = document.createElement("input");
     input.type = "number";
     input.step = "1";
-    input.value = extra;
+    input.value = extra + extraAutomatic;
     input.setAttribute("aria-label", "Bônus extra de " + name);
+    input.title = "Inclui bônus de itens e habilidades. Digite o total extra que deseja.";
     input.addEventListener("focus", () => input.select());
     input.onkeydown = (event) => {
       if (event.key === "Enter") input.blur();
       if (event.key === "Escape") {
-        input.value = agent.bonuses?.[name] ?? 0;
+        input.value = (agent.bonuses?.[name] ?? 0) + extraAutomatic;
         input.blur();
       }
     };
     input.onchange = () => {
-      const bonus = input.valueAsNumber;
+      const bonus = input.valueAsNumber - extraAutomatic;
       if (!Number.isSafeInteger(bonus) || !saveChanges({ bonuses: { ...agent.bonuses, [name]: bonus } })) {
-        input.value = agent.bonuses?.[name] ?? 0;
+        input.value = (agent.bonuses?.[name] ?? 0) + extraAutomatic;
       }
+      showBreakdown(agent.bonuses?.[name] ?? 0);
       showDefense();
       showCombat();
     };

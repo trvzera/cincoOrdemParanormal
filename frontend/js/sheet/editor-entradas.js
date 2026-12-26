@@ -57,7 +57,10 @@ function applyEntry(dialog, row, values) {
     Object.assign(calculated, {defense:stats.defense, speed:stats.speed, effortLimit:stats.effortLimit});
     renderAttributes();
   }
-  if (row.ritual) renderLearnedRituals();
+  if (row.ritual) {
+    renderLearnedRituals();
+    renderLearnedAbilities();
+  }
   else if ("originUse" in changes || "solo" in changes) {
     abilityResult.hidden = true;
     refreshOriginUse();
@@ -81,6 +84,9 @@ function editOwned(row) {
     label.hidden = !row.ritual;
     label.querySelector("textarea,select").disabled = !row.ritual;
   });
+  const customEffect = document.querySelector("#entry-homebrew-effect");
+  customEffect.replaceChildren();
+  customEffect.hidden = !row.entry.homebrew;
   const elements = row.ritual && row.entry.variable ? variableElements : [...variableElements, "Medo"];
   fields.element.replaceChildren(...elements.map((element) => new Option(element, element)));
   if (!row.ritual) fields.element.prepend(new Option("Sem elemento", ""));
@@ -88,6 +94,7 @@ function editOwned(row) {
   for (const field of entryEditor.querySelectorAll("[name]")) {
     field.value = row.data[field.name] ?? "";
   }
+  if (row.entry.homebrew) buildHomebrewEffectFields(customEffect,row.ritual,row.data,true);
   const bonusRule = !row.entry.homebrew && automatedBonuses.get(row.entry.name);
   const example = bonusRule ? defaultEntryBonus(row.entry.name) : "+2 na Defesa";
   fields.bonus.placeholder = example;
@@ -99,14 +106,24 @@ function editOwned(row) {
     : "Escreva o valor e onde ele se aplica na mesa.";
   validateBonus();
   let previousCircle = row.data.circle;
-  fields.circle.onchange = () => {
+  if (row.ritual) fields.circle.onchange = () => {
     if (fields.cost.value === String(circleCost[previousCircle])) fields.cost.value = circleCost[fields.circle.value];
     previousCircle = fields.circle.value;
   };
   entryEditor.onsubmit = (event) => {
     event.preventDefault();
-    const values = Object.fromEntries(Array.from(new FormData(entryEditor), ([key, value]) => [key, value.trim()]));
-    applyEntry(entryDialog, row, values);
+    try {
+      const data = new FormData(entryEditor);
+      if (row.entry.homebrew) readHomebrewEffect(data);
+      const values = Object.fromEntries(Array.from(data, ([key, value]) => [key, value.trim()]));
+      if (row.entry.homebrew) {
+        for (const input of customEffect.querySelectorAll("[name]:disabled")) values[input.name] = "";
+        if (!values.cost && row.ritual) values.cost = String(circleCost[values.circle]);
+      }
+      applyEntry(entryDialog, row, values);
+    } catch (error) {
+      entryError(entryDialog,error.message);
+    }
   };
   entryDialog.showModal();
   entryDialog.scrollTop = 0;

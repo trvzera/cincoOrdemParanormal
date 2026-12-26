@@ -107,9 +107,17 @@ function appendUpgrade(panel, entry, value) {
   appendHighlighted(textNode(body,"p",""),entry.effect);
   if (entry.choice) {
     const select = upgradeSelect(body, "Escolha para " + entry.name, upgradeChoices(entry), value);
+    if (entry.choice === "ritual") {
+      const learned = ownedEntries(agent,true).filter(row => row.entry.homebrew && row.data.circle === 1 && row.data.element !== "Varia");
+      for (const row of learned) select.add(new Option(row.data.name + " · Homebrew", accessoryRitualKey(row.entry)));
+      const item = agent.inventory[editingItem] || itemSource;
+      if (value?.startsWith("ficha:") && ![...select.options].some(option => option.value === value) &&
+          item?.conjurationRitual) select.add(new Option(cardData(item.conjurationRitual,true).name, value));
+      if ([...select.options].some(option => option.value === value)) select.value = value;
+    }
     const detail = entry.element === "Varia" ? null : textNode(summary.querySelector(".entry-heading"),"small","");
     function updateChoice() {
-      if (detail) detail.textContent = select.value;
+      if (detail) detail.textContent = select.selectedOptions[0]?.textContent;
       else showElement(card,flag,{element:select.value});
     }
     select.oninput = updateChoice;
@@ -190,6 +198,11 @@ function readUpgradeFields(item) {
   for (const card of itemPanels.querySelectorAll(".applied-upgrades > details")) {
     item.mods[card.dataset.name] = card.querySelector("select")?.value ?? true;
   }
+  const spell = item.mods.Conjuração;
+  if (typeof spell === "string" && spell.startsWith("ficha:")) {
+    const row = ownedEntries(agent,true).find(({entry,data}) => entry.homebrew && data.circle === 1 && accessoryRitualKey(entry) === spell);
+    if (row) item.conjurationRitual = row.entry;
+  } else delete item.conjurationRitual;
   if (itemFields.thickAmmo) item.thickAmmo = itemFields.thickAmmo.checked;
   if (itemFields.fullDay) item.fullDay = Boolean(item.mods.Vitalidade || item.mods["Esforço Adicional"]) &&
     itemFields.fullDay.getAttribute("aria-pressed") === "true";
@@ -268,7 +281,13 @@ function combatEquipmentActions() {
 function ritualFromAccessory(item) {
   if (!item.equipped || item.model === "Vestimenta" && !item.held) return;
   const selection = item.mods?.Conjuração;
-  if (selection) return savedRitual(selection);
+  if (typeof selection !== "string") return;
+  if (selection.startsWith("ficha:")) {
+    const live = ownedEntries(agent,true).find(({entry,data}) => entry.homebrew && data.circle === 1 && accessoryRitualKey(entry) === selection);
+    return live?.entry || item.conjurationRitual;
+  }
+  const book = savedRitual(selection);
+  return (book && ownedEntries(agent,true).find(({entry}) => ritualIdentity(entry) === ritualIdentity(book))?.entry) || book;
 }
 
 function showItemRituals() {
@@ -277,11 +296,11 @@ function showItemRituals() {
   const listed = new Set();
   for (const item of agent.inventory) {
     const entry = ritualFromAccessory(item);
-    if (!entry || listed.has(entry.id)) continue;
-    listed.add(entry.id);
+    if (!entry || listed.has(ritualIdentity(entry))) continue;
+    listed.add(ritualIdentity(entry));
     if (!panel.children.length) textNode(panel, "h3", "Conjuração").className = "entry-section";
     const data = cardData(entry,true);
-    const known = agent.rituals?.some(saved => savedRitual(saved)?.id === entry.id);
+    const known = ownedEntries(agent,true).some(({entry:learned}) => ritualIdentity(learned) === ritualIdentity(entry));
     const card = textNode(panel,"details","");
     card.className = "owned-entry";
     cardHeading(textNode(card,"summary",""), card, data);
@@ -310,7 +329,7 @@ function ritualStorage(parent, item, index) {
       if (!saveChanges({inventory})) return;
       showCombat();
       const tier = item.storedTier || 0;
-      const formula = ritualDice.get(item.storedRule)?.[tier];
+      const formula = ritualFormulaParts(item.storedFormula)?.expression || ritualDice.get(item.storedRule)?.[tier];
       const roll = formula ? ritualRoll(formula) : {};
       const label = formula ? ritualLabel({ruleName:item.storedRule},tier) : "Resolva o efeito na mesa";
       presentRoll({...roll, title:item.storedRitual, label, result:"normal",
