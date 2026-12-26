@@ -78,6 +78,27 @@ class Table(unittest.TestCase):
         self.cmd("end", self.p, status=403)
         self.assertEqual(self.gm.get(self.url+"?since="+str(self.get()["version"])).status_code, 204)
 
+    def test_manual_combat_scene_order_and_undo(self):
+        self.post("edit", name="A serra", roundMode="manual")
+        state = self.post("scene", name="Primeiro", kind="Combate", tie="agi")
+        first = next(iter(state["scenes"]))
+        state = self.post("scene", name="Segundo", kind="Combate", tie="agi")
+        self.key = list(state["scenes"])[1]
+        state = self.cmd("scene-order", offset=-1)
+        self.assertEqual(list(state["scenes"]), [self.key, first])
+        self.post("start", scene=self.key)
+        self.cmd("begin")
+        self.cmd("manual-turn", unit=self.a)
+        self.assertEqual(self.live()["current"], self.a)
+        self.assertIsNone(self.get(self.p)["agents"][self.a]["clock"])
+        self.cmd("manual-round")
+        self.assertEqual(self.live()["round"], 2)
+        self.cmd("turn-undo")
+        self.assertEqual((self.live()["round"], self.live()["current"]), (1, self.a))
+        self.cmd("manual-round")
+        self.post("notes", notes="Alterado após o avanço")
+        self.post("turn-undo", status=400, scene=self.key, step=self.live()["step"])
+
     def test_revision_and_limits(self):
         self.post("sheet", id=self.a, rev=1, **agent("Nova"))
         self.post("sheet", self.p, 409, id=self.a, rev=1, **agent("Antiga"))

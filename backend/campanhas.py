@@ -51,11 +51,15 @@ def connect():
 
 
 def details(c):
-    return {k: c[k] for k in ("id", "name", "description", "cover")}
+    return dict(**{k: c[k] for k in ("id", "name", "description", "cover")},
+                roundMode=c.get("roundMode", "automatic"))
 
 
 def metadata(data):
-    return dict(name=text(data["name"], 90), description=text(data.get("description", ""), 3000, False))
+    mode = data.get("roundMode", "automatic")
+    check(mode in ("automatic", "manual"))
+    return dict(name=text(data["name"], 90), description=text(data.get("description", ""), 3000, False),
+                roundMode=mode)
 
 
 def sheet_input(d, key):
@@ -90,6 +94,8 @@ def sheet_input(d, key):
 def update(c, d):
     gm = c["gm"] == g.actor
     action = d["action"]
+    if action != "turn-undo":
+        c.pop("turnUndo", None)
     if action == "join":
         if g.actor not in c["members"]:
             if not secrets.compare_digest(c["invite"], d.get("invite", "")):
@@ -172,7 +178,7 @@ def update(c, d):
         else:
             raise PermissionError
     elif action == "edit" and gm:
-        c.update(metadata(d))
+        c.update(metadata({"roundMode": c.get("roundMode", "automatic"), **d}))
     elif action == "cover" and gm:
         cover = d["cover"]
         check(not cover or len(cover) <= 1500000 and IMAGE.fullmatch(cover), "Imagem inválida ou muito grande.")
@@ -197,6 +203,9 @@ def show_scene(c, s, gm, agents):
     if not gm and s["status"] == "planned":
         return result
     if s["kind"] == "Combate":
+        result["roundMode"] = s.get("roundMode", "automatic")
+        if gm:
+            result["canUndoTurn"] = c.get("turnUndo", {}).get("scene", {}).get("id") == s["id"]
         if not gm:
             result["units"] = {}
             for k, u in s["units"].items():

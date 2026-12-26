@@ -9,6 +9,7 @@
   const values = Object.values;
   const dishes = ["Favorito","Nutritivo","Energético","Rápido"];
   const types = ["Investigação","Combate","Interlúdio"];
+  const roundModes = [["automatic","Automático · turnos, duração e PE"],["manual","Manual · o mestre escolhe quem age"]];
   const symbol = kind => icon(["search","d20","book-open"][types.indexOf(kind)]);
   const btn = (cmd, label, key = "", glyph = "", style = "") =>
     `<button type="button" class="ctl ${style}" data-cmd="${cmd}" data-key="${esc(key)}">${glyph ? icon(glyph) : ""}${esc(label)}</button>`;
@@ -70,6 +71,7 @@
     modal(edit ? "Editar campanha" : "Criar campanha",
       field("name","Nome da campanha",edit ? state.name : "","required maxlength=90 autofocus") +
       area("description","Descrição",edit ? state.description : "") +
+      select("roundMode","Controle padrão de combate",roundModes,state?.roundMode || "automatic") +
       (edit ? "" : field("player","Seu nome como mestre","","required maxlength=60") +
        hint("O acesso de mestre fica neste navegador. Guarde os dados do site para manter o acesso.")),
       data => send("edit",data), edit ? "Salvar" : "Criar campanha");
@@ -204,7 +206,7 @@
   function createScene() {
     modal("Criar cena",field("name","Nome da cena") + select("kind","Tipo de cena",types) + '<div id="options"></div>',d=>{
       const data = {name:d.name,kind:d.kind};
-      if (d.kind==="Combate") data.tie = d.tie;
+      if (d.kind==="Combate") Object.assign(data,{tie:d.tie,roundMode:d.roundMode});
       if (d.kind==="Investigação") {
         data.basic = d.basic;
         data.limit = +d.limit;
@@ -219,6 +221,7 @@
     const refresh = () => {
       const kind = form.elements.kind.value;
       form.querySelector("#options").innerHTML = kind==="Combate" ?
+        select("roundMode","Controle deste combate",roundModes,state?.roundMode || "automatic") +
         select("tie","Desempate", [["book","Nova rolagem entre empatados · livro, p. 83"],["agi","Maior Agilidade, depois sorte"]]) +
         hint("Adicione criaturas e NPCs depois de criar a cena. Os agentes entram ao iniciar.") :
         kind==="Investigação" ? area("basic","Pista básica · revelada no início","","required maxlength=2000") +
@@ -510,12 +513,14 @@
     form.querySelector(".sheet-scroll").scrollTop=0;
   }
   function combat(s) {
+    const manual = s.roundMode === "manual";
     const gm=state.gm, live=s.status==="live";
     const missing=values(state.agents).filter(a=>!s.units[a.id]);
     const items=s.order.map(k=>{
       const u=s.units[k], a=state.agents[k], current=k===s.current;
       const canRoll = live && (gm || a?.mine) && (u.value==null || (!s.round && gm));
       const buttons=(a ? sheetLink(a) : gm ? btn("unit","Ficha",k) : "") +
+        (gm && manual && live && s.round && !s.paused && !current ? btn("manual-turn","Dar a vez",k) : "") +
         (canRoll ? btn("initiative",u.value==null?"Iniciativa":"Corrigir",k,"d20") : "") +
         (gm && live && !s.round ? btn("surprise",u.first===2 ? "Remover surpresa" : "Surpreendido",k) : "") +
         (gm && live && u.waiting ? btn("resume","Agir agora",k) : "") +
@@ -525,10 +530,14 @@
           u.info?.Iniciativa==="Manual" && u.value==null && "Informe a iniciativa manualmente",u.waiting && "Aguardando",s.done?.includes(k) && "Já agiu",u.info && u.hp+"/"+u.max+" PV"].filter(Boolean).join(" · "))}</div></div>${row(buttons)}</article>`;
     }).join("");
     return (live ? `<div class="callout"><h3>${s.round ? "Rodada "+s.round+" · "+(s.paused ? "Em pausa" : esc(s.units[s.current]?.name || "Aguardando avanço")) : "Iniciativa"}</h3>
-      ${!s.round ? hint("Role pelo sistema ou informe o total. Inimigos usam um teste conjunto com o menor bônus.") : ""}
+      ${manual ? hint("Controle manual · o mestre escolhe os turnos e acompanha os efeitos na mesa.") :
+        !s.round ? hint("Role pelo sistema ou informe o total. Inimigos usam um teste conjunto com o menor bônus.") : ""}
       ${gm ? row(s.round ? btn("pause",s.paused?"Retomar":"Pausar") + (s.paused ? "" :
-        (s.current ? btn("delay","Atrasar turno") : "") + btn("next","Avançar","","arrow-right","light")) :
-        btn("rollAll","Rolar pendentes","","d20") + btn("begin","Começar rodadas","","arrow-right","light")) : ""}</div>` : "") +
+        (manual ? btn("manual-round","Nova rodada","","arrow-right","light") :
+          (s.current ? btn("delay","Atrasar turno") : "") + btn("next","Avançar","","arrow-right","light"))) +
+        (s.canUndoTurn ? btn("turn-undo","Desfazer avanço") : "") :
+        (!manual ? btn("rollAll","Rolar pendentes","","d20") : "") +
+        btn("begin","Começar rodadas","","arrow-right","light") + (s.canUndoTurn ? btn("turn-undo","Desfazer avanço") : "")) : ""}</div>` : "") +
       (items || hint("Nenhum participante na cena.")) +
       (gm && s.status!=="ended" ? row(btn("threat","Adicionar criatura ou NPC",s.id,"plus") +
         (live && missing.length ? btn("include","Incluir agente") : "")) : "");
@@ -622,8 +631,8 @@
     const units = s.kind === "Combate" ? Object.entries(s.units).map(([id,u]) => [id,u.name]) :
       values(state.agents).map(a => [a.id,a.name]);
     const durations = [["scene","Até o fim da cena"],["manual","Encerramento manual"]];
-    if (s.round) durations.push(["round-end","Até o fim da rodada atual"]);
-    if (s.kind === "Combate" && s.round) durations.push(
+    if (s.round && s.roundMode !== "manual") durations.push(["round-end","Até o fim da rodada atual"]);
+    if (s.kind === "Combate" && s.round && s.roundMode !== "manual") durations.push(
       ["rounds","Rodadas · início do turno do participante"], ["turn-end","Fim deste turno"],
       ["next-end","Fim do próximo turno do participante"], ["sustain","Sustentado · 1 PE por turno"]);
     modal("Registrar efeito",field("name","Habilidade, ritual ou condição","","required maxlength=120") +
@@ -638,12 +647,18 @@
   }
 
   function scenesPanel() {
-    return section("Cenas",values(state.scenes).map(s=>{
+    const scenes = values(state.scenes);
+    const planned = scenes.filter(scene => scene.status === "planned");
+    return section("Cenas",scenes.map(s=>{
       const live=s.status==="live", ready=s.status==="planned";
+      const index = planned.indexOf(s);
+      const orderControls = state.gm && ready ?
+        (index > 0 ? btn("scene-earlier","Subir",s.id,"","subtle") : "") +
+        (index < planned.length-1 ? btn("scene-later","Descer",s.id,"","subtle") : "") : "";
       return `<article class="between"><div class="identity">${symbol(s.kind)}<div><h3>${esc(s.name)}</h3>
         ${hint(s.kind+" · "+(live?"Em andamento":ready?"Planejada":"Encerrada"))}</div></div>${row(
           (!live && (!ready || state.gm) ? btn("details","Ver cena",s.id) : "") +
-          (state.gm && ready && !state.active ? btn("start","Iniciar",s.id) : ""))}</article>`;
+          (state.gm && ready && !state.active ? btn("start","Iniciar",s.id) : "") + orderControls)}</article>`;
     }).join("") || hint("Nenhuma cena criada."),state.gm ? btn("new-scene","Criar cena","","plus") : "");
   }
   function render() {
@@ -721,6 +736,8 @@
           (s.kind==="Investigação" ? hint(s.basic)+s.points.map(p=>hint(p.name+" · DT "+p.dt+"\n"+p.clues.join("\n"))).join("") :
             hint(s.rest+" · "+s.meals.join(" · "))) : sceneContent(s));
       case "start": return sceneCmd(cmd,{},s);
+      case "scene-earlier": case "scene-later":
+        return sceneCmd("scene-order",{offset:cmd === "scene-earlier" ? -1 : 1},s);
       case "extended-form": return createExtended(s);
       case "extended-roll-form": return recordExtended(s,k);
       case "extended-aid-form": return aidExtended(s,k);

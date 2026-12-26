@@ -1,5 +1,6 @@
 """Regras da mesa. As fichas, a ordem e a cena são gravadas na mesma transação."""
 import re
+from copy import deepcopy
 from secrets import randbelow, token_hex
 from time import time
 
@@ -40,7 +41,9 @@ def scene(data):
     s = dict(id=uid(), name=text(data["name"], 100), kind=kind, status="planned", round=0, step=0)
     if kind == "Combate":
         check(data["tie"] in ("book", "agi"))
-        s.update(tie=data["tie"], units={}, done=[], current=None, paused=False)
+        mode = data.get("roundMode", "automatic")
+        check(mode in ("automatic", "manual"))
+        s.update(tie=data["tie"], units={}, done=[], current=None, paused=False, roundMode=mode)
     elif kind == "Investigação":
         points = []
         check(0 < len(data["points"]) <= 80)
@@ -159,7 +162,7 @@ def order(s):
 def effort_clock(s, key):
     if not s or not s["round"] or s["status"] != "live":
         return None
-    if s["kind"] == "Combate" and s["current"] and key in s["units"]:
+    if s["kind"] == "Combate" and s.get("roundMode") != "manual" and s["current"] and key in s["units"]:
         slot = s.get("opened", {}).get(s["current"], [0, 0])[1]
     elif s["kind"] == "Investigação":
         slot = 0
@@ -224,6 +227,8 @@ def register_effect(c, s, data, unit, sheet=None):
     check(s and s["status"] == "live" and s["kind"] != "Interlúdio", "Inicie uma cena de combate ou investigação.")
     kind = data["kind"]
     check(kind in EFFECT_KINDS)
+    if s.get("roundMode") == "manual":
+        check(kind in ("scene", "manual"), "No combate manual, escolha duração de cena ou encerramento manual.")
     if kind == "round-end":
         check(s["round"], "Comece as rodadas antes de usar essa duração.")
     if kind not in ("scene", "manual", "round-end"):
@@ -435,7 +440,7 @@ def extended_test(c, s, d):
 
 def advance(c, s):
     s["current"] = None
-    if not s["round"] or not s["units"]:
+    if not s["round"] or not s["units"] or s.get("roundMode") == "manual":
         return
     for _ in range(2):
         for key in order(s):
@@ -485,6 +490,17 @@ def combat(c, s, d, gm):
             if u["value"] is None and u.get("info", {}).get("Iniciativa") != "Manual":
                 initiative(c, s, k, None, gm)
         break_ties(c, s)
+    elif cmd == "begin" and s.get("roundMode") == "manual":
+        check(not s["round"])
+        s["round"] = 1
+    elif cmd == "manual-turn" and s.get("roundMode") == "manual":
+        check(s["round"] and not s["paused"] and key in units, "Escolha um participante da rodada.")
+        if s["current"] and s["current"] != key and s["current"] not in s["done"]:
+            s["done"].append(s["current"])
+        s["current"] = key
+    elif cmd == "manual-round" and s.get("roundMode") == "manual":
+        check(s["round"] and not s["paused"], "Inicie ou retome o combate.")
+        s.update(round=s["round"] + 1, current=None, done=[])
     elif cmd == "begin":
         check(not s["round"] and units and all(u["value"] is not None for u in units.values()),
               "Preencha todas as iniciativas antes de começar.")
@@ -492,6 +508,7 @@ def combat(c, s, d, gm):
         s["round"] = 1
         advance(c, s)
     elif cmd in ("next", "delay", "resume"):
+        check(s.get("roundMode") != "manual", "Escolha o turno manualmente.")
         check(s["round"] and not s["paused"], "Retome o combate primeiro.")
         check(all(u["value"] is not None for u in units.values()), "Resolva a iniciativa dos novos participantes.")
         current = s["current"]
@@ -678,10 +695,21 @@ def apply_rest(c, s, d):
 def command(c, d, gm):
     cmd = d["action"]
     if cmd == "scene" and gm:
-        s = scene(d)
+        s = scene({"roundMode": c.get("roundMode", "automatic"), **d})
         c["scenes"][s["id"]] = s
         return
     s = c["scenes"][d["scene"]]
+    if cmd == "scene-order" and gm:
+        check(s["status"] == "planned", "Só cenas planejadas podem mudar de posição.")
+        keys = list(c["scenes"])
+        planned = [key for key in keys if c["scenes"][key]["status"] == "planned"]
+        position = planned.index(s["id"])
+        offset = number(d["offset"], -1, 1)
+        check(offset and 0 <= position + offset < len(planned), "A cena já está nessa extremidade.")
+        first, second = keys.index(s["id"]), keys.index(planned[position + offset])
+        keys[first], keys[second] = keys[second], keys[first]
+        c["scenes"] = {key: c["scenes"][key] for key in keys}
+        return
     if cmd == "start" and gm:
         check(not c["active"] and s["status"] == "planned", "Já existe uma cena ativa ou encerrada.")
         c["active"] = s["id"]
@@ -703,7 +731,21 @@ def command(c, d, gm):
     check(c["active"] == s["id"], "Esta cena não está ativa.")
     if cmd not in ("initiative", "plan") and d.get("step") != s["step"]:
         raise RuntimeError("A cena mudou. Confira a nova rodada antes de continuar.")
-    if cmd == "end" and gm:
+    if cmd == "turn-undo" and gm:
+        undo = c.pop("turnUndo", None)
+        check(undo and undo["scene"]["id"] == s["id"], "A cena mudou depois do avanço.")
+        previous = undo["scene"]
+        for key, unit in previous["units"].items():
+            if s["units"][key].get("photo"):
+                unit["photo"] = s["units"][key]["photo"]
+        c["scenes"][s["id"]] = {**previous, "step": s["step"] + 1}
+        c["effects"] = undo["effects"]
+        c["log"] = undo["log"]
+        for key, sheet in undo["sheets"].items():
+            record = c["agents"][key]
+            record.update(sheet=sheet, rev=record["rev"] + 1)
+        log(c, "Avanço desfeito · " + s["name"])
+    elif cmd == "end" and gm:
         if s["kind"] == "Interlúdio":
             apply_rest(c, s, d)
         for key, effect in scene_effects(c, s):
@@ -718,7 +760,16 @@ def command(c, d, gm):
         extended_test(c, s, d)
         s["step"] += 1
     elif s["kind"] == "Combate":
-        combat(c, s, d, gm)
+        if gm and cmd in ("begin", "next", "delay", "resume", "manual-turn", "manual-round"):
+            snapshot = deepcopy(dict(scene=s, effects=c.get("effects", {}), log=c["log"]))
+            for unit in snapshot["scene"]["units"].values():
+                unit.pop("photo", None)
+            before = {key: (record["rev"], deepcopy(record["sheet"])) for key, record in c["agents"].items()}
+            combat(c, s, d, gm)
+            snapshot["sheets"] = {key: sheet for key, (rev, sheet) in before.items() if c["agents"][key]["rev"] != rev}
+            c["turnUndo"] = snapshot
+        else:
+            combat(c, s, d, gm)
     elif cmd == "investigate" and gm and s["kind"] == "Investigação":
         investigate(c, s, d)
     elif cmd == "plan" and s["kind"] == "Interlúdio":

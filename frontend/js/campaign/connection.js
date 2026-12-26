@@ -89,7 +89,7 @@ function trackCampaignDuration(duration) {
   if (!duration || !scene || scene.kind === "Interlúdio") return undefined;
   const combat = scene.kind === "Combate" && sharedSheet.clock;
   const timed = ["rounds", "sustain", "turn-end", "next-end"].includes(duration.kind);
-  const manual = (timed && !combat) || (duration.kind === "round-end" && !scene.round);
+  const manual = (timed && !combat) || (duration.kind === "round-end" && (!scene.round || scene.roundMode === "manual"));
   return {...duration, kind:manual ? "manual" : duration.kind};
 }
 
