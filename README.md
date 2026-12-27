@@ -200,7 +200,8 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 - Em **Homebrews**, escolha o resultado e preencha os campos de execução, alcance, alvo, duração e resistência. Dano, cura e PV temporários podem ter fórmulas, como `3d8+2`. Informe o custo adicional, o círculo, a afinidade e a duração próprios nas versões Discente e Verdadeiro.
 - Na ficha, **Integrada** indica que há suporte para pelo menos parte do efeito. **Ativo** indica um efeito que já está aplicado. Edite as especialidades de Perito no cartão da habilidade. O campo de bônus de cada perícia soma o valor automático ao ajuste manual, e a linha sob a perícia identifica as fontes.
 - Em **Ritual Predileto**, escolha um ritual da ficha, inclusive homebrew. O ritual escolhido recebe redução de 1 PE, com piso de 1 PE após somar outras reduções. **Conjuração** também aceita homebrews de 1º círculo aprendidos na ficha. Ao conjurar, confira ou ajuste os dados, o tipo de dano e o alvo. A mesa aplica os resultados ao alvo.
-- Em **Perfil**, **Exportar PDF** abre a impressão do navegador. **Abrir retrato para OBS** mostra o retrato transparente em outra guia com PV, SAN e PE da ficha em tempo real. Em **Configurar retrato**, é possível enviar imagens ou GIFs para cada estado do personagem.
+- Em **Perfil → Exportar PDF**, selecione seu arquivo oficial **FichaDosAgentesEditavel.pdf** para baixar uma cópia preenchida e editável. O modelo fica salvo no navegador e os dados que excedem o espaço das duas páginas saem em páginas complementares.
+- **Abrir retrato para OBS** mostra o retrato transparente em outra guia com PV, SAN e PE da ficha em tempo real. Em **Configurar retrato**, é possível enviar imagens ou GIFs para cada estado do personagem.
 - Para usar a fonte de navegador do OBS, abra a ficha no servidor Flask do CINCO, gere o link em **Configurar retrato** e informe **1920 × 1080** na fonte. Mantenha a ficha aberta. O link dá acesso somente aos dados exibidos no retrato e pode ser desativado no mesmo painel.
 
 - As origens dos marca-páginas são Cientista Forense, Dublê, Escritor, Gaudério Abutre, Ginasta, Professor e Revoltado. Abra a habilidade de origem para ativar bônus situacionais e encerrar os efeitos da cena ou da rodada. Registre o bônus de Aula de Campo na ficha do aliado. Mobilidade Acrobática entra automaticamente na Defesa e no deslocamento.
@@ -262,6 +263,8 @@ O protótipo salva as fichas e os homebrews no `localStorage` do navegador. Volt
 Faltam as escolhas específicas de algumas origens, como a especialização de Profissão. A execução automática de rituais está em estudo. O bestiário cobre as criaturas e relíquias do livro básico. A seleção de NPCs é parcial.
 
 ## Testes
+
+A exportação usa [pdf-lib 1.17.1](https://www.npmjs.com/package/pdf-lib/v/1.17.1), incluída em `frontend/js/vendor/pdf-lib/` com sua licença MIT. O modelo preenchível é aberto a partir do arquivo que a pessoa seleciona.
 
 Com o ambiente Python ativado e Node.js disponível, execute os dois comandos. A suíte Python também compara os resultados do Flask e da versão estática.
 

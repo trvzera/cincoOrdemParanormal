@@ -30,15 +30,9 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 #cast-use { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
 #cast-result-summary { margin: 0; overflow-wrap: anywhere; }
 #catalog-homebrew-effect, #entry-homebrew-effect, #entry-linked-choices, .custom-upgrade, .homebrew-upgrade-groups { display: grid; gap: 10px; }
-#print-agent { display: none; }
-@media print {
-  body > :not(#print-agent) { display: none !important; }
-  #print-agent:not([hidden]) { display: block; color: #111; background: white; font: 11pt system-ui; padding: 0; }
-  #print-agent h2 { break-after: avoid; font-size: 14pt; }
-  #print-agent img { float: right; width: 28mm; height: 28mm; object-fit: cover; }
-  #print-agent p { white-space: pre-wrap; }
-  #print-agent li { break-inside: avoid; }
-}
+#pdf-dialog { width: min(520px, 100% - 28px); }
+#pdf-export-form { display: grid; gap: 13px; }
+#pdf-status { color: var(--secondary); margin: 0; overflow-wrap: anywhere; }
 .sheet.record {
   display: flex; flex-direction: column; min-width: 0; width: 100%; max-width: 1740px;
   padding: 0 max(24px, var(--safe-right)) max(12px, var(--safe-bottom)) max(24px, var(--safe-left));

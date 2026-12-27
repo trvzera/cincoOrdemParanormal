@@ -12,7 +12,7 @@
     <link rel="preload" as="image" href="../frontend/assets/atributos-700.webp" fetchpriority="high">
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
-    <link rel="stylesheet" href="../frontend/css/ficha.css?v=retrato">
+    <link rel="stylesheet" href="../frontend/css/ficha.css?v=exportacao-pdf">
     <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css?v=retrato">
@@ -67,7 +67,8 @@
       <script src="../frontend/js/sheet/afinidade.js"></script>
       <script src="../frontend/js/sheet/obs.js"></script>
       <script src="../frontend/js/sheet/ficha.js?v=retrato"></script>
-      <script src="../frontend/js/sheet/exportacao.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/dados-pdf.js"></script>
+      <script src="../frontend/js/sheet/exportacao.js?v=exportacao-pdf"></script>
     </template>
   </head>
   <body>
@@ -218,7 +219,7 @@
               <section id="profile" aria-label="Perfil" hidden>
                 <h2>Perfil</h2>
                 <div class="profile-exports">
-                  <button type="button" id="export-pdf" class="secondary-button">Exportar PDF</button>
+                  <button type="button" id="export-pdf" class="secondary-button" aria-haspopup="dialog">Exportar PDF</button>
                   <button type="button" id="export-obs" class="secondary-button">Abrir retrato para OBS</button>
                   <button type="button" id="obs-settings" class="secondary-button" aria-haspopup="dialog">Configurar retrato</button>
                 </div>
@@ -238,7 +239,22 @@
         </div>
       </div>
     </main>
-    <article id="print-agent" hidden></article>
+    <dialog id="pdf-dialog" aria-labelledby="pdf-heading">
+      <div class="modal-heading">
+        <h2 id="pdf-heading">Exportar ficha em PDF</h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+      </div>
+      <form id="pdf-export-form">
+        <p class="hint">Selecione o arquivo FichaDosAgentesEditavel.pdf. O navegador mantém o modelo para as próximas exportações.</p>
+        <label class="field">Modelo preenchível<input name="template" type="file" accept=".pdf,application/pdf"></label>
+        <label class="field">Nome do jogador (opcional)<input name="player" maxlength="100" autocomplete="off"></label>
+        <p id="pdf-status" role="status"></p>
+        <div class="modal-actions">
+          <button type="button" id="pdf-forget" class="secondary-button" disabled>Esquecer modelo</button>
+          <button type="submit" id="pdf-download" class="primary-button" disabled>Baixar PDF preenchido</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="sheet-progression" aria-labelledby="sheet-progression-heading">
       <div class="modal-heading">
         <h2 id="sheet-progression-heading">Progressão da classe</h2>
