@@ -57,9 +57,10 @@ const contextualBonuses = new Map(Object.entries({
 function cardData(entry, ritual) {
   const book = ritual && !entry.homebrew && ritualDescriptions[entry.name];
   const [action, range, target, duration, resistance] = book?.details || [];
+  const circle = ritual ? Number(entry.custom?.circle ?? entry.circle) || undefined : entry.circle;
   const base = {
-    name: entry.name, element: entry.element || "", circle: entry.circle,
-    cost: ritual ? String(circleCost[entry.circle] ?? "") : entry.homebrew ? "" : abilityCosts[entry.name] || "",
+    name: entry.name, element: entry.element || "", circle,
+    cost: ritual ? String(circleCost[circle] ?? "") : entry.homebrew ? "" : abilityCosts[entry.name] || "",
     execution: action && (action === "reação" ? "Reação" : "Ação " + action),
     range, target, targetLabel: ritualTarget(entry.name, target), duration, resistance,
     intro: entry.homebrew ? "" : (ritual ? ritualIntros : abilityIntros)[entry.name],
@@ -77,7 +78,7 @@ function cardData(entry, ritual) {
     defaultEntryBonus(entry.name) ?? contextualBonuses.get(entry.name) ?? [...new Set(modifiers)].join(" / ") : "");
   base.bonusLabel = !entry.homebrew ? automatedBonuses.get(entry.name)?.label : "";
   const trackNex = !ritual && !entry.homebrew ? entry.nex : null;
-  return { ...base, ...entry.custom, trackNex };
+  return { ...base, ...entry.custom, circle, trackNex };
 }
 
 function ownedEntries(character, ritual) {
@@ -99,6 +100,11 @@ function ownedEntries(character, ritual) {
   }));
   return rows.sort((a, b) => compareNames(a.group, b.group) ||
     (a.data.trackNex || 0) - (b.data.trackNex || 0) || compareNames(a.data.name, b.data.name));
+}
+
+function conjurationHomebrews(character) {
+  return ownedEntries(character,true).filter(({entry,data}) =>
+    entry.homebrew && data.circle === 1 && data.element !== "Varia");
 }
 
 const integratedAbilityEffects = {
@@ -190,6 +196,7 @@ function ownedChanges(character, row, values) {
   if (!values) {
     items.splice(index, 1);
     changes.initialEdits?.splice(index, 1);
+    if (ritual && character.favoriteRitual === ritualIdentity(entry)) changes.favoriteRitual = "";
     if (field === "addedAbilities" && entry.name === "Treinamento em Perícia" && !entry.homebrew &&
         !items.some((item) => !item.homebrew && item.name === entry.name)) changes.trainingPowers = [];
     return changes;
@@ -202,6 +209,9 @@ function ownedChanges(character, row, values) {
     updated.circle = Number(values.circle);
     updated.element = values.element;
     if (entry.variable && !entry.homebrew) updated.id = values.element + "/" + entry.name;
+    if (character.favoriteRitual === ritualIdentity(entry) && ritualIdentity(updated) !== ritualIdentity(entry)) {
+      changes.favoriteRitual = ritualIdentity(updated);
+    }
   }
   const base = cardData(updated, ritual);
   const custom = Object.fromEntries(Object.entries(values).filter(([key, value]) =>

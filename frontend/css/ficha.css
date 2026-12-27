@@ -16,11 +16,14 @@
 /* A ficha usa três áreas independentes. Em telas menores a navegação alterna as áreas. */
 body:has(.record) { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
-.agent-header .exit { margin: 0 auto 0 0; }
+.sheet-bar.agent-header { justify-content: flex-start; padding-inline: max(24px, var(--safe-left)) max(24px, var(--safe-right)); }
+.agent-header > .exit { margin: 0; }
 #open-sheet-progression { margin-block: 0 10px; }
 .profile-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px 14px; }
 #cast-outcome, #item-custom-upgrades fieldset { min-width: 0; margin-block: 12px; border: 1px solid var(--line); }
-#catalog-homebrew-effect, #entry-homebrew-effect, .custom-upgrade, .homebrew-upgrade-groups { display: grid; gap: 10px; }
+#cast-use { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+#cast-result-summary { margin: 0; overflow-wrap: anywhere; }
+#catalog-homebrew-effect, #entry-homebrew-effect, #entry-linked-choices, .custom-upgrade, .homebrew-upgrade-groups { display: grid; gap: 10px; }
 #print-agent { display: none; }
 @media print {
   body > :not(#print-agent) { display: none !important; }

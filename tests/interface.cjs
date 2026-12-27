@@ -761,10 +761,31 @@ async function run(engine) {
     // Cenário independente de patente alta, sem depender da ficha do fluxo de criação.
     await page.evaluate(() => localStorage.setItem("cinco:agents",JSON.stringify([{
       id:"modtest", name:"Teste de equipamento", nex:25, className:"Combatente",
-      origin:"Investigador", prestige:200, initialSetupPending:false, rituals:["Cicatrização"],
+      origin:"Investigador", prestige:200, initialSetupPending:false, favoriteRitual:"Morte/Cicatrização",
+      addedAbilities:[{name:"Ritual Predileto"}], rituals:["Cicatrização",
+        {id:"faisca",name:"Faísca",element:"Energia",circle:"1",custom:{outcome:"Dano",damageType:"Energia",formula:"2d6"}}],
       attributes:{Força:3, Agilidade:2, Intelecto:2, Presença:2, Vigor:2}, inventory:[],
     }])));
     await go("pages/ficha.html?id=modtest");
+    assert(await page.locator(".agent-header").evaluate(header => {
+      const children = [...header.children].filter(item => item.getClientRects().length);
+      const start = header.getBoundingClientRect().left + parseFloat(getComputedStyle(header).paddingLeft);
+      const first = children[0].getBoundingClientRect();
+      return Math.abs(first.left - start) < 1 && children[1].getBoundingClientRect().left - first.right < 24;
+    }));
+    await seeSection(1);
+    await page.locator("#powers summary").filter({hasText:"Ritual Predileto"}).click();
+    await page.getByRole("button",{name:"Editar Ritual Predileto",exact:true}).click();
+    const chosenRitual = page.locator("#entry-linked-choices select");
+    assert.equal(await chosenRitual.inputValue(),"Morte/Cicatrização");
+    await chosenRitual.selectOption("faisca");
+    await page.locator("#entry-editor").getByRole("button",{name:"Cancelar",exact:true}).click();
+    assert.equal((await savedAgent(page)).favoriteRitual,"Morte/Cicatrização");
+    await page.getByRole("button",{name:"Editar Ritual Predileto",exact:true}).click();
+    await chosenRitual.selectOption("faisca");
+    await page.locator("#entry-editor .primary-button").click();
+    await page.waitForSelector("#entry-dialog",{state:"hidden"});
+    assert.equal((await savedAgent(page)).favoriteRitual,"faisca");
     const saveItem = async () => {
       await click("#item-editor .primary-button");
       await page.waitForSelector("#item-dialog",{state:"hidden"});
@@ -837,6 +858,24 @@ async function run(engine) {
     await seeSection(2);
     assert.match(await page.innerText("#item-rituals"),/Cicatrização/);
     assert.equal(await page.locator("#rituals .use-ability").count(),0);
+    await seeSection(3);
+    await page.locator("#items summary").filter({hasText:"Utensílio"}).click();
+    await page.getByRole("button",{name:"Editar Utensílio",exact:true}).click();
+    await click('[data-name="Conjuração"] summary');
+    const conjuration = page.locator('[data-name="Conjuração"] select');
+    await conjuration.selectOption({label:"Faísca · Homebrew"});
+    await saveItem();
+    await seeSection(2);
+    await click("#item-rituals summary");
+    await page.getByRole("button",{name:"Usar Faísca com Utensílio",exact:true}).click();
+    assert.match(await page.innerText("#cast-result-summary"),/Dano · Energia · 2d6/);
+    assert.match(await page.innerText("#cast-preview"),/Ritual Predileto · Conjuração/);
+    assert(await page.locator("#cast-outcome").isHidden());
+    await click("#cast-edit-use");
+    await page.fill('#casting [name=formula]',"12");
+    await click("#cast-edit-use");
+    assert.match(await page.innerText("#cast-result-summary"),/Dano · Energia · 12/);
+    await page.keyboard.press("Escape");
     await page.evaluate(() => {
       const fighter = {id:"favorita", name:"Aniquilador", nex:40, className:"Combatente", origin:"Investigador",
         attributes:{Força:3,Agilidade:1,Intelecto:2,Presença:2,Vigor:2}, prestige:200, initialSetupPending:false,

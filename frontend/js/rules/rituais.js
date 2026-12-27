@@ -44,6 +44,11 @@ function resolveRitual(entry, element) {
 }
 
 function savedRitual(saved) {
+  if (saved && typeof saved === "object") {
+    const homebrew = saved.homebrew ?? !ritualCatalog.some(ritual => ritual.name === saved.name);
+    const circle = Number(saved.circle ?? saved.custom?.circle);
+    return { ...saved, homebrew, ...(Number.isInteger(circle) && {circle}) };
+  }
   if (typeof saved !== "string") return saved;
   const found = ritualCatalog.find((ritual) => ritual.id === saved || ritual.name === saved);
   if (found) return found;

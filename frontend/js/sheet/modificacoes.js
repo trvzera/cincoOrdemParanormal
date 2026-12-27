@@ -106,14 +106,26 @@ function appendUpgrade(panel, entry, value) {
   body.className = "entry-body";
   appendHighlighted(textNode(body,"p",""),entry.effect);
   if (entry.choice) {
-    const select = upgradeSelect(body, "Escolha para " + entry.name, upgradeChoices(entry), value);
+    const book = upgradeChoices(entry);
+    const select = upgradeSelect(body, "Escolha para " + entry.name, book, value);
     if (entry.choice === "ritual") {
-      const learned = ownedEntries(agent,true).filter(row => row.entry.homebrew && row.data.circle === 1 && row.data.element !== "Varia");
-      for (const row of learned) select.add(new Option(row.data.name + " · Homebrew", accessoryRitualKey(row.entry)));
+      const standard = document.createElement("optgroup");
+      standard.label = "Livro básico";
+      standard.append(...select.options);
+      const learned = document.createElement("optgroup");
+      learned.label = "Homebrews da ficha";
+      for (const {entry:ritual,data} of conjurationHomebrews(agent)) {
+        learned.append(new Option(data.name + " · Homebrew", accessoryRitualKey(ritual)));
+      }
       const item = agent.inventory[editingItem] || itemSource;
-      if (value?.startsWith("ficha:") && ![...select.options].some(option => option.value === value) &&
-          item?.conjurationRitual) select.add(new Option(cardData(item.conjurationRitual,true).name, value));
-      if ([...select.options].some(option => option.value === value)) select.value = value;
+      if (typeof value === "string" && value.startsWith("ficha:") &&
+          ![...learned.children].some(option => option.value === value) && item?.conjurationRitual) {
+        learned.append(new Option(cardData(item.conjurationRitual,true).name + " · Homebrew do item", value));
+      }
+      select.append(standard);
+      if (learned.children.length) select.prepend(learned);
+      else textNode(body,"p","Rituais homebrew de 1º círculo adicionados à ficha aparecem aqui.").className = "hint";
+      select.value = [...select.options].some(option => option.value === value) ? value : book[0];
     }
     const detail = entry.element === "Varia" ? null : textNode(summary.querySelector(".entry-heading"),"small","");
     function updateChoice() {
@@ -200,8 +212,8 @@ function readUpgradeFields(item) {
   }
   const spell = item.mods.Conjuração;
   if (typeof spell === "string" && spell.startsWith("ficha:")) {
-    const row = ownedEntries(agent,true).find(({entry,data}) => entry.homebrew && data.circle === 1 && accessoryRitualKey(entry) === spell);
-    if (row) item.conjurationRitual = row.entry;
+    const row = conjurationHomebrews(agent).find(({entry}) => accessoryRitualKey(entry) === spell);
+    if (row) item.conjurationRitual = {...row.entry, circle:row.data.circle};
   } else delete item.conjurationRitual;
   if (itemFields.thickAmmo) item.thickAmmo = itemFields.thickAmmo.checked;
   if (itemFields.fullDay) item.fullDay = Boolean(item.mods.Vitalidade || item.mods["Esforço Adicional"]) &&
@@ -283,7 +295,7 @@ function ritualFromAccessory(item) {
   const selection = item.mods?.Conjuração;
   if (typeof selection !== "string") return;
   if (selection.startsWith("ficha:")) {
-    const live = ownedEntries(agent,true).find(({entry,data}) => entry.homebrew && data.circle === 1 && accessoryRitualKey(entry) === selection);
+    const live = conjurationHomebrews(agent).find(({entry}) => accessoryRitualKey(entry) === selection);
     return live?.entry || item.conjurationRitual;
   }
   const book = savedRitual(selection);

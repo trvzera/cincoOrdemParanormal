@@ -29,8 +29,8 @@ function entryError(dialog, message) {
   error.scrollIntoView({ block: "nearest" });
 }
 
-function applyEntry(dialog, row, values) {
-  const changes = ownedChanges(agent, row, values);
+function applyEntry(dialog, row, values, linkedChanges = {}) {
+  const changes = {...ownedChanges(agent, row, values), ...linkedChanges};
   if (!values && row.group === "Origem" && !row.entry.homebrew) {
     if (agent.originUse === row.entry.name) Object.assign(changes,clearedOriginUse);
     if (row.entry.name === "Antes Só..." && agent.solo) changes.solo = false;
@@ -57,7 +57,7 @@ function applyEntry(dialog, row, values) {
     Object.assign(calculated, {defense:stats.defense, speed:stats.speed, effortLimit:stats.effortLimit});
     renderAttributes();
   }
-  if (row.ritual) {
+  if (row.ritual || "favoriteRitual" in linkedChanges) {
     renderLearnedRituals();
     renderLearnedAbilities();
   }
@@ -66,6 +66,7 @@ function applyEntry(dialog, row, values) {
     refreshOriginUse();
   } else if (changes.trainingPowers) updateTraining();
   else renderLearnedAbilities();
+  if ("inventory" in linkedChanges) showInventory();
   if (changedMobility) showDefense();
   if (changedBonus && ["Mão Pesada", "Para Bellum", "Balística Avançada", "Ninja Urbano", "Fraternidade Gaudéria"].includes(row.entry.name)) {
     showCombat();
@@ -75,6 +76,28 @@ function applyEntry(dialog, row, values) {
     card.open = true;
     card.querySelector("summary").focus();
   } else document.querySelector(row.ritual ? "#add-ritual" : "#add-ability").focus();
+}
+
+function linkedAbilityEditor(panel, row) {
+  panel.replaceChildren();
+  if (row.ritual || row.entry.homebrew) return () => ({});
+  const name = row.entry.name;
+  if (name === "Ritual Predileto") {
+    const select = favoriteRitualSelect(panel);
+    return () => select.disabled ? {} : {favoriteRitual:select.value};
+  }
+  if (name === "Perito" && agent.className === "Especialista") {
+    const selectors = expertiseFields(panel);
+    const initial = selectors.map(select => select.value);
+    return () => selectors.every((select,index) => select.value === initial[index]) ? {} :
+      {expertise:chosenExpertise(selectors)};
+  }
+  if (name === "A Favorita" && favoriteReduction(agent)) {
+    const select = favoriteWeaponSelect(panel);
+    const initial = select.value;
+    return () => select.value === initial ? {} : {inventory:favoriteWeaponInventory(Number(select.value))};
+  }
+  return () => ({});
 }
 
 function editOwned(row) {
@@ -95,6 +118,9 @@ function editOwned(row) {
     field.value = row.data[field.name] ?? "";
   }
   if (row.entry.homebrew) buildHomebrewEffectFields(customEffect,row.ritual,row.data,true);
+  const linkedChoices = document.querySelector("#entry-linked-choices");
+  const readLinkedChoices = linkedAbilityEditor(linkedChoices,row);
+  linkedChoices.hidden = !linkedChoices.children.length;
   const bonusRule = !row.entry.homebrew && automatedBonuses.get(row.entry.name);
   const example = bonusRule ? defaultEntryBonus(row.entry.name) : "+2 na Defesa";
   fields.bonus.placeholder = example;
@@ -120,7 +146,7 @@ function editOwned(row) {
         for (const input of customEffect.querySelectorAll("[name]:disabled")) values[input.name] = "";
         if (!values.cost && row.ritual) values.cost = String(circleCost[values.circle]);
       }
-      applyEntry(entryDialog, row, values);
+      applyEntry(entryDialog, row, values, readLinkedChoices());
     } catch (error) {
       entryError(entryDialog,error.message);
     }

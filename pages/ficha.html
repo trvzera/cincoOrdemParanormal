@@ -12,7 +12,7 @@
     <link rel="preload" as="image" href="../frontend/assets/atributos-700.webp" fetchpriority="high">
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
-    <link rel="stylesheet" href="../frontend/css/ficha.css">
+    <link rel="stylesheet" href="../frontend/css/ficha.css?v=rituais-ficha">
     <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css">
@@ -31,10 +31,10 @@
       <script src="../frontend/js/rules/regras-criacao.js"></script>
       <script src="../frontend/js/rules/calculos.js"></script>
       <script src="../frontend/js/rules/habilidades.js"></script>
-      <script src="../frontend/js/rules/rituais.js"></script>
+      <script src="../frontend/js/rules/rituais.js?v=rituais-ficha"></script>
       <script src="../frontend/js/rules/descricoes.js"></script>
       <script src="../frontend/js/rules/narrativas.js"></script>
-      <script src="../frontend/js/rules/entradas.js"></script>
+      <script src="../frontend/js/rules/entradas.js?v=rituais-ficha"></script>
       <script src="../frontend/js/rules/requisitos.js"></script>
       <script src="../frontend/js/rules/progressao.js"></script>
       <script src="../frontend/js/rules/pericias.js"></script>
@@ -45,7 +45,7 @@
       <script src="../frontend/js/rules/dano.js"></script>
       <script src="../frontend/js/rules/condicoes.js"></script>
       <script src="../frontend/js/sheet/condicoes.js"></script>
-      <script src="../frontend/js/sheet/inventario.js"></script>
+      <script src="../frontend/js/sheet/inventario.js?v=rituais-ficha"></script>
       <script src="../frontend/js/sheet/combate.js"></script>
       <script src="../frontend/js/sheet/sons.js"></script>
       <script src="../frontend/js/sheet/rolagens.js"></script>
@@ -54,15 +54,15 @@
       <script src="../frontend/js/sheet/treinamento.js"></script>
       <script src="../frontend/js/rules/uso-habilidades.js"></script>
       <script src="../frontend/js/sheet/uso-habilidades.js"></script>
-      <script src="../frontend/js/sheet/cartoes.js"></script>
-      <script src="../frontend/js/sheet/editor-entradas.js"></script>
+      <script src="../frontend/js/sheet/cartoes.js?v=rituais-ficha"></script>
+      <script src="../frontend/js/sheet/editor-entradas.js?v=rituais-ficha"></script>
       <script src="../frontend/js/sheet/catalogos.js"></script>
       <script src="../frontend/js/sheet/catalogo-inventario.js"></script>
-      <script src="../frontend/js/sheet/modificacoes.js"></script>
+      <script src="../frontend/js/sheet/modificacoes.js?v=rituais-ficha"></script>
       <script src="../frontend/js/sheet/preferencias.js"></script>
       <script src="../frontend/js/sheet/progressao.js"></script>
-      <script src="../frontend/js/rules/conjuracao.js"></script>
-      <script src="../frontend/js/sheet/conjuracao.js"></script>
+      <script src="../frontend/js/rules/conjuracao.js?v=rituais-ficha"></script>
+      <script src="../frontend/js/sheet/conjuracao.js?v=rituais-ficha"></script>
       <script src="../frontend/js/sheet/afinidade.js"></script>
       <script src="../frontend/js/sheet/ficha.js"></script>
       <script src="../frontend/js/sheet/exportacao.js"></script>
@@ -505,7 +505,11 @@
         <label class="field">Versão<select name="tier"></select></label>
         <p class="hint" id="cast-text"></p>
         <label class="field" hidden>Aplicar em<select name="recipient"></select></label>
-        <fieldset id="cast-outcome">
+        <div id="cast-use">
+          <p id="cast-result-summary"></p>
+          <button type="button" id="cast-edit-use" class="secondary-button" aria-expanded="false" aria-controls="cast-outcome">Editar uso</button>
+        </div>
+        <fieldset id="cast-outcome" hidden>
           <legend>Resultado do ritual</legend>
           <label class="field">Efeito<select name="outcome"><option>Dano</option><option>Cura</option><option>PV temporários</option><option>Bônus</option><option>Condição</option><option>Efeito</option></select></label>
           <label class="field">Dados ou total<input name="formula" maxlength="22" placeholder="Ex. 3d8+3 ou 12"></label>
@@ -550,6 +554,7 @@
       </div>
       <form id="entry-editor">
         <label class="field wide">Nome<input name="name" required maxlength="100" pattern=".*\S.*" autofocus></label>
+        <div id="entry-linked-choices" class="wide" hidden></div>
         <label class="field">Custo em PE<input name="cost" maxlength="80" placeholder="Ex. 2 ou 2 PE por turno"></label>
         <label class="field wide">Bônus<input name="bonus" maxlength="180" aria-describedby="entry-bonus-hint" placeholder="Ex. +2 na Defesa"></label>
         <p class="hint wide" id="entry-bonus-hint"></p>

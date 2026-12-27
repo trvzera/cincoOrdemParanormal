@@ -21,8 +21,18 @@ function openCasting(row) {
   castForm.reset();
   version.replaceChildren();
   recipient.replaceChildren();
+  const usage = document.querySelector("#cast-use");
+  const outcomeSummary = document.querySelector("#cast-result-summary");
+  const editUse = document.querySelector("#cast-edit-use");
   const outcomeFields = document.querySelector("#cast-outcome");
-  outcomeFields.hidden = Boolean(storage);
+  const showOutcomeEditor = open => {
+    outcomeFields.hidden = !open;
+    editUse.setAttribute("aria-expanded", String(open));
+    editUse.textContent = open ? "Ocultar edição" : "Editar uso";
+  };
+  usage.hidden = Boolean(storage);
+  showOutcomeEditor(false);
+  editUse.onclick = () => showOutcomeEditor(outcomeFields.hidden);
   fields.damageType.replaceChildren(...receivedDamageTypes.map(type => new Option(type)));
   for (const [tier,key] of castingVersions.entries()) {
     if (tier && !data[key]) continue;
@@ -36,6 +46,22 @@ function openCasting(row) {
     const tier = Number(version.value);
     const variant = castingVersions[tier];
     document.querySelector("#cast-text").textContent = tier ? data[variant] : data.description;
+    if (fields.formula.dataset.tier !== version.value) {
+      const result = ritualCastingResult(row,tier);
+      fields.formula.dataset.tier = version.value;
+      fields.formula.value = result.formula || "";
+      fields.outcome.value = homebrewOutcomes.includes(data.outcome) ? data.outcome : result.formula ? ritualLabel(result,tier,data) : "Efeito";
+      fields.damageType.value = data.damageType || (receivedDamageTypes.includes(data.element) ? data.element : "Outro");
+    }
+    const outcome = fields.outcome.value;
+    fields.damageType.closest("label").hidden = outcome !== "Dano";
+    fields.formula.closest("label").hidden = !ritualOutcomes.includes(outcome);
+    const custom = !storage && ritualOutcomes.includes(outcome) && fields.formula.value.trim();
+    const damageType = outcome === "Dano" ? fields.damageType.value : "";
+    const summary = [outcome === "Efeito" ? "Efeito do ritual" : outcome,damageType,custom];
+    if (outcome === "Condição") summary.push(data.condition);
+    if (outcome === "Bônus") summary.push(data.bonus, data.bonusSkill);
+    outcomeSummary.textContent = summary.filter(Boolean).join(" · ");
     const plan = castRequirements(agent,row,tier,currentAffinity(),suppliesOptional(),freeMode());
     recipient.parentElement.hidden = !plan.effect;
     castPreview.classList.remove("warning");
@@ -45,20 +71,9 @@ function openCasting(row) {
       castPreview.classList.add("warning");
     }
     if (plan.error) return block(plan.error);
-    if (fields.formula.dataset.tier !== version.value) {
-      fields.formula.dataset.tier = version.value;
-      fields.formula.value = plan.formula || "";
-      fields.outcome.value = homebrewOutcomes.includes(data.outcome) ? data.outcome : plan.formula ? ritualLabel(plan,tier,data) : "Efeito";
-      fields.damageType.value = data.damageType || (receivedDamageTypes.includes(data.element) ? data.element : "Outro");
-    }
-    const outcome = fields.outcome.value;
-    fields.damageType.closest("label").hidden = outcome !== "Dano";
-    fields.formula.closest("label").hidden = !ritualOutcomes.includes(outcome);
-    const custom = !storage && ritualOutcomes.includes(outcome) && fields.formula.value.trim();
     const fixedResult = /^\d{1,6}$/.test(custom) ? Number(custom) : undefined;
     const formula = custom && ritualFormulaParts(custom)?.expression;
     if (custom && !formula && fixedResult === undefined) return block("Use dados como 3d8+3 ou digite um total entre 0 e 999999.");
-    const damageType = outcome === "Dano" ? fields.damageType.value : "";
     const targetNote = storage ? "" : fields.targetNote.value.trim();
     if (plan.effect && !recipient.options.length) {
       recipient.add(new Option("Outro alvo na mesa", ""));
@@ -86,7 +101,6 @@ function openCasting(row) {
     if (!row.accessory && currentAffinity() === data.element) notes.push("Afinidade com " + data.element + " · sem componentes.");
     if (plan.permanent) notes.push("Medo · perca " + payment.cost + " SAN e " + plan.permanent + " SAN permanente na mesa, independentemente do teste.");
     if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
-    else if (custom) notes.push([outcome, damageType, formula || fixedResult].filter(value => value !== "").join(" · "));
     if (target !== null) notes.push("Aplicar em " + agent.inventory[target].name + ". Encerre o efeito pelo inventário.");
     const bargain = !storage && plan.ruleName === "Barganha Insana";
     if (bargain) {

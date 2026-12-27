@@ -63,6 +63,14 @@ function ritualFormulaParts(value) {
   return {expression, count:+parts[1], faces:+parts[2], flat:Number(parts[3] ?? 0), multiplier:Number(parts[4] ?? 1)};
 }
 
+function ritualCastingResult({entry,data}, tier) {
+  const version = castingVersions[tier];
+  const ruleName = entry.homebrew || entry.custom?.[tier ? version : "description"] ? "" : entry.name;
+  const formula = ritualFormulaParts(data[["formula","discenteFormula","verdadeiroFormula"][tier]])?.expression ??
+    ritualDice.get(ruleName)?.[tier];
+  return {ruleName,formula};
+}
+
 function castRequirements(character, row, tier, affinity, ignoreSupplies, unrestricted) {
   const {entry,data,accessory} = row;
   const version = castingVersions[tier];
@@ -91,9 +99,7 @@ function castRequirements(character, row, tier, affinity, ignoreSupplies, unrest
       return {error:"Exige afinidade com " + element + "."};
     }
   }
-  const ruleName = entry.homebrew || entry.custom?.[tier ? version : "description"] ? "" : entry.name;
-  const formula = ritualFormulaParts(data[["formula","discenteFormula","verdadeiroFormula"][tier]])?.expression ??
-    ritualDice.get(ruleName)?.[tier];
+  const {ruleName,formula} = ritualCastingResult(row,tier);
   const effect = ruleName === "Amaldiçoar Arma" ? "curse" : ruleName === "Arma Atroz" ? "atroz" : "";
   const effectBonus = effect ? (parseEntryBonus(ruleName, data.bonus) || parseEntryBonus(ruleName))[tier] : undefined;
   return {base, extra, effect, effectBonus, formula, ruleName, discounts:castingDiscounts(character,row),

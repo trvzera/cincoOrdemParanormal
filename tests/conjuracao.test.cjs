@@ -6,7 +6,7 @@ const {runInNewContext} = require("node:vm");
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
   "entradas","equipamentos","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels})");
+const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels, conjurationHomebrews, ownedChanges, ownedEntries})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
@@ -65,6 +65,26 @@ test("Predileto reconhece homebrew aprendido, acumula com Conjuração e respeit
     reduction:plan.discounts.length,spent:0,balance:8,limit:5,free:false}).cost,1);
   assert.equal(r.castRequirements({...caster,rituals:[]},spell,1,"",true).discounts.length,0);
   assert.equal(r.ritualRoll("3d10-2",0,()=>0).total,1);
+});
+
+test("Conjuração encontra homebrews antigos de 1º círculo e mantém os outros círculos fora da lista", () => {
+  const caster = {...agent,rituals:["Luz",
+    {id:"fogo",name:"Fogo-fátuo",element:"Energia",circle:"1"},
+    {id:"eco",name:"Eco Espectral",element:"Morte",custom:{circle:"1"}},
+    {id:"tempestade",name:"Tempestade",homebrew:true,element:"Energia",circle:2},
+    {id:"variavel",name:"Marca Variável",homebrew:true,element:"Varia",circle:1}]};
+  const options = r.conjurationHomebrews(caster);
+  assert.deepEqual(Array.from(options, ({entry}) => entry.id),["fogo","eco"]);
+  assert.ok(options.every(({entry,data}) => entry.homebrew && data.circle === 1));
+});
+
+test("ao trocar o elemento do ritual predileto, o vínculo acompanha o novo ID", () => {
+  const favoriteRitual = "Sangue/Amaldiçoar Arma";
+  const caster = {...agent,rituals:[favoriteRitual],favoriteRitual};
+  const [spell] = r.ownedEntries(caster,true);
+  const edited = r.ownedChanges(caster,spell,{...spell.data,element:"Energia"});
+  assert.equal(edited.favoriteRitual,"Energia/Amaldiçoar Arma");
+  assert.equal(r.ownedChanges(caster,spell,null).favoriteRitual,"");
 });
 
 test("Barganha Insana restaura PV e PE e só cobra SAN permanente ao fim da cena", () => {

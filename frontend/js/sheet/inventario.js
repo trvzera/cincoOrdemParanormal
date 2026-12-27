@@ -84,8 +84,7 @@ function favoriteUpgradeLabel(reduction) {
   return name + " · redução total de " + categories[reduction] + " na categoria";
 }
 
-function renderFavorite(panel) {
-  panel.replaceChildren();
+function favoriteWeaponSelect(panel) {
   const reduction = favoriteReduction(agent);
   const label = textNode(panel,"label","Arma favorita · −I na categoria");
   label.className = "field";
@@ -101,16 +100,32 @@ function renderFavorite(panel) {
   });
   select.value = String(current);
   if (reduction > 1) textNode(panel, "p", favoriteUpgradeLabel(reduction)).className = "hint";
+  select.disabled = select.options.length === 1;
+  if (select.disabled) textNode(panel,"p","Adicione uma arma ao inventário para escolher sua favorita.").className = "hint";
+  return select;
+}
+
+function favoriteWeaponInventory(index) {
+  const inventory = chooseFavorite(agent.inventory,index);
+  const issue = inventoryIssue(agent,inventory,skillModifiers(agent,"Profissão").rank);
+  if (issue && !freeMode()) throw new Error(issue);
+  return inventory;
+}
+
+function renderFavorite(panel) {
+  panel.replaceChildren();
+  const select = favoriteWeaponSelect(panel);
+  const current = select.value;
   const status = textNode(panel,"p","");
   status.setAttribute("role","status");
-  select.disabled = select.options.length === 1;
-  if (select.disabled) status.textContent = "Adicione uma arma ao inventário para escolher sua favorita.";
   select.onchange = () => {
-    const inventory = chooseFavorite(agent.inventory,Number(select.value));
-    const issue = inventoryIssue(agent,inventory,skillModifiers(agent,"Profissão").rank);
-    if ((issue && !freeMode()) || !saveChanges({inventory})) {
-      status.textContent = issue || "Não foi possível salvar a escolha.";
-      select.value = String(current);
+    try {
+      if (!saveChanges({inventory:favoriteWeaponInventory(Number(select.value))})) {
+        throw new Error("Não foi possível salvar a escolha.");
+      }
+    } catch (error) {
+      status.textContent = error.message;
+      select.value = current;
       return;
     }
     showInventory();

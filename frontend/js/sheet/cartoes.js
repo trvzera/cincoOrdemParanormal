@@ -65,7 +65,7 @@ function refreshAppliedAbilityEffects() {
   for (const card of document.querySelectorAll("#powers details.owned-entry")) card.refreshAppliedEffect();
 }
 
-function showFavoriteRitual(body) {
+function favoriteRitualSelect(body) {
   const label = textNode(body, "label", "Ritual predileto");
   label.className = "field";
   const select = textNode(label, "select", "");
@@ -76,6 +76,12 @@ function showFavoriteRitual(body) {
   }
   select.value = agent.favoriteRitual ?? "";
   select.disabled = !learned.length;
+  if (!learned.length) textNode(body, "p", "Adicione um ritual à ficha para escolher seu predileto.").className = "hint";
+  return select;
+}
+
+function showFavoriteRitual(body) {
+  const select = favoriteRitualSelect(body);
   select.onchange = () => {
     if (!saveChanges({favoriteRitual:select.value}, "Ritual predileto atualizado.")) select.value = agent.favoriteRitual ?? "";
     refreshAppliedAbilityEffects();
@@ -83,33 +89,43 @@ function showFavoriteRitual(body) {
   };
 }
 
-function editExpertise(body) {
+function expertiseFields(parent) {
   const {active} = trainingState(agent);
   const eligible = skills.filter(name => !["Luta","Pontaria"].includes(name) && active[name] >= 5);
-  const form = textNode(body,"form","");
-  form.className = "perito-editor";
-  const selectors = [0,1].map(index => {
-    const label = textNode(form,"label","Especialidade " + (index + 1));
+  return [0,1].map(index => {
+    const label = textNode(parent,"label","Especialidade " + (index + 1));
     label.className = "field";
     const select = textNode(label,"select","");
-    select.required = true;
     select.add(new Option("Selecionar perícia", ""));
     for (const name of eligible) select.add(new Option(name));
     select.value = agent.expertise?.[index] ?? "";
     return select;
   });
+}
+
+function chosenExpertise(selectors) {
+  const expertise = selectors.map(select => select.value);
+  if (!expertise.every(Boolean) || expertise[0] === expertise[1]) {
+    throw new Error("Escolha duas perícias treinadas e diferentes para Perito.");
+  }
+  return expertise;
+}
+
+function editExpertise(body) {
+  const form = textNode(body,"form","");
+  form.className = "perito-editor";
+  const selectors = expertiseFields(form);
   const save = textNode(form,"button","Salvar especialidades");
   save.className = "secondary-button";
   const status = textNode(form,"p","");
   status.setAttribute("role","status");
   form.onsubmit = event => {
     event.preventDefault();
-    const expertise = selectors.map(select => select.value);
-    if (expertise[0] === expertise[1]) {
-      status.textContent = "Escolha duas perícias diferentes.";
-      return;
+    try {
+      if (saveChanges({expertise:chosenExpertise(selectors)})) status.textContent = "Especialidades salvas.";
+    } catch (error) {
+      status.textContent = error.message;
     }
-    if (saveChanges({expertise})) status.textContent = "Especialidades salvas.";
   };
 }
 
