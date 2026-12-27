@@ -100,11 +100,12 @@ function showDefense() {
   const reflex = skillModifiers(reaction, "Reflexos");
   const fortitude = skillModifiers(reaction, "Fortitude");
   const active = activeConditions(agent, calculated.resources);
-  const { defense } = conditionStats(active, calculated.defense, calculated.speed);
+  const { defense } = conditionStats(active, calculated.defense + powerDefense(agent,calculated.resources), calculated.speed);
   showConditions();
   document.querySelector("#defense").textContent = defense;
   document.querySelector("#dodge").textContent = active.has("Indefeso") ? "—" : defense + reflex.total;
-  document.querySelector("#block").textContent = Math.max(0, fortitude.total);
+  const blockBonus = activePower(agent,"Casca Grossa") ? equipmentAttributes(agent).Vigor : 0;
+  document.querySelector("#block").textContent = Math.max(0, fortitude.total + blockBonus);
   const summary = document.querySelector("#equipment-summary");
   summary.replaceChildren();
   const type = classInfo(agent.className);

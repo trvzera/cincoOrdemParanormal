@@ -64,6 +64,8 @@ function trackedAbility(data, name, action, target) {
 
 function openAbilityUse(row) {
   if (!calculated) return notifyError("Aguarde o cálculo dos recursos para usar uma habilidade.");
+  if (document.querySelector("#combat").hidden) document.querySelector("#powers").before(abilityResult);
+  else document.querySelector("#combat-pinned").before(abilityResult);
   const {data, entry} = row;
   const name = entry.homebrew ? "" : entry.name;
   const bonusValues = parseEntryBonus(name, data.bonus) || parseEntryBonus(name);

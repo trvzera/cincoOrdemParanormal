@@ -12,60 +12,62 @@
     <link rel="preload" as="image" href="../frontend/assets/atributos-700.webp" fetchpriority="high">
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
-    <link rel="stylesheet" href="../frontend/css/ficha.css?v=rituais-ficha">
+    <link rel="stylesheet" href="../frontend/css/ficha.css?v=retrato">
     <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
-    <link rel="stylesheet" href="../frontend/css/catalogos.css">
+    <link rel="stylesheet" href="../frontend/css/catalogos.css?v=retrato">
     <link rel="stylesheet" href="../frontend/css/photo-editor.css">
     <script src="../frontend/js/shared/photo-editor.js" defer></script>
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
+    <script src="../frontend/js/shared/obs.js" defer></script>
     <script src="../frontend/js/shared/preferences.js" defer></script>
     <script src="../frontend/js/shared/homebrews.js" defer></script>
     <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
-    <script src="../frontend/js/campaign/connection.js" defer></script>
+    <script src="../frontend/js/campaign/connection.js?v=retrato" defer></script>
     <script src="../frontend/js/sheet/inicio.js" defer fetchpriority="high"></script>
     <template id="sheet-scripts">
       <script src="../frontend/js/shared/atributos.js"></script>
       <script src="../frontend/js/rules/regras-criacao.js"></script>
-      <script src="../frontend/js/rules/calculos.js"></script>
+      <script src="../frontend/js/rules/calculos.js?v=retrato"></script>
       <script src="../frontend/js/rules/habilidades.js"></script>
-      <script src="../frontend/js/rules/rituais.js?v=rituais-ficha"></script>
+      <script src="../frontend/js/rules/rituais.js?v=retrato"></script>
       <script src="../frontend/js/rules/descricoes.js"></script>
       <script src="../frontend/js/rules/narrativas.js"></script>
-      <script src="../frontend/js/rules/entradas.js?v=rituais-ficha"></script>
-      <script src="../frontend/js/rules/requisitos.js"></script>
-      <script src="../frontend/js/rules/progressao.js"></script>
-      <script src="../frontend/js/rules/pericias.js"></script>
+      <script src="../frontend/js/rules/entradas.js?v=retrato"></script>
+      <script src="../frontend/js/rules/requisitos.js?v=retrato"></script>
+      <script src="../frontend/js/rules/progressao.js?v=retrato"></script>
+      <script src="../frontend/js/rules/pericias.js?v=retrato"></script>
       <script src="../frontend/js/rules/treinamento.js"></script>
       <script src="../frontend/js/rules/inventario.js"></script>
       <script src="../frontend/js/rules/equipamentos.js"></script>
       <script src="../frontend/js/rules/combate.js"></script>
-      <script src="../frontend/js/rules/dano.js"></script>
-      <script src="../frontend/js/rules/condicoes.js"></script>
+      <script src="../frontend/js/rules/dano.js?v=retrato"></script>
+      <script src="../frontend/js/rules/condicoes.js?v=retrato"></script>
       <script src="../frontend/js/sheet/condicoes.js"></script>
-      <script src="../frontend/js/sheet/inventario.js?v=rituais-ficha"></script>
-      <script src="../frontend/js/sheet/combate.js"></script>
+      <script src="../frontend/js/sheet/inventario.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/combate.js?v=retrato"></script>
       <script src="../frontend/js/sheet/sons.js"></script>
-      <script src="../frontend/js/sheet/rolagens.js"></script>
-      <script src="../frontend/js/sheet/recursos.js"></script>
+      <script src="../frontend/js/sheet/rolagens.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/recursos.js?v=retrato"></script>
       <script src="../frontend/js/sheet/dano.js"></script>
-      <script src="../frontend/js/sheet/treinamento.js"></script>
+      <script src="../frontend/js/sheet/treinamento.js?v=retrato"></script>
       <script src="../frontend/js/rules/uso-habilidades.js"></script>
-      <script src="../frontend/js/sheet/uso-habilidades.js"></script>
-      <script src="../frontend/js/sheet/cartoes.js?v=rituais-ficha"></script>
-      <script src="../frontend/js/sheet/editor-entradas.js?v=rituais-ficha"></script>
-      <script src="../frontend/js/sheet/catalogos.js"></script>
+      <script src="../frontend/js/sheet/uso-habilidades.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/cartoes.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/editor-entradas.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/catalogos.js?v=retrato"></script>
       <script src="../frontend/js/sheet/catalogo-inventario.js"></script>
       <script src="../frontend/js/sheet/modificacoes.js?v=rituais-ficha"></script>
       <script src="../frontend/js/sheet/preferencias.js"></script>
-      <script src="../frontend/js/sheet/progressao.js"></script>
-      <script src="../frontend/js/rules/conjuracao.js?v=rituais-ficha"></script>
-      <script src="../frontend/js/sheet/conjuracao.js?v=rituais-ficha"></script>
+      <script src="../frontend/js/sheet/progressao.js?v=retrato"></script>
+      <script src="../frontend/js/rules/conjuracao.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/conjuracao.js?v=retrato"></script>
       <script src="../frontend/js/sheet/afinidade.js"></script>
-      <script src="../frontend/js/sheet/ficha.js"></script>
-      <script src="../frontend/js/sheet/exportacao.js"></script>
+      <script src="../frontend/js/sheet/obs.js"></script>
+      <script src="../frontend/js/sheet/ficha.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/exportacao.js?v=retrato"></script>
     </template>
   </head>
   <body>
@@ -164,6 +166,7 @@
               <section id="combat" aria-label="Combate" hidden>
                 <div class="section-title catalog-heading"><h2>Combate</h2><button class="secondary-button" id="combat-inventory">Equipar armas</button></div>
                 <button type="button" class="secondary-button receive-damage" aria-haspopup="dialog" aria-controls="damage-dialog">Receber dano</button>
+                <div id="combat-pinned" hidden></div>
                 <div id="combat-weapons"></div>
                 <div id="combat-items"></div>
               </section>
@@ -216,7 +219,8 @@
                 <h2>Perfil</h2>
                 <div class="profile-exports">
                   <button type="button" id="export-pdf" class="secondary-button">Exportar PDF</button>
-                  <button type="button" id="export-obs" class="secondary-button">Baixar retrato para OBS</button>
+                  <button type="button" id="export-obs" class="secondary-button">Abrir retrato para OBS</button>
+                  <button type="button" id="obs-settings" class="secondary-button" aria-haspopup="dialog">Configurar retrato</button>
                 </div>
                 <p hidden>Criada em <time id="created-at"></time></p>
                 <form id="profile-editor">
@@ -546,6 +550,32 @@
           <button id="use-confirm" type="submit" class="primary-button">Confirmar uso</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="obs-dialog" aria-labelledby="obs-heading">
+      <div class="modal-heading">
+        <h2 id="obs-heading">Retrato para OBS</h2>
+        <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
+      </div>
+      <form id="obs-config">
+        <label class="field">Nome secundário (opcional)<input name="subtitle" maxlength="100" placeholder="Nome do jogador"></label>
+        <label class="field">Estado do retrato<select name="override"></select></label>
+        <fieldset>
+          <legend>Imagens por estado</legend>
+          <p class="hint">Use imagens de até 7,5 MB. GIFs mantêm a animação. Se um estado não tiver imagem, entra o retrato normal.</p>
+          <div id="obs-images"></div>
+        </fieldset>
+      </form>
+      <p class="hint" id="obs-static-hint">A prévia acompanha esta ficha neste navegador. Abra a ficha no servidor do CINCO para gerar um endereço para a fonte de navegador do OBS.</p>
+      <div id="obs-relay" hidden>
+        <p class="hint">Adicione uma Fonte de navegador de 1920 × 1080 no OBS. Mantenha a ficha aberta para enviar as atualizações.</p>
+        <label class="field" hidden>Endereço da fonte de navegador<input id="obs-link" type="url" readonly></label>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" id="obs-create-link">Gerar link para OBS</button>
+          <button type="button" class="secondary-button" id="obs-copy-link" hidden>Copiar link</button>
+          <button type="button" class="secondary-button" id="obs-revoke-link" hidden>Desativar link</button>
+        </div>
+      </div>
+      <p id="obs-status" role="status"></p>
     </dialog>
     <dialog id="entry-dialog" aria-labelledby="edit-entry-title">
       <div class="modal-heading">

@@ -220,9 +220,22 @@ function addCatalogEntry(entry, repeat = false) {
   if (catalogChoice) return toggleChoice(entry);
   const field = catalogModes[catalogType].owned;
   if (!isAbility() && !freeMode() && ritualIssues(agent, entry, false).length) {
-    entry = { ...entry, learnedByPower: true };
+    entry = { ...entry, learnedByPower: true, acquiredFrom:"Aprender Ritual" };
   }
-  if (isAbility()) entry = { ...entry, learnedNex: acquisitionLevel(entry, agent) };
+  if (isAbility()) {
+    entry = { ...entry, learnedNex: acquisitionLevel(entry, agent) };
+    if (!entry.homebrew && entry.group !== agent.className && entry.category?.startsWith("Poderes de ") && expansionSlots(agent)) {
+      entry.acquiredFrom = "Expansão de Conhecimento";
+    } else if (!entry.homebrew && entry.group === "Paranormal") {
+      const powers = knownPowers(agent);
+      const levels = powers.filter(power => power.name === "Transcender").map(power => power.learnedNex);
+      const used = powers.filter(power => power.group === "Paranormal");
+      const level = levels.find(nex => !used.some(power => power.learnedNex === nex));
+      if (level) Object.assign(entry,{learnedNex:level,acquiredFrom:"Transcender"});
+      else if (!agent.homebrew && agent.origin === "Cultista Arrependido" &&
+        !used.some(power => !power.acquiredFrom || power.acquiredFrom === "Cultista Arrependido")) entry.acquiredFrom = "Cultista Arrependido";
+    }
+  }
   const entries = [...(agent[field] || []), entry];
   if (isAbility() && !entry.homebrew && entry.group === agent.className && entry.nex === 10 &&
       agent.nex >= 10 && !knownPowers(agent).some(a => a.group === agent.className && a.nex)) {
@@ -237,7 +250,7 @@ function addCatalogEntry(entry, repeat = false) {
   if (isAbility()) {
     renderLearnedAbilities();
     if (entry.name === "Treinamento em Perícia") document.querySelector("#training-power").open = true;
-    if (!entry.homebrew && ["Transcender", "Aprender Ritual"].includes(entry.name)) {
+    if (!entry.homebrew && ["Transcender", "Aprender Ritual", "Expansão de Conhecimento"].includes(entry.name)) {
       catalogDialog.close();
       afterPower(entry, entry.learnedNex);
       return;
@@ -455,6 +468,22 @@ homebrewForm.onsubmit = (event) => {
 };
 
 // As escolhas encadeadas também funcionam quando o jogador adiciona um poder manualmente.
+function chooseExpandedPower(nex, done = () => {}) {
+  if (!expansionSlots(agent)) return done();
+  let learned;
+  openCatalog("ability", {
+    title:"Expansão de Conhecimento", prompt:"Poder de outra classe", count:1, bookOnly:true,
+    filter: item => item.group !== agent.className && item.category.startsWith("Poderes de "),
+    commit([choice]) {
+      learned = {...choice,learnedNex:nex,acquiredFrom:"Expansão de Conhecimento"};
+      if (!saveChanges({addedAbilities:[...agent.addedAbilities,learned]})) return false;
+      renderLearnedAbilities();
+      return true;
+    },
+    next:() => afterPower(learned,nex,done),
+  });
+}
+
 function afterPower(entry, nex, done = () => {}) {
   if (entry.homebrew) return done();
   const character = { ...agent, nex };
@@ -464,7 +493,7 @@ function afterPower(entry, nex, done = () => {}) {
       title: "Poder paranormal", prompt: "Transcender · NEX " + nex + "%", count: 1,
       bookOnly: true, group: "Paranormal", character, filter: (item) => item.group === "Paranormal",
       commit([choice]) {
-        learned = { ...choice, learnedNex: nex };
+        learned = { ...choice, learnedNex: nex, acquiredFrom:"Transcender" };
         if (!saveChanges({ addedAbilities: [...agent.addedAbilities, learned] })) return false;
         renderLearnedAbilities();
         return true;
@@ -477,12 +506,13 @@ function afterPower(entry, nex, done = () => {}) {
       title: "Aprender Ritual", prompt: "Escolha até o " + maximum + "º círculo", count: 1,
       character, filter: (item) => freeMode() || item.circle <= maximum,
       commit([ritual]) {
-        const learned = { ...ritual, learnedByPower: true, learnedNex: nex };
+        const learned = { ...ritual, learnedByPower: true, learnedNex: nex, acquiredFrom:"Aprender Ritual" };
         if (!saveChanges({ rituals: [...(agent.rituals || []), learned] })) return false;
         renderLearnedRituals();
         return true;
       },
       next: done,
     });
-  } else done();
+  } else if (entry.name === "Expansão de Conhecimento") chooseExpandedPower(nex,done);
+  else done();
 }

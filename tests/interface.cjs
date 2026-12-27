@@ -306,7 +306,7 @@ async function run(engine) {
     assert(await page.locator("#resource-reference").isVisible());
     assert.deepEqual(await page.locator("#resource-reference strong").allTextContents(),expectedResources);
     await click("#skill-order");
-    assert(await page.locator(".skill-tags").filter({hasText:/[+-]\d+ total/}).count());
+    assert(await page.locator(".skill-tags").filter({hasText:/\+\d+ = \+\d+ treinamento/}).count());
     await click("#skill-order");
     await click(".skill-name");
     await inspect("pericia");
@@ -553,7 +553,7 @@ async function run(engine) {
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.match(await page.locator("#load-note").innerText(),/Sobrecarga/);
     assert.match(await page.locator("#speed").textContent(),/6 m/);
-    assert.equal(await page.locator(".skill-tags").filter({hasText:"−5 carga ou proteção"}).count(),3);
+    assert.equal(await page.locator(".skill-tags").filter({hasText:/− ?5 carga ou proteção/}).count(),3);
     await page.locator('#items summary').filter({hasText:"Carga de teste"}).click();
     await click('[aria-label="Remover Carga de teste"]');
     assert.match(await page.locator("#speed").textContent(),/9 m/);
@@ -700,7 +700,7 @@ async function run(engine) {
     await page.waitForSelector("#item-dialog",{state:"hidden"});
     assert.match(await page.locator("#equipment-summary").textContent(),/Energia 10/);
     const fortitude = page.locator(".skill-row").filter({has:page.locator(".skill-name").filter({hasText:/^Fortitude/})});
-    assert.match(await fortitude.locator(".skill-tags").textContent(),/\+5 total · \+5 Vestimenta/);
+    assert.match(await fortitude.locator(".skill-tags").textContent(),/\+5 = \+5 Vestimenta/);
     assert.equal(await fortitude.locator('input[aria-label="Bônus extra de Fortitude"]').inputValue(),"5");
     await page.locator("#items summary").filter({hasText:"Vestimenta"}).click();
     await click('[aria-label="Guardar Vestimenta"]');

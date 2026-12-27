@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = ["../shared/preferences", "regras-criacao", "pericias", "treinamento", "habilidades", "rituais", "descricoes", "requisitos"]
+const source = ["../shared/preferences", "regras-criacao", "pericias", "treinamento", "habilidades", "rituais", "descricoes", "modificacoes", "requisitos"]
   .map((name) => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"), "utf8"))
   .join("\n");
 function rules(unrestricted = false) {

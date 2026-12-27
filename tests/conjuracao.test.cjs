@@ -4,9 +4,9 @@ const {readFileSync} = require("node:fs");
 const {runInNewContext} = require("node:vm");
 
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
-  "entradas","equipamentos","uso-habilidades","conjuracao"]
+  "entradas","equipamentos","modificacoes","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, cardData, savedRitual, canEnchant, equipmentModels, conjurationHomebrews, ownedChanges, ownedEntries})");
+const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, ritualDifficulty, cardData, savedRitual, canEnchant, equipmentModels, conjurationHomebrews, ownedChanges, ownedEntries,entrySource})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
@@ -65,6 +65,24 @@ test("Predileto reconhece homebrew aprendido, acumula com Conjuração e respeit
     reduction:plan.discounts.length,spent:0,balance:8,limit:5,free:false}).cost,1);
   assert.equal(r.castRequirements({...caster,rituals:[]},spell,1,"",true).discounts.length,0);
   assert.equal(r.ritualRoll("3d10-2",0,()=>0).total,1);
+});
+
+test("Especialista e Mestre em Elemento atuam no elemento escolhido e Rituais Eficientes afeta a DT geral", () => {
+  const caster = {...agent,attributes:{Presença:3},addedAbilities:[
+    {name:"Especialista em Elemento",element:"Morte"},{name:"Mestre em Elemento",element:"Morte"},
+    {name:"Rituais Eficientes",learnedNex:65},
+  ]};
+  assert.deepEqual(Array.from(r.castRequirements(caster,row("Decadência"),0,"Morte").discounts),["Mestre em Elemento"]);
+  assert.equal(r.castRequirements(caster,row("Luz"),0,"Energia").discounts.length,0);
+  assert.equal(r.ritualDifficulty(caster,"Morte"),26);
+  assert.equal(r.ritualDifficulty({...caster,nex:65},"Morte"),33);
+  assert.equal(r.ritualDifficulty({...caster,nex:65},"Energia"),31);
+});
+
+test("os rituais antigos aprendidos por poder mantêm a origem", () => {
+  const entry = {...r.savedRitual("Luz"),learnedByPower:true};
+  assert.equal(r.entrySource(agent,{entry,ritual:true}),"Aprender Ritual");
+  assert.equal(r.entrySource(agent,{entry:{...entry,acquiredFrom:"Grimório Ritualístico"},ritual:true}),"Grimório Ritualístico");
 });
 
 test("Conjuração encontra homebrews antigos de 1º círculo e mantém os outros círculos fora da lista", () => {

@@ -93,12 +93,12 @@ function trackCampaignDuration(duration) {
   return {...duration, kind:manual ? "manual" : duration.kind};
 }
 
-function timedAction(cost, minimum, effect) {
+function timedAction(cost, minimum, effect, ritual = false) {
   const clock = sharedSheet?.clock;
   if (!sharedSheet?.scene || (!effect && (!clock || !cost))) return undefined;
   return {
     scene: sharedSheet.scene.id,
-    spend: clock && cost ? { ...clock, cost, minimum, free: freeMode() } : undefined,
+    spend: clock && cost ? { ...clock, cost, minimum, free: freeMode(), ...(ritual && {ritual}) } : undefined,
     effect,
   };
 }
@@ -223,7 +223,7 @@ async function connectSheet() {
     if (pending) { e.preventDefault(); e.returnValue = ""; }
   });
   setInterval(async () => {
-    if (pending || failed || document.hidden) return;
+    if (pending || failed || (document.hidden && !window.obsRelayActive?.())) return;
     try {
       const fresh = await campaignRequest(id, null, "", version);
       if (!fresh || pending || fresh.version <= version) return;
@@ -236,6 +236,7 @@ async function connectSheet() {
       }
       if (a.mine) sharedSheet.sharing = { private: a.private, gmEdit: a.gmEdit !== false };
       if (a.rev !== rev) {
+        window.publishObsState?.(a.sheet,a.sheet.resources);
         if (document.querySelector("dialog[open], input:focus, textarea:focus, select:focus")) {
           warn("A ficha mudou na campanha.");
           version = 0;

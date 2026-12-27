@@ -67,6 +67,24 @@ function activePower(character, name) {
     (!power.learnedNex || power.learnedNex <= character.nex)) || false;
 }
 
+function passiveResourceBonus(character) {
+  const level = character.nex === 99 ? 20 : (character.nex || 0) / 5;
+  const life = Number(activePower(character,"Casca Grossa")) + 2 * Number(activePower(character,"Sangue de Ferro"));
+  const effort = activePower(character,"Potencial Aprimorado") ? (affinityOf(character) === "Morte" ? 2 : 1) : 0;
+  return {PV:level * life, PE:level * effort};
+}
+
+function powerDefense(character, resources) {
+  return 2 * Number(activePower(character,"Reflexos Defensivos")) +
+    2 * Number(activePower(character,"Precognição")) +
+    5 * Number(activePower(character,"Inquebrável") && activeConditions(character,resources).has("Machucado"));
+}
+
+function powerResistanceTests(character, paranormal) {
+  return [["Reflexos Defensivos",2],["Precognição",2],...(paranormal ? [["Mente Sã",5]] : [])]
+    .filter(([power]) => activePower(character,power));
+}
+
 function capacityOptions(character) {
   return {
     ...(character.inventory?.length ? { equipment: equipmentEffects(character), effective: equipmentAttributes(character) } : {}),
@@ -197,6 +215,9 @@ function resourceMaximum(base, adjustment = 0) {
 async function calculateSheet(character, load = 0, mode = "creation") {
   const stats = await baseSheetStats(character, load, mode);
   stats.resources.SAN -= transcendenceCost(character);
+  const bonus = passiveResourceBonus(character);
+  stats.resources.PV += bonus.PV;
+  stats.resources.PE += bonus.PE;
   stats.baseResources = { ...stats.resources };
   for (const key of ["PV", "SAN"]) {
     stats.resources[key] = resourceMaximum(stats.baseResources[key], character.resourceAdjustments?.[key]);

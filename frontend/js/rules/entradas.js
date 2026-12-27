@@ -107,6 +107,33 @@ function conjurationHomebrews(character) {
     entry.homebrew && data.circle === 1 && data.element !== "Varia");
 }
 
+function combatEntryKey({field,entry}) {
+  return [field,entry.id ?? entry.name,entry.learnedNex ?? ""].join("/");
+}
+
+function entrySource(character, {entry,ritual}) {
+  if (entry.acquiredFrom) return entry.acquiredFrom;
+  if (ritual && entry.learnedByPower) return "Aprender Ritual";
+  if (ritual && entry.specialGrant) {
+    if (entry.name === "Amaldiçoar Arma" && entry.learnedNex === 10 && activePower(character,"Lâmina Maldita")) return "Lâmina Maldita";
+    if (entry.learnedNex === 99 && entry.element === "Medo") return entry.name;
+    const sources = [["book","Grimório Ritualístico"],["expanded","Saber Ampliado"]]
+      .filter(([key]) => character.guideDone?.includes(entry.learnedNex + "/" + key));
+    if (sources.length === 1) return sources[0][1];
+  }
+  if (entry.homebrew || ritual) return "";
+  if (entry.group === "Paranormal") {
+    if (entry.learnedNex && character.addedAbilities?.some(power =>
+      !power.homebrew && power.name === "Transcender" && power.learnedNex === entry.learnedNex)) return "Transcender";
+    if (character.origin === "Cultista Arrependido" && !character.homebrew &&
+        !character.addedAbilities?.some(power => !power.homebrew && power.name === "Transcender")) return "Cultista Arrependido";
+  }
+  if (entry.group && entry.group !== character.className && entry.category?.startsWith("Poderes de ") &&
+      activePower(character,"Expansão de Conhecimento")) return "Expansão de Conhecimento";
+  if (entry.nex === 10 && entry.learnedNex === 50) return "Versatilidade";
+  return "";
+}
+
 const integratedAbilityEffects = {
   "Ataque Especial":"Distribuição de bônus e rolagens de ataque e dano",
   "Potência Máxima":"Dobra os bônus de Ataque Especial em corpo a corpo",
@@ -150,6 +177,17 @@ const integratedAbilityEffects = {
   "Tatuagem Ritualística":"Redução de PE em rituais pessoais sobre você",
   "Ritual Potente":"Intelecto nas rolagens de dano e cura de rituais",
   "Ritual Predileto":"Redução de PE no ritual conhecido escolhido na ficha",
+  "Mestre em Elemento":"Reduz em 1 PE o custo dos rituais do elemento escolhido",
+  "Especialista em Elemento":"Aumenta em 2 a DT de resistência dos rituais do elemento escolhido",
+  "Rituais Eficientes":"Aumenta em 5 a DT de resistência dos seus rituais",
+  "Expansão de Conhecimento":"Escolha de poder de outra classe e segunda escolha com afinidade",
+  "Reflexos Defensivos":"Defesa e rolagens opcionais de resistência",
+  "Precognição":"Defesa, rolagens de resistência e imunidade a Desprevenido com afinidade",
+  "Mente Sã":"Rolagem de resistência contra efeitos paranormais",
+  "Potencial Aprimorado":"PE máximos e ajuste por afinidade",
+  "Casca Grossa":"PV máximos e Vigor na resistência do bloqueio",
+  "Inquebrável":"Defesa e RD ao ficar machucado, com ações disponíveis enquanto morrendo",
+  "Presença Poderosa":"Soma Presença ao limite de PE ao conjurar rituais",
   "Escolhido pelo Outro Lado":"Acesso a círculos e escolhas de rituais",
   "Saber Ampliado":"Vagas adicionais para aprender rituais",
   "Grimório Ritualístico":"Vagas de ritual por Intelecto",
@@ -157,6 +195,17 @@ const integratedAbilityEffects = {
   "Aprender Ritual":"Escolha e vagas adicionais de rituais",
   "Treinamento em Perícia":"Graus adicionais de treinamento",
   "Resistir a <Elemento>":"Resistência considerada ao receber dano elemental",
+};
+
+const partialAbilityEffects = {
+  "Iniciativa Aprimorada":"+5 em Iniciativa. Use a ação adicional na mesa.",
+  Sensitivo:"+5 nas três perícias. Aplique a penalidade em testes opostos na mesa.",
+  "Sangue de Ferro":"PV máximos e Fortitude com afinidade. Confira as imunidades na mesa.",
+  "Inabalável":"RD paranormal. Resolva o dano mental e a reação ao teste de Vontade na mesa.",
+  Gatuno:"+5 em Atletismo e Crime. Use o deslocamento ao se esconder na mesa.",
+  "Visão do Oculto":"+5 em Percepção. Resolva visão no escuro e camuflagem na mesa.",
+  Hacker:"+5 em Tecnologia ao invadir um sistema da cena. Aplique o tempo da ação na mesa.",
+  "Identificação Paranormal":"+10 ao rolar Ocultismo para identificar criatura, objeto ou ritual.",
 };
 
 function appliedAbilityEffect(character, { entry, group, ritual }) {
@@ -196,6 +245,12 @@ function ownedChanges(character, row, values) {
   if (!values) {
     items.splice(index, 1);
     changes.initialEdits?.splice(index, 1);
+    const key = combatEntryKey(row);
+    if (character.combatEntries?.includes(key) && !items.some(item =>
+      combatEntryKey({field,entry:ritual ? savedRitual(item) || {name:item} :
+        typeof item === "string" ? {name:item} : item}) === key)) {
+      changes.combatEntries = character.combatEntries.filter(value => value !== key);
+    }
     if (ritual && character.favoriteRitual === ritualIdentity(entry)) changes.favoriteRitual = "";
     if (field === "addedAbilities" && entry.name === "Treinamento em Perícia" && !entry.homebrew &&
         !items.some((item) => !item.homebrew && item.name === entry.name)) changes.trainingPowers = [];
@@ -211,6 +266,11 @@ function ownedChanges(character, row, values) {
     if (entry.variable && !entry.homebrew) updated.id = values.element + "/" + entry.name;
     if (character.favoriteRitual === ritualIdentity(entry) && ritualIdentity(updated) !== ritualIdentity(entry)) {
       changes.favoriteRitual = ritualIdentity(updated);
+    }
+    const key = combatEntryKey(row);
+    if (character.combatEntries?.includes(key) && ritualIdentity(updated) !== ritualIdentity(entry)) {
+      changes.combatEntries = [...new Set(character.combatEntries.map(value =>
+        value === key ? combatEntryKey({field,entry:updated}) : value))];
     }
   }
   const base = cardData(updated, ritual);

@@ -174,6 +174,7 @@ function showInventory() {
     if (item.maxHp) textNode(heading, "span", (item.broken ? "Quebrado · " : item.repaired ? "Reparado · " : "") + item.hp + "/" + item.maxHp + " PV");
     const isWeapon = item.kind === "weapon" || item.model === "Soqueira";
     if (item.equipped) textNode(heading, "span", isWeapon ? "Em combate" : "Equipado").className = "ready-weapon";
+    else if (item.combatReady) textNode(heading,"span","No combate").className = "ready-weapon";
     const size = itemSize(item, agent);
     const category = effectiveCategory(agent, item);
     const mods = selectedUpgrades(item);
@@ -244,6 +245,10 @@ function showInventory() {
     edit.setAttribute("aria-haspopup", "dialog");
     edit.setAttribute("aria-label", "Editar " + item.name);
     edit.onclick = () => editItem(index);
+    if (!isWeapon) appendCombatToggle(actions,item.name,() => Boolean(agent.inventory[index]?.combatReady),() => {
+      const inventory = agent.inventory.map((record,i) => i === index ? {...record,combatReady:!record.combatReady} : record);
+      if (saveChanges({inventory})) showCombatShortcuts();
+    });
     const remove = textNode(actions, "button", "Remover");
     remove.setAttribute("aria-label", "Remover " + item.name);
     remove.onclick = () => updateItems(items.filter((_, i) => i !== index), index);

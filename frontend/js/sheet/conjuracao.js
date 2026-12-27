@@ -86,13 +86,15 @@ function openCasting(row) {
       base:plan.base + plan.extra, minimum:plan.base, balance:availableEffort(),
       surcharge:Number(activeConditions(agent).has("Alquebrado")),
       reduction:plan.discounts.length,
-      spent:sharedSheet?.clock?.spent ?? 0, limit:calculated.effortLimit, free:freeMode(),
+      spent:sharedSheet?.clock?.spent ?? 0, limit:ritualEffortLimit(agent,calculated.effortLimit), free:freeMode(),
     });
     if (sharedSheet?.clock?.paused) return block("O mestre pausou o combate.");
     if (payment.error) return block(payment.error);
     const target = plan.effect && recipient.value !== "" ? Number(recipient.value) : null;
     const dt = 15 + payment.cost;
     const notes = [payment.cost + " PE · Restam " + payment.after + " PE", "Ocultismo · DT " + dt];
+    if (activePower(agent,"Presença Poderosa")) notes.push("Limite para rituais · " + ritualEffortLimit(agent,calculated.effortLimit) + " PE");
+    if (data.resistance) notes.push("DT de resistência do alvo · " + ritualDifficulty(agent,data.element));
     if (plan.discounts.length) notes.push("Reduções de −1 PE · " + plan.discounts.join(" · ") + " · mínimo 1 PE");
     const bonus = plan.effect === "atroz" ? signed(plan.effectBonus) + " no ataque" :
       plan.effect === "curse" ? "+" + plan.effectBonus + "d6 de dano de " + data.element : data.bonus;
@@ -159,7 +161,7 @@ function openCasting(row) {
       changes.inventory = [...agent.inventory];
       changes.inventory[plan.target] = item;
     }
-    if (!saveChanges(changes,"",timedAction(plan.payment.cost,plan.minimum,effect))) {
+    if (!saveChanges(changes,"",timedAction(plan.payment.cost,plan.minimum,effect,true))) {
       castPreview.textContent = "Não foi possível salvar o ritual.";
       castConfirm.disabled = false;
       return;

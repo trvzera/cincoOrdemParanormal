@@ -9,6 +9,7 @@ function appendEntryActions(body, row) {
   if (row.ritual) choices.unshift(["Usar", openCasting]);
   if (!row.ritual && (row.data.cost || row.entry.homebrew)) choices.unshift(["Usar", openAbilityUse]);
   for (const [label, action] of choices) {
+    if (action === deleteOwned) appendCombatToggle(actions,row.data.name,() => combatEntryPinned(row),() => toggleCombatEntry(row));
     const button = textNode(actions, "button", label);
     button.type = "button";
     if (action === openCasting) {
@@ -67,6 +68,7 @@ function applyEntry(dialog, row, values, linkedChanges = {}) {
   } else if (changes.trainingPowers) updateTraining();
   else renderLearnedAbilities();
   if ("inventory" in linkedChanges) showInventory();
+  else if (row.ritual || "combatEntries" in changes) showCombat();
   if (changedMobility) showDefense();
   if (changedBonus && ["Mão Pesada", "Para Bellum", "Balística Avançada", "Ninja Urbano", "Fraternidade Gaudéria"].includes(row.entry.name)) {
     showCombat();

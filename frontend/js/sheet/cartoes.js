@@ -81,7 +81,9 @@ function favoriteRitualSelect(body) {
 }
 
 function showFavoriteRitual(body) {
-  const select = favoriteRitualSelect(body);
+  const panel = textNode(body, "div", "");
+  panel.className = "entry-choice";
+  const select = favoriteRitualSelect(panel);
   select.onchange = () => {
     if (!saveChanges({favoriteRitual:select.value}, "Ritual predileto atualizado.")) select.value = agent.favoriteRitual ?? "";
     refreshAppliedAbilityEffects();
@@ -144,13 +146,16 @@ function renderOwned(ritual) {
     card.dataset.index = row.index;
     const summary = textNode(card, "summary", "");
     cardHeading(summary, card, row.data);
+    const source = entrySource(agent, row);
+    if (source) textNode(summary.querySelector(".entry-heading"), "small", "Adquirido por " + source).className = "entry-source";
     const body = textNode(card, "div", "");
     body.className = "entry-body";
     if (!ritual) {
       const badge = textNode(summary, "span", "");
       badge.className = "applied-ability";
-      textNode(badge, "span", "✓").setAttribute("aria-hidden", "true");
-      badge.append(" Ativo");
+      const symbol = textNode(badge, "span", "");
+      symbol.setAttribute("aria-hidden", "true");
+      const badgeLabel = textNode(badge, "span", "");
       const note = textNode(body, "p", "");
       note.className = "applied-ability-note";
       card.refreshAppliedEffect = () => {
@@ -160,11 +165,17 @@ function renderOwned(ritual) {
           ? integratedAbilityEffects[row.entry.name] : "";
         const homebrewSupport = row.entry.homebrew && (row.data.formula || row.data.bonusSkill)
           ? "Rolagem ao usar a habilidade" : "";
+        const partialEffect = available && Object.hasOwn(partialAbilityEffects,row.entry.name)
+          ? partialAbilityEffects[row.entry.name] : "";
+        const partial = partialEffect || (!(effect || support || homebrewSupport) && abilityPrice(row.data.cost) !== null &&
+          String(row.data.cost ?? "").trim() !== "");
         const summaryText = effect || support || homebrewSupport;
-        badge.hidden = note.hidden = !summaryText;
-        badge.title = summaryText;
-        badge.lastChild.textContent = effect ? " Ativo" : " Integrada";
-        note.textContent = effect ? "Aplicado na ficha · " + effect : summaryText;
+        badge.dataset.integration = summaryText ? "integrated" : partial ? "partial" : "manual";
+        badge.title = summaryText || partialEffect || (partial ? "A ficha registra o uso e o custo. Resolva o efeito na mesa." : "Aplique o efeito na mesa.");
+        symbol.textContent = summaryText ? "✓" : partial ? "◐" : "○";
+        badgeLabel.textContent = effect ? " Ativo" : summaryText ? " Integrada" : partial ? " Parcial" : " Manual";
+        note.hidden = !summaryText && !partialEffect;
+        note.textContent = effect ? "Aplicado na ficha · " + effect : summaryText || partialEffect;
       };
       card.refreshAppliedEffect();
     }
@@ -184,6 +195,11 @@ function renderOwned(ritual) {
       textNode(body, "p", "Ritual Predileto · −1 PE ao conjurar").className = "applied-ability-note";
     }
     if (!ritual && row.group === "Origem" && !row.entry.homebrew) originControls(body,row.entry.name);
+    if (!ritual && !row.entry.homebrew && row.entry.name === "Expansão de Conhecimento" && expansionSlots(agent) > 0) {
+      const choose = textNode(body, "button", "Escolher poder de outra classe");
+      choose.className = "secondary-button usage-option";
+      choose.onclick = () => chooseExpandedPower(agent.nex);
+    }
     appendEntryActions(body, row);
   }
   if (!list.children.length && !(ritual && agent.inventory.some(ritualFromAccessory))) textNode(list, "p", ritual ? "Nenhum ritual adicionado." : "Nenhuma habilidade adicionada.");

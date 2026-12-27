@@ -15,18 +15,30 @@ function saveChanges(changes, message = "", timing) {
     const current = agents.find((item) => item.id === agent.id);
     if (!current) throw new Error("Ficha removida");
     // Adicionar ou excluir Transcender precisa alterar o máximo e o saldo na mesma gravação.
-    const delta = calculated && changes.addedAbilities
-      ? transcendenceCost(agent) - transcendenceCost({ ...agent, ...changes }) : 0;
-    if (delta && !changes.resources) {
-      const SAN = resourceMaximum(calculated.baseResources.SAN + delta, agent.resourceAdjustments?.SAN);
-      changes.resources = { ...calculated.resources, SAN };
-      changes.current = adjustResources(calculated.resources, agent.current, changes.resources);
+    let updatedBase;
+    if (calculated && (changes.addedAbilities || "affinity" in changes) && !changes.resources) {
+      const next = {...agent,...changes};
+      const previousBonus = passiveResourceBonus(agent);
+      const nextBonus = passiveResourceBonus(next);
+      const deltas = {
+        PV:nextBonus.PV - previousBonus.PV, PE:nextBonus.PE - previousBonus.PE,
+        SAN:transcendenceCost(agent) - transcendenceCost(next),
+      };
+      if (Object.values(deltas).some(Boolean)) {
+        updatedBase = {...calculated.baseResources};
+        changes.resources = {...calculated.resources};
+        for (const [key,value] of Object.entries(deltas)) {
+          updatedBase[key] += value;
+          changes.resources[key] = resourceMaximum(updatedBase[key], agent.resourceAdjustments?.[key]);
+        }
+        changes.current = adjustResources(calculated.resources,agent.current,changes.resources);
+      }
     }
     Object.assign(current, changes);
     writeAgents(agents, timing);
-    if (delta) calculated.baseResources.SAN += delta;
+    if (updatedBase) calculated.baseResources = updatedBase;
     Object.assign(agent, changes);
-    if (calculated && changes.addedAbilities && changes.resources) {
+    if (updatedBase) {
       calculated.resources = changes.resources;
       showResources();
       showDefense();
@@ -41,6 +53,7 @@ function saveChanges(changes, message = "", timing) {
     }
     sheetError.hidden = true;
     statusLine.textContent = message;
+    if (calculated) publishObsState(agent,changes.resources || calculated.resources);
     return true;
   } catch {
     notifyError("Não foi possível salvar. Confira se a ficha ainda existe e se há espaço no navegador.");
@@ -85,6 +98,7 @@ function refreshStats() {
   document.querySelector("#record-attributes").hidden = false;
   renderAttributes();
   showResources();
+  publishObsState();
   showDefense();
   showInventory();
   renderSkills();
@@ -118,7 +132,7 @@ async function changeStats(changes, form) {
       return false;
     }
     const stats = await calculateSheet(draft, load, "sheet");
-    if (changes.nex || changes.attributes || changes.inventory) {
+    if (changes.nex || changes.attributes || changes.inventory || "affinity" in changes) {
       const previous = calculated?.resources || agent.resources || stats.resources;
       changes.current = adjustResources(previous, agent.current, stats.resources);
       changes.resources = stats.resources;

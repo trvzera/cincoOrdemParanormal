@@ -192,10 +192,25 @@ function rollSkill(name) {
   rollTest(attributeCodes[skillData[name][0]], name);
 }
 
+function skillBonusEquation(name, modifiers, extra = modifiers.extra) {
+  const equipment = equipmentSkillEffect(agent,name);
+  const sources = [
+    [agent.readingSkill === name && (trainingState(agent).active[name] || 0) < 5 ? "Bagagem de Leitura" : "treinamento",modifiers.rank],
+    [equipment.source,equipment.bonus],
+    ...skillPowerBonuses(agent,name),
+    ["ajuste manual",extra],
+    ["carga ou proteção",-modifiers.penalty],
+  ].filter(([,value]) => value);
+  const total = signed(modifiers.total + extra - modifiers.extra);
+  return total + (sources.length ? " = " + sources.map(([source,value],index) =>
+    (index ? (value < 0 ? " − " : " + ") + Math.abs(value) : signed(value)) + " " + source).join("") : "");
+}
+
 function showSkill(name) {
   const [code, description] = skillData[name];
   const attribute = attributeCodes[code];
-  const { rank, extra, equipment, penalty, total } = skillModifiers(agent, name, calculated?.overloaded);
+  const modifiers = skillModifiers(agent, name, calculated?.overloaded);
+  const {rank} = modifiers;
   const info = document.querySelector("#skill-info");
   document.querySelector("#skill-heading").textContent = name;
   info.replaceChildren();
@@ -209,8 +224,7 @@ function showSkill(name) {
     if (armor) textNode(info, "p", "Proteção sem proficiência · −2d20.");
     const rule = active.has("Indefeso") && name === "Reflexos" ? "Indefeso · falha automática" :
       effective <= 0 ? (2 - effective) + "d20, menor resultado" : effective + "d20, maior resultado";
-    textNode(info, "p", rule + ". Bônus total " + signed(total) + " (grau " + signed(rank) +
-      ", extra " + signed(extra) + (equipment ? ", equipamento +" + equipment : "") + (penalty ? ", carga −" + penalty : "") + ").");
+    textNode(info, "p", rule + ". Bônus " + skillBonusEquation(name,modifiers) + ".");
   }
   if (agent.solo && !agent.homebrew && agent.origin === "Revoltado") textNode(info,"p","Antes Só... · +1 incluído no teste.");
   if (trainedOnly.has(name)) textNode(info, "p", "O uso desta perícia exige treinamento.");
@@ -235,6 +249,36 @@ function showSkill(name) {
     field.append(against);
   }
   const contexts = resistanceContexts(agent,name);
+  for (const [skill,power,label,value] of [
+    ["Tecnologia","Hacker","Invadir sistema",5],
+    ["Ocultismo","Identificação Paranormal","Identificar criatura, objeto ou ritual",10],
+  ]) {
+    if (name !== skill || !activePower(agent,power)) continue;
+    const action = textNode(info,"button",label + " · " + signed(value));
+    action.type = "button";
+    action.className = "secondary-button";
+    action.onclick = () => {
+      skillDialog.close();
+      rollTest(attribute,name,null,"",{bonus:value,note:signed(value) + " " + power},against.value);
+    };
+  }
+  if (["Fortitude","Reflexos","Vontade"].includes(name)) {
+    for (const [label,sources] of [
+      ["Teste de resistência",powerResistanceTests(agent,false)],
+      ["Resistir a efeito paranormal",powerResistanceTests(agent,true)],
+    ]) {
+      if (!sources.length) continue;
+      const value = sources.reduce((sum,[,bonus]) => sum + bonus,0);
+      const action = textNode(info,"button",label + " · " + signed(value));
+      action.type = "button";
+      action.className = "secondary-button";
+      action.onclick = () => {
+        skillDialog.close();
+        rollTest(attribute,name,null,"",{bonus:value,note:sources.map(([power,amount]) =>
+          signed(amount) + " " + power).join(" · ")},against.value);
+      };
+    }
+  }
   if (["Fortitude","Reflexos","Vontade"].includes(name) && agent.inventory.some(item => item.equipped && item.model === sightBands)) contexts.push(sightBands);
   for (const context of contexts) {
     const special = textNode(info,"button", context === sightBands ? "Faixas · até alcance médio · +10" : context + " · rolar com +5 de item");
@@ -276,19 +320,10 @@ function renderSkills() {
     const breakdown = textNode(heading, "small", "");
     breakdown.className = "skill-tags";
     const automatic = equipmentSkillEffect(agent, name);
-    const solo = Number(!agent.homebrew && agent.origin === "Revoltado" && agent.solo === true);
-    const extraAutomatic = automatic.bonus + solo;
+    const extraAutomatic = automatic.bonus + skillPowerBonuses(agent,name).reduce((sum,[,value]) => sum + value,0);
     const modifiers = skillModifiers(agent, name, calculated?.overloaded);
     function showBreakdown(extra) {
-      const sources = [
-        modifiers.rank && signed(modifiers.rank) + (agent.readingSkill === name && (state.active[name] || 0) < 5 ? " Bagagem de Leitura" : " treinamento"),
-        automatic.bonus && signed(automatic.bonus) + " " + automatic.source,
-        solo && "+1 Antes Só...",
-        extra && signed(extra) + " ajuste manual",
-        modifiers.penalty && signed(-modifiers.penalty) + " carga ou proteção",
-      ].filter(Boolean);
-      const total = modifiers.total + extra - modifiers.extra;
-      breakdown.textContent = signed(total) + " total" + (sources.length ? " · " + sources.join(" · ") : "");
+      breakdown.textContent = skillBonusEquation(name,modifiers,extra);
     }
     showBreakdown(modifiers.extra);
     const code = skillData[name][0];

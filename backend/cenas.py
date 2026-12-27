@@ -185,6 +185,14 @@ def spend_effort(c, s, key, price):
     limit = 20 if nex == 99 else nex // 5
     origin = sheet.get("origin") if not sheet.get("homebrew") else ""
     limit = 1 if nex == 0 else limit + int(origin == "Universitário") + int(origin == "Revoltado" and sheet.get("solo") is True)
+    if price.get("ritual") is True and any(
+        power.get("name") == "Presença Poderosa" and not power.get("homebrew")
+        and (power.get("learnedNex") or 40) <= nex for power in sheet.get("addedAbilities", [])
+    ):
+        limit += sheet["attributes"]["Presença"] + int(any(
+            item.get("equipped") and item.get("mods", {}).get("Carisma")
+            for item in sheet.get("inventory", [])
+        ))
     if price.get("undo") is True:
         check(cost <= clock["spent"], "O gasto já foi desfeito.")
         s["effort"][clock["frame"]][key] = clock["spent"] - cost

@@ -39,6 +39,19 @@ function baseSkill(name) {
   return name.startsWith("Profissão (") ? "Profissão" : name;
 }
 
+function skillPowerBonuses(character, name) {
+  const sources = [];
+  if (!character.homebrew && character.origin === "Revoltado" && character.solo) sources.push(["Antes Só...",1]);
+  if (name === "Iniciativa" && activePower(character,"Iniciativa Aprimorada")) sources.push(["Iniciativa Aprimorada",5]);
+  if (["Atletismo","Crime"].includes(name) && activePower(character,"Gatuno")) sources.push(["Gatuno",5]);
+  if (name === "Percepção" && activePower(character,"Visão do Oculto")) sources.push(["Visão do Oculto",5]);
+  if (["Diplomacia","Intimidação","Intuição"].includes(name) && activePower(character,"Sensitivo")) sources.push(["Sensitivo",5]);
+  if (name === "Fortitude" && activePower(character,"Sangue de Ferro") && affinityOf(character) === "Sangue") {
+    sources.push(["Sangue de Ferro",5]);
+  }
+  return sources;
+}
+
 function skillModifiers(character, name, overloaded) {
   const trained = character.trainedSkills?.some((item) => baseSkill(item) === name);
   const permanent = character.className && character.nex
@@ -46,12 +59,12 @@ function skillModifiers(character, name, overloaded) {
     : character.ranks?.[name] ?? (trained ? 5 : 0);
   const reading = !character.homebrew && character.origin === "Escritor" && character.readingSkill === name;
   const rank = reading ? Math.max(5, permanent) : permanent;
-  const solo = Number(!character.homebrew && character.origin === "Revoltado" && character.solo === true);
   const extra = character.bonuses?.[name] ?? 0;
   const equipment = equipmentSkill(character, name);
   const stealth = name === "Furtividade" && equippedWith(character, "Sombria");
   const penalty = loadSkills.has(name) && !stealth ? (overloaded ? 5 : 0) + (character.armor === "heavy" ? 5 : 0) : 0;
-  return { rank, extra, equipment, penalty, total: rank + extra + equipment - penalty + solo };
+  const powerBonus = skillPowerBonuses(character,name).reduce((sum,[,value]) => sum + value,0);
+  return { rank, extra, equipment, penalty, total: rank + extra + equipment - penalty + powerBonus };
 }
 
 function rollD20(score, bonus = 0, random = Math.random) {

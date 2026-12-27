@@ -62,7 +62,10 @@ function damageResistances(character, resources) {
     const improved = count >= 2 && affinityOf(character) === type;
     add(type, Math.max(general, resistances.get(type) || 0) + (improved ? 20 : 10));
   }
-  if (activeConditions(character, resources).has("Petrificado")) {
+  const active = activeConditions(character,resources);
+  if (activePower(character,"Inabalável")) add("Paranormal",10);
+  if (activePower(character,"Inquebrável") && active.has("Machucado")) add("Qualquer dano",5);
+  if (active.has("Petrificado")) {
     for (const [type, value] of resistances) add(type, value + 10);
     add("Qualquer dano", general + 10);
   }

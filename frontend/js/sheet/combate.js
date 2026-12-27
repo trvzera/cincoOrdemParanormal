@@ -1,5 +1,78 @@
 const combatWeapons = document.querySelector("#combat-weapons");
 const combatItems = document.querySelector("#combat-items");
+const combatPinned = document.querySelector("#combat-pinned");
+
+function combatEntryPinned(row) {
+  return (agent.combatEntries || []).includes(combatEntryKey(row));
+}
+
+function toggleCombatEntry(row) {
+  const key = combatEntryKey(row);
+  const entries = new Set(agent.combatEntries || []);
+  if (entries.has(key)) entries.delete(key);
+  else entries.add(key);
+  if (saveChanges({combatEntries:[...entries]})) showCombatShortcuts();
+}
+
+function appendCombatToggle(parent,name,selected,toggle) {
+  const button = textNode(parent,"button","");
+  button.type = "button";
+  function update() {
+    button.setAttribute("aria-pressed",String(selected()));
+    button.textContent = selected() ? "No combate" : "Equipar no combate";
+    button.setAttribute("aria-label",(selected() ? "Remover do combate" : "Equipar no combate") + " · " + name);
+  }
+  button.onclick = () => { toggle(); update(); };
+  update();
+}
+
+function showCombatShortcuts() {
+  if (!calculated) return;
+  const open = new Set([...combatPinned.querySelectorAll("details[open]")].map(card => card.dataset.key));
+  combatPinned.replaceChildren();
+  const entries = [...ownedEntries(agent,true),...ownedEntries(agent,false)].filter(combatEntryPinned);
+  const items = agent.inventory.map((item,index) => ({item,index})).filter(({item}) => item.combatReady);
+  combatPinned.hidden = !entries.length && !items.length;
+  if (combatPinned.hidden) return;
+  textNode(combatPinned,"h3","Atalhos de combate").className = "entry-section";
+  function cardFor(key,title,data) {
+    const card = textNode(combatPinned,"details","");
+    card.className = "owned-entry";
+    card.dataset.key = key;
+    card.open = open.has(key);
+    const head = textNode(card,"summary","");
+    cardHeading(head,card,{...data,name:title});
+    const body = textNode(card,"div","");
+    body.className = "entry-body";
+    return body;
+  }
+  for (const row of entries) {
+    const body = cardFor(combatEntryKey(row),row.data.name,row.data);
+    cardDetails(body,row.data);
+    if (row.ritual || row.entry.homebrew || row.data.cost) {
+      const actions = textNode(body,"div","");
+      actions.className = "combat-actions entry-choice";
+      combatButton(actions,row.ritual ? "Conjurar" : "Usar habilidade",row.data.name,() =>
+        row.ritual ? openCasting(row) : openAbilityUse(row)).setAttribute("aria-haspopup","dialog");
+    }
+  }
+  for (const {item,index} of items) {
+    const body = cardFor("item/" + index,item.name,{element:item.paranormalElement});
+    const description = [itemSummary(item,true),item.bonus,item.note,item.notes,item.curseEffect].filter(Boolean);
+    for (const detail of description) textNode(body,"p",detail);
+    const actions = textNode(body,"div","");
+    actions.className = "combat-actions entry-choice";
+    if (!item.broken && item.kind === "item" && item.damage) {
+      const [count,faces] = item.damage.split("d").map(Number);
+      combatButton(actions,"Rolar dano",item.name,() =>
+        damageRoll(item,{count,faces,extraDice:0,damageBonus:0,damageType:item.damageType},false));
+    }
+    const ritual = ritualFromAccessory(item);
+    if (ritual) combatButton(actions,"Conjurar",item.name,() =>
+      openCasting({entry:ritual,data:cardData(ritual,true),accessory:true})).setAttribute("aria-haspopup","dialog");
+    combatButton(actions,"Editar item",item.name,() => editItem(index)).setAttribute("aria-haspopup","dialog");
+  }
+}
 
 function combatButton(parent, title, name, action) {
   const button = textNode(parent, "button", title);
@@ -289,6 +362,7 @@ function showCombat() {
   if (!calculated) return;
   combatWeapons.replaceChildren();
   combatItems.replaceChildren();
+  showCombatShortcuts();
   const items = agent.inventory.map((item,index) => ({item,index})).sort((a,b) => compareNames(a.item.name,b.item.name));
   for (const {item,index} of items) {
     if ((item.kind === "weapon" || item.model === "Soqueira") && item.equipped) weaponCard(item,index);

@@ -96,5 +96,7 @@ bindElement.onclick = () => {
   showAffinity();
   showDefense();
   showRitualSupplies();
+  renderLearnedAbilities();
+  renderSkills();
   if (guideDialog.open) openProgress();
 };

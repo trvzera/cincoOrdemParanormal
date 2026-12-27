@@ -11,6 +11,7 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(ROOT))
 
 from backend.campanhas import api
+from backend.obs import obs
 from backend.regras import calcular_ficha
 
 # O Flask usava backend/instance ao iniciar como __main__ e instance pelo WSGI.
@@ -21,6 +22,7 @@ if not (instance / "cinco.sqlite3").exists() and (legacy / "cinco.sqlite3").is_f
 
 app = Flask(__name__, instance_path=str(instance), static_folder=ROOT / "frontend", template_folder=ROOT / "pages")
 app.register_blueprint(api)
+app.register_blueprint(obs)
 app.json.sort_keys = False  # Preserva a ordem de criação das cenas e dos campos de ameaça.
 app.config["MAX_CONTENT_LENGTH"] = 4096
 
@@ -49,6 +51,11 @@ def campanhas():
 @app.get("/pages/ficha.html")
 def ficha():
     return render_template("ficha.html")
+
+
+@app.get("/pages/retrato-obs.html")
+def retrato():
+    return send_from_directory(ROOT / "pages", "retrato-obs.html")
 
 
 @app.post("/api/calcular")

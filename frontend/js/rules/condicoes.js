@@ -43,8 +43,11 @@ function activeConditions(character, resources = character.resources) {
     if (value <= resources?.[key] / 2) active.add(low);
     if (value === 0) active.add(zero);
   }
-  if (active.has("Morrendo")) active.add("Inconsciente");
+  if (active.has("Morrendo") && !activePower(character,"Inquebrável")) active.add("Inconsciente");
   for (const name of active) for (const effect of conditions[name]?.slice(1) || []) active.add(effect);
+  if (active.has("Desprevenido") && activePower(character,"Precognição") && affinityOf(character) === "Conhecimento") {
+    active.delete("Desprevenido");
+  }
   return active;
 }
 

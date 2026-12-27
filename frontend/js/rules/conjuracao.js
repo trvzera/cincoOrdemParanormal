@@ -32,6 +32,10 @@ const ritualDice = new Map(Object.entries({
 const castingVersions = ["normal","discente","verdadeiro"];
 const ritualOutcomes = ["Dano", "Cura", "PV temporários"];
 
+function ritualEffortLimit(character, base) {
+  return base + (activePower(character,"Presença Poderosa") ? equipmentAttributes(character).Presença : 0);
+}
+
 function castingDiscounts(character, row) {
   const discounts = [];
   const key = ritualIdentity(row.entry);
@@ -42,6 +46,8 @@ function castingDiscounts(character, row) {
   if (known && activePower(character, "Ritual Predileto") && String(character.favoriteRitual ?? "") === key) {
     discounts.push("Ritual Predileto");
   }
+  if (elementalPower(character,"Mestre em Elemento",row.data.element) &&
+      elementalPower(character,"Especialista em Elemento",row.data.element)) discounts.push("Mestre em Elemento");
   if (activePower(character, "Tatuagem Ritualística") && /^pessoal$/i.test(row.data.range?.trim()) &&
       /^você$/i.test(row.data.target?.trim())) discounts.push("Tatuagem Ritualística");
   if (row.accessory && known) discounts.push("Conjuração");

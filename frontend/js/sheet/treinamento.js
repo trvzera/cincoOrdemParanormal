@@ -112,7 +112,8 @@ function setupInitialChoices() {
       title: "Rituais iniciais", prompt: "Escolha 3 rituais de 1º círculo", count, offset: known.length,
       filter: (entry) => entry.circle === 1, initial: true,
       commit(entries) {
-        if (!saveChanges({ rituals: [...(agent.rituals || []), ...entries], initialSetupPending: false })) return false;
+        const learned = entries.map(entry => ({...entry,acquiredFrom:"Escolhido pelo Outro Lado"}));
+        if (!saveChanges({ rituals: [...(agent.rituals || []), ...learned], initialSetupPending: false })) return false;
         button.hidden = true;
         renderLearnedRituals();
         return true;

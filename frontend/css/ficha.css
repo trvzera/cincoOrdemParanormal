@@ -20,6 +20,12 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 .agent-header > .exit { margin: 0; }
 #open-sheet-progression { margin-block: 0 10px; }
 .profile-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px 14px; }
+#obs-dialog { width: min(660px, 100% - 28px); }
+#obs-config, #obs-images { display: grid; gap: 12px; }
+#obs-config fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
+.obs-media-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.obs-media-row .field { flex: 1 1 220px; }
+#combat-pinned .owned-entry { margin-top: 8px; }
 #cast-outcome, #item-custom-upgrades fieldset { min-width: 0; margin-block: 12px; border: 1px solid var(--line); }
 #cast-use { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
 #cast-result-summary { margin: 0; overflow-wrap: anywhere; }

@@ -106,7 +106,7 @@ function chooseProgress(action, nex) {
       filter: (item) => item.group === group && (action.key === "track" ? item.nex === nex :
         item.category.startsWith("Poderes de ") || (nex === 50 && item.nex === 10)),
       commit([entry]) {
-        learned = { ...entry, learnedNex: nex };
+        learned = { ...entry, learnedNex: nex, ...(nex === 50 && {acquiredFrom:"Versatilidade"}) };
         const changes = { ...completed(action), addedAbilities: [...(agent.addedAbilities || []), learned] };
         if (action.key === "track") {
           changes.addedAbilities.push(...trackGains({ ...agent, ...changes }, nex, agent.nex));
@@ -132,7 +132,9 @@ function chooseProgress(action, nex) {
       return item.circle <= maximum && !(item.element === "Medo" && item.circle === 4);
     },
     commit(entries) {
-      const learned = entries.map((item) => ({ ...item, learnedNex: nex, specialGrant: special }));
+      const sources = {ritual:"Escolhido pelo Outro Lado",expanded:"Saber Ampliado",book:"Grimório Ritualístico",curse:"Lâmina Maldita"};
+      const learned = entries.map((item) => ({ ...item, learnedNex: nex, specialGrant: special,
+        acquiredFrom:sources[action.key] || item.name }));
       if (!saveChanges({ ...completed(action), rituals: [...(agent.rituals || []), ...learned] })) return false;
       renderLearnedRituals();
       return true;

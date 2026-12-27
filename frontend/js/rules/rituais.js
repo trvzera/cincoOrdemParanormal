@@ -67,7 +67,14 @@ function accessoryRitualKey(entry) {
   return "ficha:" + ritualIdentity(entry);
 }
 
-function ritualDifficulty(agent) {
+function elementalPower(character, name, element) {
+  return character.addedAbilities?.some(power => !power.homebrew && power.name === name &&
+    power.element === element && (power.learnedNex || 0) <= character.nex) || false;
+}
+
+function ritualDifficulty(agent, element) {
   const limit = agent.nex === 99 ? 20 : agent.nex / 5;
-  return 10 + limit + (equipmentAttributes(agent).Presença ?? 0) + Number(equippedWith(agent, "Potência"));
+  return 10 + limit + (equipmentAttributes(agent).Presença ?? 0) + Number(equippedWith(agent, "Potência")) +
+    (activePower(agent,"Rituais Eficientes") ? 5 : 0) +
+    (element && elementalPower(agent,"Especialista em Elemento",element) ? 2 : 0);
 }

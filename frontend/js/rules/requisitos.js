@@ -37,6 +37,14 @@ function knownPowers(character) {
   return (character.addedAbilities || []).filter((power) => !power.homebrew);
 }
 
+function expansionSlots(character) {
+  const powers = knownPowers(character);
+  const grants = powers.filter(power => power.name === "Expansão de Conhecimento" &&
+    (power.learnedNex || 0) <= character.nex).length;
+  const borrowed = powers.filter(power => power.group !== character.className && power.category?.startsWith("Poderes de ")).length;
+  return Math.max(0, grants * (affinityOf(character) === "Conhecimento" ? 2 : 1) - borrowed);
+}
+
 function abilityIssues(character, entry, active = trainingState(character).active) {
   if (entry.homebrew) return [];
   const { name, group, category, element } = entry;
@@ -62,8 +70,7 @@ function abilityIssues(character, entry, active = trainingState(character).activ
       problems.push("Limite de rituais por Intelecto atingido");
     }
   } else if (otherClass) {
-    const borrowed = owned.filter((power) => power.group !== character.className && power.category?.startsWith("Poderes de "));
-    if (!isPower || borrowed.length >= count("Expansão de Conhecimento")) {
+    if (!isPower || !expansionSlots(character)) {
       problems.push(isPower
         ? "Este poder é de " + group + ". Para aprendê-lo com outra classe, você precisa de uma escolha livre de Expansão de Conhecimento"
         : "Esta habilidade exige a classe " + group);
