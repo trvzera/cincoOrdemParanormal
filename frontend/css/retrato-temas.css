@@ -1,0 +1,125 @@
+@font-face {
+  font-family: "Jim Nightshade";
+  src: url("../assets/fonts/JimNightshade-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Metal Mania";
+  src: url("../assets/fonts/MetalMania-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rajdhani";
+  src: url("../assets/fonts/Rajdhani-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  src: url("../assets/fonts/BarlowSemiCondensed-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* O texto gira a partir da borda junto ao retrato. */
+#retrato[data-layout="overlay"] {
+  --name-font: "Barlow Semi Condensed", system-ui, sans-serif;
+  --number-font: var(--name-font);
+  --name-size: 96px;
+  --name-weight: 700;
+  --name-shadow: #231e32;
+  display: grid;
+  grid-template-columns: 540px 720px;
+  align-content: end;
+  align-items: end;
+  gap: 0;
+  padding: 0 0 94px var(--obs-inset);
+  perspective: none;
+  color: white;
+  font-variant-numeric: tabular-nums;
+
+  .portrait {
+    position: relative;
+    height: 600px;
+    transform: perspective(1600px) rotateY(var(--obs-imageAngle));
+    transform-origin: right center;
+  }
+  #imagem { object-fit: contain; object-position: right bottom; }
+  #initials, .effort span, .resource span, progress { display: none; }
+  .readout {
+    position: relative;
+    min-width: 0;
+    margin: 0 0 66px var(--obs-gap);
+    transform: perspective(1300px) rotateY(calc(-1 * var(--obs-textAngle)));
+    transform-origin: left center;
+  }
+  #nome, strong {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    text-shadow: 0 2px 3px #0009, 0 2px .07em var(--glow), 0 0 .17em var(--glow);
+  }
+  #nome {
+    --glow: var(--name-shadow);
+    font: var(--name-weight) var(--name-size)/1 var(--name-font);
+    letter-spacing: -.015em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    /* Espaço para a sombra fora das letras. */
+    padding: .18em;
+    margin: -.18em;
+  }
+  strong { font: 700 100px/.97 var(--number-font); letter-spacing: -.025em; }
+  #vida { --glow: #d01028d9; }
+  #sanidade { --glow: #2468cfe0; }
+  #esforco {
+    --glow: #008394dc;
+    position: absolute;
+    bottom: 16px;
+    left: 18px;
+    font-size: 78px;
+  }
+  &:has(#imagem[hidden]) {
+    grid-template-columns: 165px 720px;
+    .readout { margin-left: 0; }
+    .portrait { height: 150px; }
+  }
+  &:has(#imagem[hidden]):has(.effort[hidden]) { grid-template-columns: 0 720px; }
+}
+
+#retrato[data-theme="nevoa"] {
+  --name-shadow: #137b7e;
+  &[data-font="theme"] {
+    --name-font: "Jim Nightshade", Georgia, serif;
+    --name-size: 108px;
+    --name-weight: 400;
+    --number-font: Georgia, serif;
+  }
+}
+#retrato[data-theme="rubra"] {
+  --name-shadow: #b40528;
+  &[data-font="theme"] {
+    --name-font: "Metal Mania", Impact, sans-serif;
+    --name-weight: 400;
+    --number-font: "Barlow Semi Condensed", sans-serif;
+  }
+}
+#retrato[data-theme="ambar"] {
+  --name-shadow: #a25c11;
+  &[data-font="theme"] { --name-font: Georgia, serif; }
+}
+#retrato[data-theme="rastreador"] {
+  --name-shadow: #32732b;
+  &[data-font="theme"] { --name-font: ui-monospace, monospace; }
+}
+#retrato[data-theme="abissal"] {
+  --name-shadow: #1b627f;
+  &[data-font="theme"] { --name-font: Georgia, serif; --name-weight: 400; }
+}
+#retrato[data-font="rajdhani"] { --name-font: "Rajdhani", sans-serif; }
+#retrato[data-font="serif"] { --name-font: Georgia, serif; }
+#retrato[data-font="mono"] { --name-font: ui-monospace, monospace; }

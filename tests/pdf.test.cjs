@@ -1,6 +1,29 @@
 const assert = require("node:assert/strict");
 const {test} = require("node:test");
 
+test("gera a ficha preenchível do CINCO sem arquivo de modelo", async () => {
+  const {PDFDocument} = await import("../frontend/js/vendor/pdf-lib/pdf-lib.min.mjs");
+  const {createCincoPdf} = await import("../frontend/js/pdf/ficha-cinco.mjs");
+  const bytes = await createCincoPdf({
+    name:"Érica Sá", player:"Ana", classLabel:"Ocultista", origin:"Escritor", nex:55,
+    attributes:{Agilidade:2,Força:1,Intelecto:3,Presença:2,Vigor:1},
+    resources:{PV:[14,30],SAN:[8,40],PE:[2,15]}, defense:12, speed:"9 m",
+    effortLimit:11, difficulty:23, load:"0,5", capacity:5,
+    skills:[{name:"Investigação",dice:3,rank:5,extra:"+2",total:"+7"}],
+    attacks:[], entries:[], items:[], profile:[{label:"Anotações",body:"Pista encontrada."}],
+  });
+  const file = await PDFDocument.load(bytes);
+  assert.equal(file.getPageCount(),2);
+  const form = file.getForm();
+  for (const [name,value] of [["Personagem","Érica Sá"],["NEX","55%"],["PV atual","14"],
+    ["PV máximo","30"],["Investigação — Total","+7"],["Carga","0,5 / 5 espaços"]]) {
+    const field = form.getTextField(name);
+    assert.equal(field.getText(),value);
+    assert.ok(!field.isReadOnly());
+    assert.ok(field.acroField.getWidgets()[0].getAppearances().normal);
+  }
+});
+
 test("preenche a ficha mantendo valores e aparências editáveis com um anexo para os excedentes", async () => {
   const {PDFDocument} = await import("../frontend/js/vendor/pdf-lib/pdf-lib.min.mjs");
   const {fillAgentTemplate,openAgentTemplate} = await import("../frontend/js/pdf/ficha-ordem.mjs");

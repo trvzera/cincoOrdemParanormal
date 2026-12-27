@@ -1,6 +1,7 @@
 const pdfDialog = document.querySelector("#pdf-dialog");
 const pdfForm = document.querySelector("#pdf-export-form");
 const pdfFile = pdfForm.elements.template;
+const pdfPersonal = pdfForm.elements.personal;
 const pdfDownload = document.querySelector("#pdf-download");
 const pdfForget = document.querySelector("#pdf-forget");
 const pdfStatus = document.querySelector("#pdf-status");
@@ -23,10 +24,14 @@ function localPdfTemplate(action, template) {
   });
 }
 
-function refreshPdfControls() {
-  pdfStatus.textContent = pdfTemplate ? "Modelo selecionado · " + pdfTemplate.name : "Selecione seu PDF para preencher a ficha.";
-  pdfDownload.disabled = pdfForget.disabled = !pdfTemplate;
+function refreshPdfControls(message) {
+  pdfFile.disabled = pdfDownload.disabled = pdfBusy;
+  pdfPersonal.disabled = pdfForget.disabled = pdfBusy || !pdfTemplate;
+  if (!pdfTemplate) pdfPersonal.checked = false;
+  pdfStatus.textContent = typeof message === "string" ? message :
+    pdfPersonal.checked ? "Modelo selecionado · " + pdfTemplate.name : "Modelo CINCO";
 }
+pdfPersonal.onchange = () => refreshPdfControls();
 
 function downloadAgentPdf(bytes, agentName) {
   const url = URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
@@ -42,11 +47,12 @@ function downloadAgentPdf(bytes, agentName) {
 document.querySelector("#export-pdf").onclick = async () => {
   if (!agent || !calculated || pdfDialog.open) return;
   pdfDialog.showModal();
-  pdfStatus.textContent = "Procurando modelo salvo…";
-  pdfFile.disabled = pdfDownload.disabled = pdfForget.disabled = true;
-  try { pdfTemplate ??= await localPdfTemplate("get"); } catch { /* O arquivo ainda pode ser escolhido nesta sessão. */ }
-  pdfFile.disabled = false;
   refreshPdfControls();
+  try {
+    const saved = pdfTemplate ?? await localPdfTemplate("get");
+    pdfTemplate ??= saved;
+  } catch { /* O arquivo ainda pode ser escolhido nesta sessão. */ }
+  if (!pdfBusy) refreshPdfControls();
 };
 
 pdfFile.onchange = async () => {
@@ -57,22 +63,23 @@ pdfFile.onchange = async () => {
     pdfFile.value = "";
     return;
   }
-  pdfFile.disabled = pdfDownload.disabled = pdfForget.disabled = true;
-  pdfStatus.textContent = "Conferindo o modelo…";
+  pdfBusy = true;
+  refreshPdfControls("Conferindo o modelo…");
+  let message;
   try {
     const bytes = await file.arrayBuffer();
     const {openAgentTemplate} = await import("../pdf/ficha-ordem.mjs");
     await openAgentTemplate(bytes);
     pdfTemplate = {name:file.name,bytes};
-    refreshPdfControls();
+    pdfPersonal.checked = true;
     try { await localPdfTemplate("put",pdfTemplate); }
-    catch { pdfStatus.textContent += " · disponível nesta guia"; }
+    catch { message = "Modelo selecionado · " + pdfTemplate.name + " · disponível nesta guia"; }
   } catch (error) {
-    refreshPdfControls();
-    pdfStatus.textContent = error.message || "Não foi possível ler o modelo.";
+    message = error.message || "Não foi possível ler o modelo.";
   } finally {
     pdfFile.value = "";
-    pdfFile.disabled = false;
+    pdfBusy = false;
+    refreshPdfControls(message);
   }
 };
 
@@ -89,22 +96,23 @@ pdfForget.onclick = async () => {
 
 pdfForm.onsubmit = async event => {
   event.preventDefault();
-  if (!pdfTemplate || pdfBusy) return;
+  if (pdfBusy) return;
+  const template = pdfPersonal.checked && pdfTemplate;
   pdfBusy = true;
-  pdfFile.disabled = pdfForget.disabled = pdfDownload.disabled = true;
-  pdfStatus.textContent = "Preenchendo o PDF…";
+  refreshPdfControls("Preenchendo o PDF…");
+  let message;
   try {
     const snapshot = pdfAgentData(agent,calculated,pdfForm.elements.player.value.trim());
-    const {fillAgentTemplate} = await import("../pdf/ficha-ordem.mjs");
     snapshot.portrait = await pdfPortrait(agent.photo);
-    downloadAgentPdf(await fillAgentTemplate(pdfTemplate.bytes,snapshot),snapshot.name);
-    refreshPdfControls();
-    pdfStatus.textContent = "PDF preenchido e baixado.";
+    const bytes = template
+      ? await (await import("../pdf/ficha-ordem.mjs")).fillAgentTemplate(template.bytes,snapshot)
+      : await (await import("../pdf/ficha-cinco.mjs")).createCincoPdf(snapshot);
+    downloadAgentPdf(bytes,snapshot.name);
+    message = "PDF preenchido e baixado.";
   } catch {
-    refreshPdfControls();
-    pdfStatus.textContent = "Não foi possível preencher o PDF. Confira se o modelo selecionado é a ficha editável.";
+    message = "Não foi possível gerar o PDF.";
   } finally {
     pdfBusy = false;
-    pdfFile.disabled = false;
+    refreshPdfControls(message);
   }
 };

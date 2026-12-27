@@ -1,6 +1,10 @@
 const portrait = document.querySelector("#retrato");
 const statusText = document.querySelector("#obs-message");
 const photo = document.querySelector("#imagem");
+const identity = document.querySelector(".identity");
+const initials = document.querySelector("#initials");
+const subtitle = document.querySelector("#subtitle");
+const badge = document.querySelector("#condition");
 const hash = new URLSearchParams(location.hash.slice(1));
 const localScope = hash.get("ficha");
 const relayToken = hash.get("obs");
@@ -10,30 +14,43 @@ let latestRevision = "";
 function showObsPortrait(state) {
   document.title = state.name + " · Retrato OBS";
   portrait.dataset.element = state.element;
-  portrait.dataset.state = state.state;
-  document.querySelector("#nome").textContent = state.name;
-  const subtitle = document.querySelector("#subtitle");
-  subtitle.textContent = state.subtitle || "";
-  subtitle.hidden = !state.subtitle;
-  document.querySelector("#esforco").textContent = state.PE[0];
-  const badge = document.querySelector("#condition");
-  badge.textContent = obsStates[state.state] || "";
-  badge.hidden = state.state === "normal";
-  document.querySelector("#initials").textContent = state.name.trim().split(/\s+/).slice(0,2).map(name => name[0]).join("").toUpperCase();
-  for (const [key,text,bar] of [["PV","#vida","#pv-bar"],["SAN","#sanidade","#san-bar"]]) {
-    const [value,max] = state[key];
-    document.querySelector(text).textContent = value + " / " + max;
-    const progress = document.querySelector(bar);
-    progress.max = Math.max(1,max);
-    progress.value = value;
+  portrait.dataset.theme = obsTheme(state.theme);
+  const appearance = state.appearance && obsAppearance(state.appearance);
+  portrait.dataset.layout = appearance ? "overlay" : "complete";
+  const holder = document.querySelector(appearance ? ".readout" : ".caption");
+  if (identity.parentElement !== holder) holder.prepend(identity);
+  if (appearance) {
+    portrait.dataset.font = appearance.font;
+    for (const [key,[,,unit]] of Object.entries(obsAdjustments)) {
+      portrait.style.setProperty("--obs-" + key,appearance[key] + (unit === "°" ? "deg" : unit));
+    }
   }
+  document.querySelector("#nome").textContent = state.name;
+  subtitle.textContent = state.subtitle || "";
+  subtitle.hidden = Boolean(appearance) || !state.subtitle;
+  badge.textContent = obsStates[state.state] || "";
+  badge.hidden = Boolean(appearance) || state.state === "normal";
+  initials.textContent = state.name.trim().split(/\s+/).slice(0,2).map(name => name[0]).join("").toUpperCase();
+  const effort = document.querySelector("#esforco");
+  effort.parentElement.hidden = appearance?.showPE === false;
+  effort.textContent = state.PE?.[0] ?? "";
+  for (const [key,id] of [["PV","vida"],["SAN","sanidade"]]) {
+    const value = document.getElementById(id);
+    const resource = value.closest(".resource");
+    resource.hidden = appearance?.["show" + key] === false;
+    value.textContent = state[key]?.join(appearance ? "/" : " / ") ?? "";
+    const progress = resource.querySelector("progress");
+    progress.max = Math.max(1,state[key]?.[1] ?? 1);
+    progress.value = state[key]?.[0] ?? 0;
+  }
+  document.querySelector(".resources").hidden = appearance?.showPV === false && appearance.showSAN === false;
   statusText.hidden = true;
   portrait.hidden = false;
 }
 
 function showObsPhoto(url) {
   photo.hidden = !url;
-  document.querySelector("#initials").hidden = Boolean(url);
+  initials.hidden = Boolean(url);
   if (url) photo.src = url;
   else photo.removeAttribute("src");
 }

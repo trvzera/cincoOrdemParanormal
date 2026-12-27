@@ -15,6 +15,10 @@ TOKEN = re.compile(r"[A-Za-z0-9_-]{32}")
 PHOTO = re.compile(r"data:(image/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/]+=*)")
 STATES = ("normal", "machucado", "morrendo", "morto", "enlouquecendo", "insano")
 ELEMENTS = ("", "Sangue", "Morte", "Energia", "Conhecimento")
+THEMES = ("painel", "nevoa", "rubra", "ambar", "rastreador", "abissal")
+OBS_FONTS = ("barlow", "rajdhani", "theme", "serif", "mono")
+OBS_ADJUSTMENTS = {"inset": (16, 180), "gap": (-220, 140), "textAngle": (-32, 32), "imageAngle": (-20, 20)}
+OBS_RESOURCES = ("PV", "SAN", "PE")
 
 
 @obs.before_request
@@ -42,6 +46,24 @@ def storage():
     return db
 
 
+def read_appearance(raw):
+    if not isinstance(raw, dict) or raw.get("font") not in OBS_FONTS:
+        raise ValueError
+    appearance = {"font": raw["font"]}
+    for key, (minimum, maximum) in OBS_ADJUSTMENTS.items():
+        value = raw.get(key)
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise ValueError
+        appearance[key] = value
+    for resource in OBS_RESOURCES:
+        key = "show" + resource
+        value = raw.get(key)
+        if type(value) is not bool:
+            raise ValueError
+        appearance[key] = value
+    return appearance
+
+
 def read_state():
     raw = request.get_json(silent=True)
     if not isinstance(raw, dict):
@@ -52,8 +74,16 @@ def read_state():
     subtitle = raw.get("subtitle","")
     if not isinstance(subtitle,str) or len(subtitle) > 100:
         raise ValueError
-    result = {"name": name, "subtitle": subtitle, "state": state, "element": element}
-    for key in ("PV", "PE", "SAN"):
+    theme = raw.get("theme","painel")
+    if theme not in THEMES:
+        raise ValueError
+    result = {"name": name, "subtitle": subtitle, "state": state, "element": element, "theme": theme}
+    appearance = read_appearance(raw["appearance"]) if "appearance" in raw else {}
+    if appearance:
+        result["appearance"] = appearance
+    for key in OBS_RESOURCES:
+        if appearance.get("show" + key) is False:
+            continue
         numbers = raw.get(key)
         if not isinstance(numbers, list) or len(numbers) != 2 or any(
             type(n) is not int or not 0 <= n < 2**53 for n in numbers

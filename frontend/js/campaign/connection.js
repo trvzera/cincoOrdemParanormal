@@ -124,10 +124,13 @@ async function connectSheet() {
   effectPanel.className = "sheet-campaign-effects";
   status.after(effectPanel);
   const saved = () => { status.textContent = campaign.name + " · Ficha sincronizada"; };
-  function sceneStatus(data) {
+  function sceneStatus(data, remoteSheet) {
     showNotices(data);
     const scene = data.scenes[data.active];
+    const sceneChanged = sharedSheet.scene?.kind !== scene?.kind;
     sharedSheet.scene = scene;
+    sharedSheet.remoteSheet = remoteSheet;
+    if (sceneChanged || remoteSheet) window.publishObsState?.();
     sharedSheet.clock = data.agents[key]?.clock;
     sharedSheet.effects = (data.effects || []).filter(effect => effect.unit === key);
     effectPanel.replaceChildren();
@@ -223,7 +226,7 @@ async function connectSheet() {
     if (pending) { e.preventDefault(); e.returnValue = ""; }
   });
   setInterval(async () => {
-    if (pending || failed || (document.hidden && !window.obsRelayActive?.())) return;
+    if (pending || failed || (document.hidden && !window.obsWatchingCampaign?.())) return;
     try {
       const fresh = await campaignRequest(id, null, "", version);
       if (!fresh || pending || fresh.version <= version) return;
@@ -236,7 +239,7 @@ async function connectSheet() {
       }
       if (a.mine) sharedSheet.sharing = { private: a.private, gmEdit: a.gmEdit !== false };
       if (a.rev !== rev) {
-        window.publishObsState?.(a.sheet,a.sheet.resources);
+        sceneStatus(fresh, a.sheet);
         if (document.querySelector("dialog[open], input:focus, textarea:focus, select:focus")) {
           warn("A ficha mudou na campanha.");
           version = 0;

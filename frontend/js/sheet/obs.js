@@ -4,6 +4,7 @@ const obsServer = document.querySelector('meta[name="cinco-api"]')?.content === 
 let obsQueue = Promise.resolve();
 let obsRelayState = "", obsRelayPhoto, obsRelayToken;
 let obsBasePhoto, obsBaseVersion;
+let obsPreviewOpened = false;
 
 function obsScope() {
   const campaign = new URLSearchParams(location.search).get("campanha");
@@ -20,16 +21,29 @@ function obsRelayActive() {
   return obsServer && agent && Boolean(readObs(obsScope(),"relay"));
 }
 
+function obsWatchingCampaign() {
+  return obsPreviewOpened || obsRelayActive();
+}
+
 function publishObsState(character = agent, resources = calculated?.resources) {
+  // Enquanto o jogador edita um campo, o recarregamento da ficha pode ficar pendente.
+  if (sharedSheet?.remoteSheet) {
+    character = sharedSheet.remoteSheet;
+    resources = character.resources ?? resources;
+  }
   if (!character || !resources) return Promise.resolve();
   const scope = obsScope();
   const config = readObs(scope,"settings") ?? {images:{}};
   const state = obsPortraitState(character,resources,config.override);
   const mediaState = config.images?.[state] ? state : config.images?.normal ? "normal" : "base";
   const base = obsPhotoPattern.test(character.photo ?? "") ? character.photo : "";
-  const snapshot = {name:(character.name || "Agente").slice(0,150), subtitle:(config.subtitle || "").slice(0,100),
-    element:affinityOf(character) || "",state};
-  for (const key of ["PV","SAN","PE"]) snapshot[key] = [character.current?.[key] ?? resources[key],resources[key]];
+  const appearance = obsLayoutAppearance(config,sharedSheet?.scene?.kind);
+  const snapshot = {name:(character.name || "Agente").slice(0,150),
+    element:affinityOf(character) || "",state,theme:obsTheme(config.theme),appearance};
+  if (!appearance) snapshot.subtitle = (config.subtitle || "").slice(0,100);
+  for (const key of obsResourceKeys) {
+    if (appearance?.["show" + key] !== false) snapshot[key] = [character.current?.[key] ?? resources[key],resources[key]];
+  }
   obsQueue = obsQueue.catch(() => {}).then(async () => {
     if (obsBasePhoto !== base || !obsBaseVersion) {
       obsBaseVersion = Date.now();
@@ -77,11 +91,60 @@ function readObsUpload(file) {
   });
 }
 
-document.querySelector("#export-obs").onclick = () => {
+function openObsPreview() {
   if (!agent || !calculated) return;
+  obsPreviewOpened = true;
   window.open(obsURL("ficha",obsScope()),"_blank","noopener");
   publishObsState();
-};
+}
+
+document.querySelector("#export-obs").onclick = openObsPreview;
+document.querySelector("#obs-preview").onclick = openObsPreview;
+
+function configureObsAppearance(form,config,save) {
+  const fields = form.elements;
+  const panel = document.querySelector("#obs-appearance");
+  const appearance = obsAppearance(config.appearance);
+  const saveAppearance = (key,value) => {
+    appearance[key] = value;
+    save({appearance:{...appearance}});
+  };
+  fields.subtitle.value = config.subtitle || "";
+  fields.subtitle.onchange = () => save({subtitle:fields.subtitle.value.trim()});
+  fields.layout.value = config.layout || obsDefaultLayout;
+  function showLayoutControls() {
+    const automatic = fields.layout.value === "scene";
+    panel.hidden = !automatic && fields.layout.value !== "custom";
+    panel.querySelector(".obs-resources").hidden = automatic;
+    document.querySelector("#obs-scene-hint").hidden = !automatic;
+    fields.subtitle.closest("label").hidden = fields.layout.value !== "complete";
+    fields.theme.closest("label").hidden = fields.layout.value === "complete";
+  }
+  showLayoutControls();
+  fields.layout.onchange = () => {
+    showLayoutControls();
+    save({layout:fields.layout.value});
+  };
+  fields.font.replaceChildren(...Object.entries(obsFonts).map(([value,label]) => new Option(label,value)));
+  fields.font.value = appearance.font;
+  fields.font.onchange = () => saveAppearance("font",fields.font.value);
+  for (const [key,[min,max,unit]] of Object.entries(obsAdjustments)) {
+    const input = fields[key];
+    const output = panel.querySelector('output[for="' + input.id + '"]');
+    input.min = min;
+    input.max = max;
+    input.value = appearance[key];
+    const showValue = () => { output.value = input.value + unit; };
+    input.oninput = showValue;
+    input.onchange = () => saveAppearance(key,input.valueAsNumber);
+    showValue();
+  }
+  for (const resource of obsResourceKeys) {
+    const key = "show" + resource;
+    fields[key].checked = appearance[key];
+    fields[key].onchange = () => saveAppearance(key,fields[key].checked);
+  }
+}
 
 document.querySelector("#obs-settings").onclick = () => {
   const scope = obsScope();
@@ -94,32 +157,39 @@ document.querySelector("#obs-settings").onclick = () => {
   obsStatus.textContent = "";
   const form = document.querySelector("#obs-config");
   const fields = form.elements;
+  fields.theme.replaceChildren(...Object.entries(obsThemes).map(([value,label]) => new Option(label,value)));
+  fields.theme.value = obsTheme(config.theme);
+  fields.theme.onchange = () => save({theme:fields.theme.value});
+  configureObsAppearance(form,config,save);
   fields.override.replaceChildren(new Option("Automático",""),...Object.entries(obsStates).map(([value,label]) => new Option(label,value)));
   fields.override.value = config.override || "";
-  fields.subtitle.value = config.subtitle || "";
   fields.override.onchange = () => save({override:fields.override.value});
-  fields.subtitle.onchange = () => save({subtitle:fields.subtitle.value.trim()});
   form.onsubmit = event => event.preventDefault();
   const gallery = document.querySelector("#obs-images");
   gallery.replaceChildren();
   for (const [state,name] of Object.entries(obsStates)) {
     const row = textNode(gallery,"div","");
     row.className = "obs-media-row";
-    const label = textNode(row,"label",name);
-    label.className = "field";
+    const label = textNode(row,"label","");
+    textNode(label,"span",name);
+    const upload = textNode(label,"span",config.images[state] ? "Trocar" : "Enviar");
+    upload.className = "secondary-button";
     const input = document.createElement("input");
     input.type = "file";
+    input.className = "sr-only";
     input.accept = "image/jpeg,image/png,image/webp,image/avif,image/gif";
     label.append(input);
-    const remove = textNode(row,"button","Remover imagem");
+    const remove = textNode(row,"button","");
+    remove.innerHTML = icon("trash-2");
     remove.type = "button";
-    remove.className = "secondary-button";
+    remove.className = "icon-button";
     remove.setAttribute("aria-label","Remover imagem · " + name);
     remove.hidden = !config.images[state];
     async function setPhoto(photo) {
       await obsMedia(obsKey(scope,state),photo);
       save({images:{...config.images,[state]:photo ? Date.now() : 0}});
       remove.hidden = !photo;
+      upload.textContent = photo ? "Trocar" : "Enviar";
       obsStatus.textContent = photo ? "Imagem de " + name + " salva." : "Imagem de " + name + " removida.";
     }
     input.onchange = async () => {

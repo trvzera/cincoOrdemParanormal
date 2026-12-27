@@ -58,7 +58,7 @@ function pdfAgentData(character, stats, player) {
     skills:skills.map(name => {
       const {rank,total} = skillModifiers(character,name,stats.overloaded);
       const atr = attributeCodes[skillData[name][0]];
-      return {dice:attributes[atr], total:signed(total), rank, extra:signed(total-rank)};
+      return {name,dice:attributes[atr], total:signed(total), rank, extra:signed(total-rank)};
     }),
     attacks:pdfAttackRows(character,stats),
     entries:[...ownedEntries(character,false),...ownedEntries(character,true)].map(row => pdfEntryRow(character,row)),

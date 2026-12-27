@@ -12,7 +12,8 @@
     <link rel="preload" as="image" href="../frontend/assets/atributos-700.webp" fetchpriority="high">
     <link rel="stylesheet" href="../frontend/css/style.css">
     <link rel="stylesheet" href="../frontend/css/compartilhado.css">
-    <link rel="stylesheet" href="../frontend/css/ficha.css?v=exportacao-pdf">
+    <link rel="stylesheet" href="../frontend/css/ficha.css?v=configuracoes">
+    <link rel="stylesheet" href="../frontend/css/configuracoes-ficha.css">
     <link rel="stylesheet" href="../frontend/css/afinidade.css">
     <link rel="stylesheet" href="../frontend/css/inventario.css">
     <link rel="stylesheet" href="../frontend/css/catalogos.css?v=retrato">
@@ -20,12 +21,12 @@
     <script src="../frontend/js/shared/photo-editor.js" defer></script>
     <script src="../frontend/js/shared/icons.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/shared/agents.js" defer fetchpriority="high"></script>
-    <script src="../frontend/js/shared/obs.js" defer></script>
+    <script src="../frontend/js/shared/obs.js?v=cena" defer></script>
     <script src="../frontend/js/shared/preferences.js" defer></script>
     <script src="../frontend/js/shared/homebrews.js" defer></script>
     <script src="../frontend/js/shared/ui.js" defer fetchpriority="high"></script>
     <script src="../frontend/js/rules/modificacoes.js" defer fetchpriority="high"></script>
-    <script src="../frontend/js/campaign/connection.js?v=retrato" defer></script>
+    <script src="../frontend/js/campaign/connection.js?v=cena" defer></script>
     <script src="../frontend/js/sheet/inicio.js" defer fetchpriority="high"></script>
     <template id="sheet-scripts">
       <script src="../frontend/js/shared/atributos.js"></script>
@@ -65,10 +66,10 @@
       <script src="../frontend/js/rules/conjuracao.js?v=retrato"></script>
       <script src="../frontend/js/sheet/conjuracao.js?v=retrato"></script>
       <script src="../frontend/js/sheet/afinidade.js"></script>
-      <script src="../frontend/js/sheet/obs.js"></script>
+      <script src="../frontend/js/sheet/obs.js?v=configuracoes"></script>
       <script src="../frontend/js/sheet/ficha.js?v=retrato"></script>
-      <script src="../frontend/js/sheet/dados-pdf.js"></script>
-      <script src="../frontend/js/sheet/exportacao.js?v=exportacao-pdf"></script>
+      <script src="../frontend/js/sheet/dados-pdf.js?v=temas"></script>
+      <script src="../frontend/js/sheet/exportacao.js?v=temas"></script>
     </template>
   </head>
   <body>
@@ -221,7 +222,6 @@
                 <div class="profile-exports">
                   <button type="button" id="export-pdf" class="secondary-button" aria-haspopup="dialog">Exportar PDF</button>
                   <button type="button" id="export-obs" class="secondary-button">Abrir retrato para OBS</button>
-                  <button type="button" id="obs-settings" class="secondary-button" aria-haspopup="dialog">Configurar retrato</button>
                 </div>
                 <p hidden>Criada em <time id="created-at"></time></p>
                 <form id="profile-editor">
@@ -245,13 +245,16 @@
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
       </div>
       <form id="pdf-export-form">
-        <p class="hint">Selecione o arquivo FichaDosAgentesEditavel.pdf. O navegador mantém o modelo para as próximas exportações.</p>
-        <label class="field">Modelo preenchível<input name="template" type="file" accept=".pdf,application/pdf"></label>
         <label class="field">Nome do jogador (opcional)<input name="player" maxlength="100" autocomplete="off"></label>
+        <details id="pdf-personal">
+          <summary>Modelo pessoal</summary>
+          <label class="settings-option">Usar a ficha preenchível salva<input type="checkbox" name="personal" disabled></label>
+          <label class="field">Arquivo preenchível<input name="template" type="file" accept=".pdf,application/pdf"></label>
+          <button type="button" id="pdf-forget" class="secondary-button" disabled>Esquecer modelo</button>
+        </details>
         <p id="pdf-status" role="status"></p>
         <div class="modal-actions">
-          <button type="button" id="pdf-forget" class="secondary-button" disabled>Esquecer modelo</button>
-          <button type="submit" id="pdf-download" class="primary-button" disabled>Baixar PDF preenchido</button>
+          <button type="submit" id="pdf-download" class="primary-button">Baixar PDF</button>
         </div>
       </form>
     </dialog>
@@ -570,25 +573,58 @@
     <dialog id="obs-dialog" aria-labelledby="obs-heading">
       <div class="modal-heading">
         <h2 id="obs-heading">Retrato para OBS</h2>
+        <button type="button" id="obs-preview" class="secondary-button">Ver prévia</button>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar"><i data-icon="x"></i></button>
       </div>
-      <form id="obs-config">
-        <label class="field">Nome secundário (opcional)<input name="subtitle" maxlength="100" placeholder="Nome do jogador"></label>
-        <label class="field">Estado do retrato<select name="override"></select></label>
-        <fieldset>
-          <legend>Imagens por estado</legend>
-          <p class="hint">Use imagens de até 7,5 MB. GIFs mantêm a animação. Se um estado não tiver imagem, entra o retrato normal.</p>
-          <div id="obs-images"></div>
-        </fieldset>
-      </form>
-      <p class="hint" id="obs-static-hint">A prévia acompanha esta ficha neste navegador. Abra a ficha no servidor do CINCO para gerar um endereço para a fonte de navegador do OBS.</p>
-      <div id="obs-relay" hidden>
-        <p class="hint">Adicione uma Fonte de navegador de 1920 × 1080 no OBS. Mantenha a ficha aberta para enviar as atualizações.</p>
-        <label class="field" hidden>Endereço da fonte de navegador<input id="obs-link" type="url" readonly></label>
-        <div class="modal-actions">
-          <button type="button" class="secondary-button" id="obs-create-link">Gerar link para OBS</button>
-          <button type="button" class="secondary-button" id="obs-copy-link" hidden>Copiar link</button>
-          <button type="button" class="secondary-button" id="obs-revoke-link" hidden>Desativar link</button>
+      <div class="obs-columns">
+        <form id="obs-config">
+          <div class="obs-theme-controls">
+            <label class="field">Versão do retrato
+              <select name="layout">
+                <option value="scene">Automático · por cena</option>
+                <option value="complete">Completo</option>
+                <option value="life">Overlay · só vida</option>
+                <option value="custom">Personalizado</option>
+              </select>
+            </label>
+            <label class="field">Tema do retrato<select name="theme"></select></label>
+          </div>
+          <p class="hint" id="obs-scene-hint" hidden>Abra a ficha pela campanha para acompanhar a cena do mestre. Em combate aparecem PV e PE, na investigação SAN e PE e no interlúdio os três. Fora de cena aparece só a vida.</p>
+          <label class="field">Nome secundário (opcional)<input name="subtitle" maxlength="100" placeholder="Nome do jogador"></label>
+          <fieldset id="obs-appearance" hidden>
+            <legend>Personalização</legend>
+            <label class="field">Fonte<select name="font"></select></label>
+            <div class="obs-adjustments">
+              <div><label for="obs-gap">Distância do texto</label><output for="obs-gap"></output><input id="obs-gap" name="gap" type="range"></div>
+              <div><label for="obs-inset">Margem esquerda</label><output for="obs-inset"></output><input id="obs-inset" name="inset" type="range"></div>
+              <div><label for="obs-text-angle">Rotação do texto</label><output for="obs-text-angle"></output><input id="obs-text-angle" name="textAngle" type="range"></div>
+              <div><label for="obs-image-angle">Rotação da imagem</label><output for="obs-image-angle"></output><input id="obs-image-angle" name="imageAngle" type="range"></div>
+            </div>
+            <div class="obs-resources">
+              <label><input name="showPV" type="checkbox"> Mostrar PV</label>
+              <label><input name="showSAN" type="checkbox"> Mostrar SAN</label>
+              <label><input name="showPE" type="checkbox"> Mostrar PE</label>
+            </div>
+          </fieldset>
+          <label class="field">Estado do retrato<select name="override"></select></label>
+        </form>
+        <div class="obs-transmission">
+          <p class="hint" id="obs-static-hint">A prévia acompanha esta ficha neste navegador. Abra a ficha no servidor do CINCO para gerar um endereço para a fonte de navegador do OBS.</p>
+          <div id="obs-relay" hidden>
+            <h3>Transmissão</h3>
+            <p class="hint">No OBS, use uma fonte de navegador de 1920 × 1080. Mantenha a ficha aberta.</p>
+            <label class="field" hidden>Endereço da fonte de navegador<input id="obs-link" type="url" readonly></label>
+            <div class="modal-actions">
+              <button type="button" class="secondary-button" id="obs-create-link">Gerar link para OBS</button>
+              <button type="button" class="secondary-button" id="obs-copy-link" hidden>Copiar link</button>
+              <button type="button" class="secondary-button" id="obs-revoke-link" hidden>Desativar link</button>
+            </div>
+          </div>
+          <fieldset>
+            <legend>Imagens por estado</legend>
+            <p class="hint">Imagens ou GIFs de até 7,5 MB. Estados sem imagem usam o retrato normal.</p>
+            <div id="obs-images"></div>
+          </fieldset>
         </div>
       </div>
       <p id="obs-status" role="status"></p>
@@ -656,6 +692,11 @@
         <h2 id="settings-title">Configurações da ficha</h2>
         <button type="button" class="icon-button" data-dismiss aria-label="Fechar configurações"><i data-icon="x"></i></button>
       </div>
+      <section class="settings-portrait" aria-label="Retrato">
+        <button type="button" id="obs-settings" class="secondary-button" aria-haspopup="dialog"><i data-icon="camera"></i>Configurar retrato para OBS<i data-icon="chevron-right"></i></button>
+        <button type="button" id="reframe-portrait" class="secondary-button" hidden><i data-icon="pencil"></i>Reenquadrar retrato</button>
+        <button type="button" id="remove-portrait" class="secondary-button" hidden><i data-icon="trash-2"></i>Remover retrato</button>
+      </section>
       <section id="sheet-sharing" hidden aria-labelledby="sharing-heading">
         <h3 id="sharing-heading">Compartilhamento na campanha</h3>
         <label class="settings-option">Ficha privada<input type="checkbox" role="switch" id="private-sheet" aria-describedby="private-sheet-hint"></label>
@@ -663,20 +704,23 @@
         <label class="settings-option">Permitir que o mestre edite a ficha<input type="checkbox" role="switch" id="gm-edit"></label>
         <p id="sharing-status" role="status"></p>
       </section>
-      <label class="field roll-volume-field" for="roll-volume">Volume das rolagens
-        <output id="roll-volume-value" for="roll-volume"></output>
-      </label>
-      <input id="roll-volume" type="range" min="0" max="100" step="1" aria-describedby="roll-volume-value">
-      <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
-      <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX desta ficha.</p>
-      <label class="settings-option">Permitir armas sem munição e rituais sem componentes<input type="checkbox" role="switch" id="ignore-supplies" aria-describedby="supply-hint"></label>
-      <p class="hint" id="supply-hint">Dispensa a presença desses itens no inventário desta ficha.</p>
-      <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
-      <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites desta ficha.</p>
+      <section aria-labelledby="sheet-rules-title">
+        <h3 id="sheet-rules-title">Regras e progressão</h3>
+        <label class="settings-option">Desativar orientações de progressão<input type="checkbox" role="switch" id="disable-guidance" aria-describedby="guidance-hint"></label>
+        <p class="hint" id="guidance-hint">Oculta a abertura automática das escolhas iniciais e os avisos de NEX desta ficha.</p>
+        <label class="settings-option">Permitir armas sem munição e rituais sem componentes<input type="checkbox" role="switch" id="ignore-supplies" aria-describedby="supply-hint"></label>
+        <p class="hint" id="supply-hint">Dispensa a presença desses itens no inventário desta ficha.</p>
+        <label class="settings-option">Desabilitar restrições de ficha<input type="checkbox" role="switch" id="disable-restrictions" aria-describedby="settings-hint"></label>
+        <p class="hint" id="settings-hint">Permite adicionar habilidades e rituais sem pré-requisitos e editar graus, atributos e carga além dos limites desta ficha.</p>
+      </section>
+      <section aria-label="Áudio">
+        <label class="field roll-volume-field" for="roll-volume">Volume das rolagens
+          <output id="roll-volume-value" for="roll-volume"></output>
+        </label>
+        <input id="roll-volume" type="range" min="0" max="100" step="1" aria-describedby="roll-volume-value">
+      </section>
       <p class="save-error" role="alert" hidden>Não foi possível salvar a preferência neste navegador.</p>
       <button type="button" id="restore-sheet-defaults" class="secondary-button">Usar padrões da conta</button>
-      <button type="button" id="reframe-portrait" class="secondary-button" hidden>Reenquadrar retrato</button>
-      <button type="button" id="remove-portrait" class="secondary-button" hidden>Remover retrato</button>
     </dialog>
   </body>
 </html>

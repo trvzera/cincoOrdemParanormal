@@ -5,9 +5,10 @@
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex">
     <title>Retrato para OBS — CINCO</title>
-    <link rel="stylesheet" href="../frontend/css/retrato-obs.css">
-    <script src="../frontend/js/shared/obs.js" defer></script>
-    <script src="../frontend/js/sheet/retrato-obs.js" defer></script>
+    <link rel="stylesheet" href="../frontend/css/retrato-obs.css?v=overlay">
+    <link rel="stylesheet" href="../frontend/css/retrato-temas.css?v=cena">
+    <script src="../frontend/js/shared/obs.js?v=cena" defer></script>
+    <script src="../frontend/js/sheet/retrato-obs.js?v=overlay" defer></script>
   </head>
   <body>
     <main id="retrato" hidden>
@@ -22,14 +23,16 @@
           <div class="effort"><span>PE</span><strong id="esforco"></strong></div>
         </div>
       </div>
-      <div class="resources" aria-label="Recursos do agente">
-        <div class="resource life">
-          <div><span>Vida</span><strong id="vida"></strong></div>
-          <progress id="pv-bar" aria-label="Vida"></progress>
-        </div>
-        <div class="resource sanity">
-          <div><span>Sanidade</span><strong id="sanidade"></strong></div>
-          <progress id="san-bar" aria-label="Sanidade"></progress>
+      <div class="readout">
+        <div class="resources" aria-label="Recursos do agente">
+          <div class="resource life">
+            <div><span>Vida</span><strong id="vida"></strong></div>
+            <progress id="pv-bar" aria-label="Vida"></progress>
+          </div>
+          <div class="resource sanity">
+            <div><span>Sanidade</span><strong id="sanidade"></strong></div>
+            <progress id="san-bar" aria-label="Sanidade"></progress>
+          </div>
         </div>
       </div>
     </main>

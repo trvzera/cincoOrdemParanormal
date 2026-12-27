@@ -165,7 +165,6 @@
 #choice-chips button { background: var(--control); font-size: .8rem; border-radius: 18px; padding: 8px 12px; }
 #choice-save:disabled { opacity: .45; cursor: default; }
 .catalog-entry > button[aria-pressed=true] { background: var(--primary); color: var(--canvas); }
-#guidance-hint { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 
 :is(#catalog-dialog, #inventory-catalog) { container-type: inline-size; }
 :is(#catalog-dialog, #inventory-catalog) > :not(:is(#catalog-results, #inventory-results)) { flex-shrink: 0; }
