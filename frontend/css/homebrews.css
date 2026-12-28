@@ -1,8 +1,9 @@
 .homebrew-library {
   width: min(1000px, 100% - 2 * var(--gutter));
   margin: clamp(24px, 5vw, 60px) auto;
+  overflow-wrap: anywhere;
 }
-.homebrew-library h1 { font-size: clamp(2rem, 6vw, 3rem); }
+.homebrew-library h1 { font-size: min(14vw, clamp(2rem, 6vw, 3rem)); }
 .homebrew-categories {
   display: flex;
   flex-wrap: wrap;
@@ -28,6 +29,11 @@
   gap: 12px;
 }
 .homebrew-tools .search-field { flex: 1 1 210px; }
+.homebrew-actions { align-items: stretch; }
+.homebrew-actions button { flex: 1 1 6rem; }
+@media (max-width: 30rem) {
+  .homebrew-actions, #new-homebrew { width: 100%; }
+}
 #homebrew-list { display: grid; gap: 10px; }
 #homebrew-status { margin: 12px 0; }
 #homebrew-status:empty { display: none; }

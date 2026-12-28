@@ -30,6 +30,16 @@ test("biblioteca restaura cada ficha separadamente e valida o lote todo", () => 
   data.agents.push({name:"incompleta"});
   assert.throws(() => importJSON(JSON.stringify(data)));
 });
+test("mantém efeitos de rituais aprendidos e armazenados no JSON", () => {
+  const effects = [{outcome:"Dano",damageType:"Energia",formula:"2d6"},{outcome:"Condição",note:"Vulnerável"}];
+  const original = {...agent,
+    rituals:[{name:"Faísca",homebrew:true,custom:{normalEffects:effects}}],
+    inventory:[{...agent.inventory[0],storedRitual:"Faísca",storedEffects:effects}],
+  };
+  const [copy] = importJSON(JSON.stringify(exportedAgent(original)));
+  assert.deepEqual(JSON.parse(JSON.stringify(copy.rituals[0].custom.normalEffects)),effects);
+  assert.deepEqual(JSON.parse(JSON.stringify(copy.inventory[0].storedEffects)),effects);
+});
 test("rejeita JSON alheio, versão incompatível e dados inválidos antes da gravação", () => {
   for (const patch of [{cincoVersion:2},{className:"Outro"},{nex:100},{attributes:{}},{photo:"https://example.org/x"},
     {inventory:[{name:"Item",size:1,photo:"https://example.org/x"}]},{notes:[]},

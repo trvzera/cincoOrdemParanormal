@@ -41,6 +41,21 @@ details[open] > :not(summary) { animation: appear .26s var(--ease); }
 }
 .field { display: grid; gap: 8px; min-width: 0; font-size: .9375rem; font-weight: 500; text-align: left; }
 .field :is(input,textarea,select) { padding: 12px 14px; width: 100%; min-width: 0; background: var(--surface); color: var(--primary); border-radius: var(--radius); border: 1px solid var(--input-line); font: 400 1rem/1.4 var(--sans); resize: vertical; }
+.ritual-version, .ritual-effect {
+  display: grid; min-inline-size: 0; grid-template-columns: minmax(0,1fr); gap: 10px;
+  margin: 0; padding: 12px; border: 1px solid var(--input-line); border-radius: var(--radius);
+}
+.ritual-version > legend, .ritual-effect > legend { padding-inline: 6px; font-weight: 650; }
+.ritual-version .field select, .ritual-effect select { appearance: none; min-height: var(--hit); }
+.ritual-version .field select, .ritual-effect select {
+  padding-right: 32px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23ccc' stroke-width='1.7' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;
+}
+.ritual-effect-list { display: grid; gap: 10px; }
+.ritual-effect-list:not(:empty) + button { margin-top: 10px; }
+@media (forced-colors: active) {
+  .ritual-version .field select, .ritual-effect select { appearance: auto; background: Canvas; }
+}
 @media (max-width: 760px) {
   .sheet-bar { padding-block: calc(8px + var(--safe-top)) 8px; }
   .sheet-bar > span { display: none; }

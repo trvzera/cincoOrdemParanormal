@@ -55,7 +55,7 @@
       <script src="../frontend/js/sheet/dano.js"></script>
       <script src="../frontend/js/sheet/treinamento.js?v=retrato"></script>
       <script src="../frontend/js/rules/uso-habilidades.js"></script>
-      <script src="../frontend/js/sheet/uso-habilidades.js?v=retrato"></script>
+      <script src="../frontend/js/sheet/uso-habilidades.js?v=confirmacao"></script>
       <script src="../frontend/js/sheet/cartoes.js?v=retrato"></script>
       <script src="../frontend/js/sheet/editor-entradas.js?v=retrato"></script>
       <script src="../frontend/js/sheet/catalogos.js?v=retrato"></script>
@@ -534,9 +534,7 @@
         </div>
         <fieldset id="cast-outcome" hidden>
           <legend>Resultado do ritual</legend>
-          <label class="field">Efeito<select name="outcome"><option>Dano</option><option>Cura</option><option>PV temporários</option><option>Bônus</option><option>Condição</option><option>Efeito</option></select></label>
-          <label class="field">Dados ou total<input name="formula" maxlength="22" placeholder="Ex. 3d8+3 ou 12"></label>
-          <label class="field">Tipo de dano<select name="damageType"></select></label>
+          <div id="cast-effects"></div>
           <label class="field">Alvo ou nota<input name="targetNote" maxlength="120"></label>
         </fieldset>
         <label class="field">Teste de sanidade
@@ -656,8 +654,6 @@
         <label class="field wide">Ambientação<textarea name="intro" rows="3"></textarea></label>
         <label class="field wide">Efeito<textarea name="description" rows="5"></textarea></label>
         <div id="entry-homebrew-effect" class="wide" hidden></div>
-        <label class="field wide ritual-only">Discente<textarea name="discente" rows="3"></textarea></label>
-        <label class="field wide ritual-only">Verdadeiro<textarea name="verdadeiro" rows="3"></textarea></label>
         <p class="hint wide">As alterações valem apenas para esta ficha.</p>
         <p class="save-error wide" role="alert" hidden></p>
         <div class="modal-actions wide">

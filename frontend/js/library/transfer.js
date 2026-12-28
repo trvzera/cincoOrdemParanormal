@@ -25,7 +25,12 @@ function importJSON(text) {
   const validNex = n => n === 99 || (natural(n) && n >= 5 && n <= 95 && n % 5 === 0);
   const array = (value, test) => Array.isArray(value) && value.every(test);
   const map = (value, test) => record(value) && Object.values(value).every(test);
-  const custom = x => record(x) && Object.entries(x).every(([k,v]) => string(v) || (k === "circle" && natural(v))) &&
+  const ritualEffects = value => Array.isArray(value) && value.length <= 12 && value.every(effect =>
+    record(effect) && ["Dano", "Cura", "PV temporários", "Bônus", "Condição", "Efeito"].includes(effect.outcome) &&
+    Object.entries(effect).every(([key,value]) =>
+      ["outcome","formula","damageType","bonusSkill","note"].includes(key) && string(value) && value.length <= 160));
+  const custom = x => record(x) && Object.entries(x).every(([k,v]) => string(v) || (k === "circle" && natural(v)) ||
+    (["normalEffects","discenteEffects","verdadeiroEffects"].includes(k) && ritualEffects(v))) &&
     (x.name == null || named(x.name));
   const entry = x => record(x) && named(x.name) && (x.description == null || string(x.description)) &&
     (x.custom == null || custom(x.custom)) && (x.id == null || string(x.id) || natural(x.id));
@@ -36,6 +41,7 @@ function importJSON(text) {
     (item.category == null || natural(item.category)) &&
     (item.storedRule == null || string(item.storedRule)) &&
     (item.storedFormula == null || string(item.storedFormula)) &&
+    (item.storedEffects == null || ritualEffects(item.storedEffects)) &&
     (item.conjurationRitual == null || (entry(item.conjurationRitual) && item.conjurationRitual.homebrew && item.conjurationRitual.circle === 1)) &&
     (item.storedTier == null || [0,1,2].includes(item.storedTier)) &&
     (item.atroz == null || [1,2,3].includes(item.atroz) || (record(item.atroz) &&

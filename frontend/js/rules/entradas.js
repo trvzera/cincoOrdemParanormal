@@ -276,7 +276,7 @@ function ownedChanges(character, row, values) {
   const base = cardData(updated, ritual);
   const custom = Object.fromEntries(Object.entries(values).filter(([key, value]) =>
     !(key === "bonus" && !value && !entry.homebrew && automatedBonuses.has(entry.name)) &&
-    String(base[key] ?? "") !== String(value)));
+    (Array.isArray(value) || String(base[key] ?? "") !== String(value))));
   if (field === "abilities") changes.initialEdits[index] = custom;
   else items[index] = { ...updated, custom };
   return changes;

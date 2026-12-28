@@ -63,10 +63,106 @@ function isThreatPhoto(value) {
 const homebrewOutcomes = ["Efeito", "Bônus", "Condição", "Dano", "Cura", "PV temporários"];
 const rolledHomebrewOutcomes = ["Dano", "Cura", "PV temporários"];
 
-function buildHomebrewEffectFields(parent, ritual, entry = {}, structuredOnly = false) {
+function ritualEditorElement(parent, tag, text = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function renderRitualEffects(parent, prefix, entries, allowTotal = false, onChange = () => {}) {
+  parent.replaceChildren();
+  const list = ritualEditorElement(parent, "div");
+  list.className = "ritual-effect-list";
+  const add = ritualEditorElement(parent, "button", "Adicionar efeito");
+  add.className = "secondary-button";
+  add.type = "button";
+  function addEffect(effect = {}) {
+    const row = ritualEditorElement(list, "fieldset");
+    row.className = "ritual-effect";
+    ritualEditorElement(row, "legend");
+    function field(name, label, value, choices) {
+      const wrapper = ritualEditorElement(row, "label", label);
+      wrapper.className = "field";
+      const input = ritualEditorElement(wrapper, choices ? "select" : "input");
+      input.name = prefix + name;
+      input.dataset.ritualEffect = "";
+      if (choices) for (const option of choices) input.add(new Option(option || "Nenhuma", option));
+      else input.maxLength = name === "formula" ? 22 : 160;
+      input.value = value || choices?.[0] || "";
+      return input;
+    }
+    const outcome = field("outcome","Tipo de efeito",effect.outcome,homebrewOutcomes);
+    const damage = field("damageType","Tipo de dano",effect.damageType,receivedDamageTypes);
+    const formula = field("formula",allowTotal ? "Dados ou total" : "Dados",effect.formula);
+    formula.placeholder = allowTotal ? "Ex. 3d8+3 ou 12" : "Ex. 3d8+3";
+    const skill = field("bonusSkill","Perícia beneficiada",effect.bonusSkill,["",...Object.keys(skillData)]);
+    const note = field("note","Descrição do efeito",effect.note);
+    function refresh() {
+      damage.parentElement.hidden = outcome.value !== "Dano";
+      formula.parentElement.hidden = !rolledHomebrewOutcomes.includes(outcome.value);
+      skill.parentElement.hidden = outcome.value !== "Bônus";
+      note.parentElement.hidden = rolledHomebrewOutcomes.includes(outcome.value);
+    }
+    outcome.addEventListener("input", refresh);
+    const remove = ritualEditorElement(row, "button", "Remover efeito");
+    remove.type = "button";
+    remove.className = "secondary-button";
+    remove.onclick = () => {
+      const next = row.nextElementSibling?.querySelector("select") || add;
+      row.remove();
+      renumber();
+      next.focus();
+      onChange();
+    };
+    refresh();
+    remove.classList.add("remove-ritual-effect");
+    return outcome;
+  }
+  function renumber() {
+    for (const [index,row] of Array.from(list.children).entries()) {
+      row.querySelector("legend").textContent = "Efeito " + (index + 1);
+      row.querySelector(".remove-ritual-effect").setAttribute("aria-label","Remover efeito " + (index + 1));
+    }
+    add.disabled = list.children.length >= 12;
+  }
+  for (const effect of entries.slice(0,12)) addEffect(effect);
+  renumber();
+  add.onclick = () => {
+    const first = addEffect();
+    renumber();
+    first.focus();
+    onChange();
+  };
+}
+
+function readRitualEffects(data, prefix, allowTotal = false) {
+  const field = name => data.getAll(prefix + name);
+  const formulas = field("formula"), types = field("damageType"), skills = field("bonusSkill"), notes = field("note");
+  return field("outcome").map((outcome,index) => {
+    const effect = {outcome};
+    if (rolledHomebrewOutcomes.includes(outcome)) {
+      const raw = formulas[index]?.trim() || "";
+      const formula = ritualFormulaParts(raw)?.expression;
+      if (raw && !formula && !(allowTotal && /^\d{1,6}$/.test(raw))) {
+        throw new Error("Confira os dados do efeito " + (index + 1) + ". Use uma fórmula como 3d8+3" +
+          (allowTotal ? " ou um total entre 0 e 999999." : "."));
+      }
+      if (raw) effect.formula = formula || raw;
+      if (outcome === "Dano") effect.damageType = types[index];
+    } else {
+      if (notes[index]?.trim()) effect.note = notes[index].trim();
+      if (outcome === "Bônus" && skills[index]) effect.bonusSkill = skills[index];
+    }
+    return effect;
+  });
+}
+
+function buildHomebrewEffectFields(parent, ritual, entry = {}, structuredOnly = false, ritualRow) {
   parent.replaceChildren();
   const values = {...entry,...entry.custom};
   const fields = {};
+  let group = parent;
   function field(name, title, options) {
     const label = document.createElement("label");
     label.className = "field";
@@ -77,7 +173,7 @@ function buildHomebrewEffectFields(parent, ritual, entry = {}, structuredOnly = 
     if (input.tagName === "TEXTAREA") input.rows = 3;
     input.value = values[name] ?? options?.[0] ?? "";
     label.append(input);
-    parent.append(label);
+    group.append(label);
     return fields[name] = input;
   }
   if (!structuredOnly) {
@@ -90,49 +186,59 @@ function buildHomebrewEffectFields(parent, ritual, entry = {}, structuredOnly = 
     field("target", "Alvo, área ou efeito");
     field("resistance", "Resistência");
   }
+  if (ritual) {
+    for (const [tier,version] of castingVersions.entries()) {
+      const title = ["Normal","Discente","Verdadeiro"][tier];
+      group = ritualEditorElement(parent,"fieldset");
+      group.className = "ritual-version";
+      ritualEditorElement(group,"legend",title);
+      if (tier) {
+        field(version, "Descrição de " + title).placeholder = "Descreva o que muda nesta versão";
+        const cost = field(version + "PE", "PE adicionais");
+        cost.inputMode = "numeric";
+        cost.pattern = "[0-9]+";
+        field(version + "Circle","Círculo mínimo",["","1","2","3","4"]);
+        field(version + "Affinity","Exige afinidade",["","Sim"]);
+        field(version + "Duration","Nova duração");
+      }
+      const key = version + "Effects";
+      const mode = field(version + "EffectMode", "Efeitos desta versão",
+        [tier ? "Padrão da versão ou do ritual" : "Padrão do ritual", "Personalizar"]);
+      const list = ritualEditorElement(group,"div");
+      const defaults = ritualEffectsFor(ritualRow || {entry:{homebrew:true},data:values},tier);
+      if (Array.isArray(values[key]) || (!tier && values.outcome) || values[version+"Formula"]) mode.value = "Personalizar";
+      renderRitualEffects(list,version,defaults);
+      const refreshMode = () => {
+        list.hidden = mode.value !== "Personalizar";
+      };
+      mode.onchange = refreshMode;
+      refreshMode();
+    }
+    return;
+  }
   field("outcome", "Resultado", homebrewOutcomes);
   field("bonusSkill", "Perícia beneficiada (opcional)", ["", ...Object.keys(skillData)]);
   field("damageType", "Tipo de dano", receivedDamageTypes);
   field("condition", "Condição aplicada");
   field("formula", "Dados do efeito").placeholder = "Ex. 3d8+3";
-  if (ritual) {
-    for (const [name,title] of [["discente","Discente"],["verdadeiro","Verdadeiro"]]) {
-      if (!structuredOnly) field(name,title).placeholder = "Descreva o que muda nesta versão";
-      const cost = field(name + "PE", "PE adicionais · " + title);
-      cost.inputMode = "numeric";
-      cost.pattern = "[0-9]+";
-      field(name + "Circle","Círculo mínimo · " + title,["","1","2","3","4"]);
-      field(name + "Affinity","Exige afinidade · " + title,["","Sim"]);
-      field(name + "Duration","Nova duração · " + title);
-      field(name + "Formula", "Dados · " + title).placeholder = "Ex. 5d8+5";
-    }
-  }
   function refresh() {
     const roll = rolledHomebrewOutcomes.includes(fields.outcome.value);
     for (const [name,visible] of [["formula",roll],["damageType",fields.outcome.value === "Dano"],
       ["bonusSkill",fields.outcome.value === "Bônus"],
-      ["condition",fields.outcome.value === "Condição"],["discenteFormula",roll && (structuredOnly || fields.discente?.value.trim())],
-      ["verdadeiroFormula",roll && (structuredOnly || fields.verdadeiro?.value.trim())]]) {
-      if (!fields[name]) continue;
+      ["condition",fields.outcome.value === "Condição"]]) {
       fields[name].disabled = fields[name].parentElement.hidden = !visible;
     }
-    for (const version of ["discente","verdadeiro"]) {
-      const visible = structuredOnly || fields[version]?.value.trim();
-      for (const suffix of ["PE","Circle","Affinity","Duration"]) {
-        const input = fields[version + suffix];
-        if (input) input.disabled = input.parentElement.hidden = !visible;
-      }
-    }
   }
-  for (const name of ["outcome","discente","verdadeiro"]) if (fields[name]) fields[name].oninput = refresh;
+  fields.outcome.oninput = refresh;
   refresh();
 }
 
 function readHomebrewEffect(data) {
+  const ritual = data.has("normalEffectMode");
   const values = {};
   for (const name of ["cost","execution","range","duration","targetLabel","target","resistance",
-    "outcome","bonusSkill","damageType","condition","formula","discente","discenteFormula","discentePE","discenteCircle",
-    "discenteAffinity","discenteDuration","verdadeiro","verdadeiroFormula","verdadeiroPE","verdadeiroCircle","verdadeiroAffinity","verdadeiroDuration"]) {
+    "outcome","bonusSkill","damageType","condition","formula","discente","discentePE","discenteCircle",
+    "discenteAffinity","discenteDuration","verdadeiro","verdadeiroPE","verdadeiroCircle","verdadeiroAffinity","verdadeiroDuration"]) {
     const value = data.get(name)?.trim();
     if (!value) continue;
     if (/formula/i.test(name) && !ritualFormulaParts(value)) throw new Error("Use uma fórmula de dados como 3d8+3.");
@@ -141,6 +247,18 @@ function readHomebrewEffect(data) {
       throw new Error("Informe os PE adicionais de " + name + ".");
     }
     values[name] = value;
+  }
+  if (ritual) {
+    for (const version of castingVersions) {
+      const personalized = data.get(version + "EffectMode") === "Personalizar";
+      if (version !== "normal" && !values[version] && (personalized || values[version+"PE"])) {
+        const title = version === "discente" ? "Discente" : "Verdadeiro";
+        throw new Error("Preencha a descrição de " + title + " para usar essa versão.");
+      }
+      if (personalized) {
+        values[version + "Effects"] = readRitualEffects(data,version);
+      }
+    }
   }
   return values;
 }

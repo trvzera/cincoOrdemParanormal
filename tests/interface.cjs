@@ -31,6 +31,13 @@ function measure() {
   const issues = new Set();
   const id = el => el.id || el.classList[0] || el.tagName;
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) issues.add("página");
+  for (const group of scope.querySelectorAll(".welcome-actions,.settings-portrait,.profile-exports,.modal-actions,#obs-images")) {
+    const buttons = [...group.querySelectorAll(":is(.primary-button,.secondary-button)")].filter(el => el.offsetWidth);
+    if (buttons.some(el => el.offsetHeight < 44)) issues.add("alvo pequeno " + id(group));
+    if (buttons.some(el => Math.abs(el.offsetWidth-buttons[0].offsetWidth)>1 || Math.abs(el.offsetHeight-buttons[0].offsetHeight)>1)) {
+      issues.add("botões desiguais " + id(group));
+    }
+  }
   const mobileNav = document.querySelector("#sheet-nav");
   if (mobileNav?.matches("[data-combat]") && matchMedia("(max-width: 760px)").matches) {
     const tabs = document.querySelector("#record-tabs").getBoundingClientRect();
@@ -118,12 +125,15 @@ async function run(engine) {
       await tab.keyboard.press("Enter");
       assert(await tab.locator("main:focus").count());
     }
+    await go("pages/homebrews.html");
+    await inspect("homebrews");
     await go("pages/ficha.html");
     assert(await page.locator("#agent-sheet").isHidden());
     assert.equal(await page.locator('head > script[src$="/rules/descricoes.js"]').count(), 0);
     assert(await page.locator(".lead a").isVisible());
     await go("index.html");
     await inspect("boas-vindas");
+    assert(await page.locator("#welcome footer img").evaluate(el => el.naturalWidth && el.clientWidth >= innerWidth * .1));
     await click("#enter-library");
     await go("index.html");
     await checkSkipLink(page);
@@ -609,6 +619,13 @@ async function run(engine) {
     await page.locator("#roll-volume").press("Home");
     assert.match(await page.locator("#roll-volume-value").innerText(), /Silenciado/);
     await inspect("configuracoes");
+    await page.locator("#obs-settings").press("Enter");
+    await page.waitForSelector("#obs-dialog[open]");
+    await inspect("configuracoes-obs");
+    await page.selectOption("#obs-config [name=layout]","custom");
+    await inspect("personalizar-obs");
+    await page.keyboard.press("Escape");
+    assert(await page.locator("#obs-settings:focus").count());
     await page.keyboard.press("Escape");
     await click("#open-settings");
     assert.equal(await page.locator("#roll-volume").inputValue(),"0");

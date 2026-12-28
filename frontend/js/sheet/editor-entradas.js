@@ -111,7 +111,7 @@ function editOwned(row) {
   });
   const customEffect = document.querySelector("#entry-homebrew-effect");
   customEffect.replaceChildren();
-  customEffect.hidden = !row.entry.homebrew;
+  customEffect.hidden = !(row.ritual || row.entry.homebrew);
   const elements = row.ritual && row.entry.variable ? variableElements : [...variableElements, "Medo"];
   fields.element.replaceChildren(...elements.map((element) => new Option(element, element)));
   if (!row.ritual) fields.element.prepend(new Option("Sem elemento", ""));
@@ -119,7 +119,7 @@ function editOwned(row) {
   for (const field of entryEditor.querySelectorAll("[name]")) {
     field.value = row.data[field.name] ?? "";
   }
-  if (row.entry.homebrew) buildHomebrewEffectFields(customEffect,row.ritual,row.data,true);
+  if (row.ritual || row.entry.homebrew) buildHomebrewEffectFields(customEffect,row.ritual,row.data,true,row);
   const linkedChoices = document.querySelector("#entry-linked-choices");
   const readLinkedChoices = linkedAbilityEditor(linkedChoices,row);
   linkedChoices.hidden = !linkedChoices.children.length;
@@ -142,9 +142,12 @@ function editOwned(row) {
     event.preventDefault();
     try {
       const data = new FormData(entryEditor);
-      if (row.entry.homebrew) readHomebrewEffect(data);
       const values = Object.fromEntries(Array.from(data, ([key, value]) => [key, value.trim()]));
-      if (row.entry.homebrew) {
+      if (row.ritual || row.entry.homebrew) {
+        Object.assign(values,readHomebrewEffect(data));
+        for (const input of customEffect.querySelectorAll("[data-ritual-effect], select[name$='EffectMode']")) {
+          delete values[input.name];
+        }
         for (const input of customEffect.querySelectorAll("[name]:disabled")) values[input.name] = "";
         if (!values.cost && row.ritual) values.cost = String(circleCost[values.circle]);
       }

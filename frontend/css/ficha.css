@@ -19,11 +19,11 @@ body:has(.record) .sheet-bar { padding-block: calc(6px + var(--safe-top)) 6px; }
 .sheet-bar.agent-header { justify-content: flex-start; padding-inline: max(24px, var(--safe-left)) max(24px, var(--safe-right)); }
 .agent-header > .exit { margin: 0; }
 #open-sheet-progression { margin-block: 0 10px; }
-.profile-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px 14px; }
+.profile-exports { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); grid-auto-rows: 1fr; gap: 8px; margin-block: 8px 14px; }
 #combat-pinned .owned-entry { margin-top: 8px; }
 #cast-outcome, #item-custom-upgrades fieldset { min-width: 0; margin-block: 12px; border: 1px solid var(--line); }
 #cast-use { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
-#cast-result-summary { margin: 0; overflow-wrap: anywhere; }
+#cast-result-summary { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 #catalog-homebrew-effect, #entry-homebrew-effect, #entry-linked-choices, .custom-upgrade, .homebrew-upgrade-groups { display: grid; gap: 10px; }
 #pdf-dialog { width: min(520px, 100% - 28px); }
 #pdf-export-form { display: grid; gap: 13px; }
@@ -313,7 +313,7 @@ dialog .hint, dialog .save-error { margin: 12px 0; }
 
 .effects { margin-block: 16px; }
 .effects h3 { margin: 0; }
-.effects .secondary-button { min-height: 38px; font-size: .84rem; padding: 0 12px; }
+.effects .secondary-button { min-height: var(--hit); font-size: .875rem; padding: 0 12px; }
 #effect-list { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #effect-list:not(:empty) { margin-block: 10px; }
 #effect-list > * { background: var(--control); border-radius: 20px; font-size: .8rem; display: inline-flex; align-items: center; }

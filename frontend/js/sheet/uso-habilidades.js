@@ -222,7 +222,9 @@ function openAbilityUse(row) {
     if (tableEffect) textNode(usePreview, "p", "Ajuste da mesa · " + tableEffect);
     usePreview.classList.toggle("invalid", Boolean(problem));
     useConfirm.disabled = Boolean(problem);
-    useConfirm.textContent = profile || formula || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
+    // Preserva o alvo do clique quando o campo de ajuste perde o foco no WebKit.
+    const label = profile || formula || (test?.value && !reading) ? "Usar e rolar" : "Confirmar uso";
+    if (useConfirm.textContent !== label) useConfirm.textContent = label;
     return {payment,variant,item,profile,attack,damage,skill:test?.value,balance,bonusValues,bonusFromTable,damageFromTable,
       tableEffect,formula,customBonus:customBonus ? Number(data.bonus.trim().replace("−","-")) : undefined,
       minimum:minimum ? minimum + surcharge : 0};

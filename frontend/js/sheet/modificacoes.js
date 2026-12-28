@@ -337,9 +337,17 @@ function ritualStorage(parent, item, index) {
   if (item.storedRitual) {
     combatButton(box,"Descarregar no alvo atingido",item.name,() => {
       const inventory = [...agent.inventory];
-      inventory[index] = {...item,storedRitual:null,storedTier:null,storedRule:null};
+      inventory[index] = {...item,storedRitual:null,storedTier:null,storedRule:null,storedFormula:null,storedEffects:null};
       if (!saveChanges({inventory})) return;
       showCombat();
+      if (Array.isArray(item.storedEffects)) {
+        const effects = rollRitualEffects(item.storedEffects,0);
+        const main = effects.find(effect => effect.total !== undefined);
+        const notes = effects.filter(effect => effect !== main).map(effect => effect.note);
+        presentRoll({title:item.storedRitual,label:"Resolva o efeito na mesa",...main,
+          result:"normal",notes,logDetails:notes,sound:effects.some(effect => effect.dice?.length)});
+        return;
+      }
       const tier = item.storedTier || 0;
       const formula = ritualFormulaParts(item.storedFormula)?.expression || ritualDice.get(item.storedRule)?.[tier];
       const roll = formula ? ritualRoll(formula) : {};

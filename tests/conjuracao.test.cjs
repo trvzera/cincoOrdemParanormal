@@ -4,14 +4,28 @@ const {readFileSync} = require("node:fs");
 const {runInNewContext} = require("node:vm");
 
 const code = ["../shared/agents","regras-criacao","calculos","habilidades","rituais","descricoes","narrativas",
-  "entradas","equipamentos","modificacoes","uso-habilidades","conjuracao"]
+  "entradas","equipamentos","modificacoes","dano","uso-habilidades","conjuracao"]
   .map(name => readFileSync(require.resolve("../frontend/js/rules/" + name + ".js"),"utf8")).join("\n");
-const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualCatalog, ritualDifficulty, cardData, savedRitual, canEnchant, equipmentModels, conjurationHomebrews, ownedChanges, ownedEntries,entrySource})");
+const r = runInNewContext(code + "\n({abilityPayment, bargainRecovery, bargainLoss, castRequirements, ritualDuration, ritualRoll, ritualEffectsFor, ritualCatalog, ritualDifficulty, cardData, savedRitual, canEnchant, equipmentModels, conjurationHomebrews, ownedChanges, ownedEntries,entrySource})");
 const agent = {nex:55,className:"Ocultista",inventory:[]};
 function row(name) {
   const entry = {...r.savedRitual(name)};
   return {entry,data:r.cardData(entry,true)};
 }
+test("efeitos por versão preservam rituais antigos e permitem substituir ou herdar a lista", () => {
+  assert.equal(r.ritualEffectsFor(row("Decadência"),0)[0].formula,"2d8+2");
+  const damage = {outcome:"Dano",formula:"2d6",damageType:"Energia"};
+  const condition = {outcome:"Condição",note:"Vulnerável por um turno"};
+  const spell = {entry:{homebrew:true},data:{
+    normalEffects:[damage,condition],
+    discenteFormula:"3d6",
+    verdadeiroEffects:[{outcome:"Cura",formula:"1d4"}],
+  }};
+  assert.deepEqual(Array.from(r.ritualEffectsFor(spell,1),effect => effect.formula),["3d6",undefined]);
+  assert.equal(r.ritualEffectsFor(spell,1)[1],condition);
+  assert.equal(r.ritualEffectsFor(spell,2)[0].outcome,"Cura");
+  assert.equal(r.ritualEffectsFor(spell,0)[0].formula,"2d6");
+});
 test("todas as versões do catálogo têm custos legíveis, sem executar texto de homebrew", () => {
   for (const ritual of r.ritualCatalog) {
     const spell = row(ritual.variable ? "Energia/" + ritual.name : ritual.name);

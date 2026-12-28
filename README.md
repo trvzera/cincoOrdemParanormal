@@ -78,7 +78,7 @@ Sem retratos, os cards usam os símbolos dos elementos. No macOS, para gerar as 
 swift scripts/retratos.swift "/caminho/para/LIVROREGRAS(MAIO-26).pdf"
 ```
 
-As miniaturas ficam em `frontend/assets/bestiario/`, fora do Git. O servidor local as disponibiliza como arquivos estáticos. Mantenha o PDF e os retratos fora de publicações.
+As miniaturas ficam em `frontend/assets/bestiario/`, fora do Git. O Flask serve essa pasta mesmo quando o Git a ignora. Para uma implantação pública, use uma cópia limpa do repositório, sem o PDF e sem as miniaturas extraídas.
 
 ## Organização
 
@@ -197,7 +197,7 @@ As referências são as páginas impressas 26, 53, 57, 60–66, 78, 82, 144–14
 
 ### Habilidades, rituais e perfil
 
-- Em **Homebrews**, escolha o resultado e preencha os campos de execução, alcance, alvo, duração e resistência. Dano, cura e PV temporários podem ter fórmulas, como `3d8+2`. Informe o custo adicional, o círculo, a afinidade e a duração próprios nas versões Discente e Verdadeiro.
+- Em **Homebrews**, preencha os dados do ritual e adicione os efeitos de cada versão. Dano, cura e PV temporários aceitam fórmulas como `3d8+2`. Bônus, condições e outros efeitos aparecem no resultado para resolução na mesa. Discente e Verdadeiro têm os próprios ajustes logo abaixo das descrições. Na conjuração, **Editar uso** permite alterar os efeitos só para aquele uso.
 - Na ficha, **Integrada** indica que há suporte para pelo menos parte do efeito. **Ativo** indica um efeito que já está aplicado. Edite as especialidades de Perito no cartão da habilidade. O campo de bônus de cada perícia soma o valor automático ao ajuste manual, e a linha sob a perícia identifica as fontes.
 - Em **Ritual Predileto**, escolha um ritual da ficha, inclusive homebrew. O ritual escolhido recebe redução de 1 PE, com piso de 1 PE após somar outras reduções. **Conjuração** também aceita homebrews de 1º círculo aprendidos na ficha. Ao conjurar, confira ou ajuste os dados, o tipo de dano e o alvo. A mesa aplica os resultados ao alvo.
 - Em **Perfil → Exportar PDF**, baixe a ficha editável do CINCO. Em **Modelo pessoal**, você também pode escolher seu arquivo **FichaDosAgentesEditavel.pdf** para uso local.
@@ -286,7 +286,7 @@ npm run test:interface -- chromium webkit firefox
 
 Para executar em um único motor, passe apenas o nome dele. Sem argumentos, o teste usa Chromium ou o Chrome instalado. Para guardar capturas, defina `CAPTURAS=.work/telas` antes do comando e execute um motor por vez.
 
-- O roteiro percorre a biblioteca, a criação, os modais iniciais, a ficha, os catálogos, o inventário, a proficiência, as rolagens de combate, as condições e a progressão. Ele verifica a largura do conteúdo e o espaço disponível para listas e painéis em 38 combinações de janela e tamanho de fonte, de 280 a 3840 pixels de largura, incluindo paisagem, tablet em tela dividida e texto a 150% e 200%.
+- O roteiro percorre as boas-vindas, os homebrews, a biblioteca, a criação, a ficha, as configurações do OBS, os catálogos, o inventário, a proficiência, as rolagens de combate, as condições e a progressão. Verifica o tamanho dos botões em grupo, a largura do conteúdo e o espaço disponível para listas e painéis em 38 combinações de janela e tamanho de fonte, de 280 a 3840 pixels de largura, incluindo paisagem, tablet em tela dividida e texto a 150% e 200%.
 - O axe-core verifica critérios automatizáveis das [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nos níveis A e AA a 390, 820, 1091 e 1440 pixels de largura. O roteiro também testa atalhos de teclado, foco, toque e mouse. No Chromium, a navegação da ficha é exercitada com cores forçadas.
 - Antes de uma versão pública, confira em aparelhos reais a abertura do teclado virtual, a mudança de orientação e o zoom. Com VoiceOver ou TalkBack, confira a leitura dos atributos, o anúncio de resultados e condições e o retorno do foco ao fechar cada diálogo. A automação não certifica conformidade integral.
 
@@ -295,6 +295,7 @@ Para executar em um único motor, passe apenas o nome dele. Sem argumentos, o te
 - CINCO é um projeto independente e gratuito de trvzera, sem vínculo oficial com os titulares de Ordem Paranormal.
 - Rafael “Cellbit” Lange criou o universo de [Ordem Paranormal](https://ordemparanormal.com.br/). A [Jambô Editora](https://jamboeditora.com.br/) publica o RPG. As descrições são resumos próprios de consulta e o livro básico continua sendo a referência da mesa.
 - O selo segue a [Licença da Comunidade](https://ordemparanormal.com.br/licenca). As marcas, elementos narrativos e demais conteúdos de terceiros pertencem aos seus respectivos titulares.
+- O retrato do OBS inclui [Barlow Semi Condensed](frontend/assets/fonts/OFL-Barlow.txt) e [Rajdhani](frontend/assets/fonts/OFL-Rajdhani.txt), com suas respectivas licenças.
 - Os símbolos dos quatro elementos foram fornecidos pelo responsável pelo projeto. As frases de abertura se referem às páginas 100–107 do livro básico.
 - Fontes de afinidade — [Art Dystopia](frontend/assets/fonts/ArtDystopia.txt) com [Metal Mania](frontend/assets/fonts/OFL-MetalMania.txt) para caracteres ausentes, [Jim Nightshade](frontend/assets/fonts/OFL.txt), [Rubik Glitch](frontend/assets/fonts/OFL-RubikGlitch.txt) e [Spiral ST](https://www.1001fonts.com/spiral-st-font.html) incorporada ao estilo de Morte.
 - Ícones animados fornecidos para o CINCO, com vetores [Font Awesome Free](https://fontawesome.com/license/free) de Fonticons, Inc., adaptados sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Player [Lottie Web](frontend/js/vendor/lottie-web/LICENSE.md).

@@ -200,7 +200,10 @@ document.querySelector("#obs-settings").onclick = () => {
       finally { input.value = ""; input.disabled = false; }
     };
     remove.onclick = async () => {
-      try { await setPhoto(""); } catch (error) { obsStatus.textContent = error.message; }
+      try {
+        await setPhoto("");
+        input.focus();
+      } catch (error) { obsStatus.textContent = error.message; }
     };
   }
   const create = document.querySelector("#obs-create-link");

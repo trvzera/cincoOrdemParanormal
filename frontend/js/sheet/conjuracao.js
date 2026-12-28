@@ -33,7 +33,8 @@ function openCasting(row) {
   usage.hidden = Boolean(storage);
   showOutcomeEditor(false);
   editUse.onclick = () => showOutcomeEditor(outcomeFields.hidden);
-  fields.damageType.replaceChildren(...receivedDamageTypes.map(type => new Option(type)));
+  const effectEditor = document.querySelector("#cast-effects");
+  let editedTier;
   for (const [tier,key] of castingVersions.entries()) {
     if (tier && !data[key]) continue;
     const label = ["Normal","Discente","Verdadeiro"][tier];
@@ -46,22 +47,10 @@ function openCasting(row) {
     const tier = Number(version.value);
     const variant = castingVersions[tier];
     document.querySelector("#cast-text").textContent = tier ? data[variant] : data.description;
-    if (fields.formula.dataset.tier !== version.value) {
-      const result = ritualCastingResult(row,tier);
-      fields.formula.dataset.tier = version.value;
-      fields.formula.value = result.formula || "";
-      fields.outcome.value = homebrewOutcomes.includes(data.outcome) ? data.outcome : result.formula ? ritualLabel(result,tier,data) : "Efeito";
-      fields.damageType.value = data.damageType || (receivedDamageTypes.includes(data.element) ? data.element : "Outro");
+    if (editedTier !== tier) {
+      editedTier = tier;
+      renderRitualEffects(effectEditor,"",ritualEffectsFor(row,tier),true,preview);
     }
-    const outcome = fields.outcome.value;
-    fields.damageType.closest("label").hidden = outcome !== "Dano";
-    fields.formula.closest("label").hidden = !ritualOutcomes.includes(outcome);
-    const custom = !storage && ritualOutcomes.includes(outcome) && fields.formula.value.trim();
-    const damageType = outcome === "Dano" ? fields.damageType.value : "";
-    const summary = [outcome === "Efeito" ? "Efeito do ritual" : outcome,damageType,custom];
-    if (outcome === "Condição") summary.push(data.condition);
-    if (outcome === "Bônus") summary.push(data.bonus, data.bonusSkill);
-    outcomeSummary.textContent = summary.filter(Boolean).join(" · ");
     const plan = castRequirements(agent,row,tier,currentAffinity(),suppliesOptional(),freeMode());
     recipient.parentElement.hidden = !plan.effect;
     castPreview.classList.remove("warning");
@@ -70,10 +59,16 @@ function openCasting(row) {
       castPreview.textContent = message;
       castPreview.classList.add("warning");
     }
+    let effects;
+    try {
+      effects = readRitualEffects(new FormData(castForm),"",true);
+    } catch (error) {
+      outcomeSummary.textContent = "Dados do efeito inválidos.";
+      return block(error.message);
+    }
+    const summaries = effects.map(ritualEffectSummary);
+    outcomeSummary.textContent = summaries.join("\n") || "Resolva o efeito na mesa.";
     if (plan.error) return block(plan.error);
-    const fixedResult = /^\d{1,6}$/.test(custom) ? Number(custom) : undefined;
-    const formula = custom && ritualFormulaParts(custom)?.expression;
-    if (custom && !formula && fixedResult === undefined) return block("Use dados como 3d8+3 ou digite um total entre 0 e 999999.");
     const targetNote = storage ? "" : fields.targetNote.value.trim();
     if (plan.effect && !recipient.options.length) {
       recipient.add(new Option("Outro alvo na mesa", ""));
@@ -99,7 +94,7 @@ function openCasting(row) {
     const bonus = plan.effect === "atroz" ? signed(plan.effectBonus) + " no ataque" :
       plan.effect === "curse" ? "+" + plan.effectBonus + "d6 de dano de " + data.element : data.bonus;
     if (bonus) notes.push("Bônus da ficha · " + bonus + (data.bonusSkill ? " em " + data.bonusSkill : ""));
-    if (data.condition) notes.push("Condição · " + data.condition);
+
     if (!row.accessory && currentAffinity() === data.element) notes.push("Afinidade com " + data.element + " · sem componentes.");
     if (plan.permanent) notes.push("Medo · perca " + payment.cost + " SAN e " + plan.permanent + " SAN permanente na mesa, independentemente do teste.");
     if (storage) notes.push("Armazenar em " + storage.name + ". Resolva o efeito ao descarregar.");
@@ -108,14 +103,14 @@ function openCasting(row) {
     if (bargain) {
       notes[0] = payment.cost + " PE · depois recupere todos os PV e PE";
       notes.push("A ficha vai remover as condições marcadas. Ao fim da cena, resolva a perda permanente de 1d4 SAN em Rituais.");
-    } else if (!storage && target === null && !custom) notes.push("Resolva o efeito na mesa.");
+    } else if (!storage && target === null && !effects.some(effect => effect.formula)) notes.push("Resolva o efeito na mesa.");
     const duration = !storage && trackCampaignDuration(ritualDuration(data, tier));
     let effect;
     if (duration) {
       effect = { ...duration, name:data.name,
         target: target === null ? targetNote : agent.inventory[target].name,
         notes: ["Duração do ritual · " + duration.label, bonus && "Bônus · " + bonus,
-          data.condition && "Condição · " + data.condition].filter(Boolean).join(" · ") };
+          ...summaries].filter(Boolean).join(" · ").slice(0,600) };
       if (effect.kind === "sustain" && !canSustainAnother()) {
         return block("Encerre um ritual sustentado antes de conjurar este.");
       }
@@ -125,7 +120,7 @@ function openCasting(row) {
     castPreview.textContent = notes.join("\n");
     castConfirm.disabled = !fields.sanity.value;
     const minimum = plan.base ? Math.max(1, plan.base + Number(activeConditions(agent).has("Alquebrado")) - plan.discounts.length) : 0;
-    return {...plan,formula,fixedResult,outcome,damageType,targetNote,payment,dt,target,tier,bargain,
+    return {...plan,effects,targetNote,payment,dt,target,tier,bargain,
       trackedEffect:effect,bonus,minimum,online:fields.sanity.value === "site"};
   }
   castForm.oninput = castForm.onchange = preview;
@@ -144,8 +139,8 @@ function openCasting(row) {
     if (storage) {
       changes.inventory = [...agent.inventory];
       changes.inventory[row.storeAt] = {...storage, storedRitual:data.name, storedRule:plan.ruleName, storedTier:plan.tier,
-        storedFormula:castRequirements(agent,row,plan.tier,currentAffinity(),suppliesOptional(),freeMode()).formula || ""};
-      plan.formula = null;
+        storedEffects:plan.effects};
+      plan.effects = [];
     } else if (plan.bargain) {
       plan.before = activeConditions(agent,calculated.resources);
       Object.assign(changes,bargainRecovery(agent,calculated.resources,plan.payment.after));
@@ -175,50 +170,55 @@ function openCasting(row) {
     if (changes.inventory) showInventory();
     resolveCast(data,plan);
   };
-  delete fields.formula.dataset.tier;
   preview();
   casting.showModal();
   casting.scrollTop = 0;
 }
 
-function ritualLabel(plan,tier,data = {}) {
-  if (ritualOutcomes.includes(data.outcome)) return data.outcome;
-  if (plan.ruleName === "Cicatrização") return "Cura";
-  if (plan.ruleName === "Consumir Manancial" && tier < 2) return "PV temporários";
-  return "Dano";
+function ritualEffectSummary(effect) {
+  const label = effect.outcome === "Efeito" && !effect.note ? "Efeito do ritual" : effect.outcome;
+  return [label,effect.outcome === "Dano" && effect.damageType,effect.formula,
+    effect.note,effect.bonusSkill && "em " + effect.bonusSkill].filter(Boolean).join(" · ");
+}
+
+function rollRitualEffects(effects, intellectBonus) {
+  return effects.map(effect => {
+    const label = [effect.outcome,effect.damageType].filter(Boolean).join(" · ");
+    if (!effect.formula) return {note:ritualEffectSummary(effect)};
+    const formula = ritualFormulaParts(effect.formula);
+    if (!formula && !/^\d{1,6}$/.test(effect.formula)) return {note:ritualEffectSummary(effect)};
+    const bonus = formula && effect.outcome !== "PV temporários" ? intellectBonus : 0;
+    const roll = formula ? ritualRoll(formula.expression,bonus) : {dice:[],total:Number(effect.formula)};
+    const detail = formula ? formula.expression + (bonus ? " +" + bonus + " de Ritual Potente" : "") : "Total informado na mesa";
+    const dice = roll.dice.length ? " [" + roll.dice.join(", ") + "]" : "";
+    return {...roll,label,detail,note:label + " · " + detail + dice + " = " + roll.total};
+  });
 }
 
 // Um único resultado sonoro reúne todos os dados desta conjuração.
 function resolveCast(data,plan) {
-  const {tier,dt,online,payment,formula,target,permanent,fixedResult,outcome,damageType,targetNote} = plan;
+  const {tier,dt,online,payment,effects,target,permanent,targetNote} = plan;
   const notes = [];
   const logDetails = [];
-  if (plan.bonus) notes.push("Bônus da ficha · " + plan.bonus + (data.bonusSkill ? " em " + data.bonusSkill : ""));
-  if (data.condition) logDetails.push("Condição · " + data.condition);
+  if (plan.bonus) notes.push("Bônus da ficha · " + plan.bonus);
   const subtitle = ["Normal","Discente","Verdadeiro"][tier] + " · −" + payment.cost + " PE · restam " + payment.after;
-  const result = {title:data.name,subtitle,notes,logDetails,result:"normal",sound:Boolean(online || formula)};
+  const bonus = activePower(agent,"Ritual Potente") ? equipmentAttributes(agent).Intelecto : 0;
+  const outcomes = rollRitualEffects(effects,bonus);
+  const main = !online ? outcomes.find(effect => effect.total !== undefined) : undefined;
+  const result = {title:data.name,subtitle,notes,logDetails,result:"normal",
+    sound:online || outcomes.some(effect => effect.dice?.length)};
   if (plan.bargain) {
     result.subtitle = "PV e PE recuperados · condições removidas";
     notes.push("Fim da cena · perda permanente de 1d4 SAN pendente em Rituais.");
   }
   if (target !== null) notes.push("Aplicado em " + agent.inventory[target].name + ". Encerre pelo inventário.");
+  if (main) Object.assign(result,main);
+  for (const outcome of outcomes) {
+    if (outcome !== main && outcome.note !== "Efeito do ritual") logDetails.push(outcome.note);
+  }
   if (targetNote) logDetails.push("Alvo ou nota · " + targetNote);
   notes.push(...logDetails);
-  const hasOutcome = Boolean(formula) || fixedResult !== undefined;
-  if (hasOutcome) {
-    const bonus = formula && activePower(agent,"Ritual Potente") && outcome !== "PV temporários"
-      ? equipmentAttributes(agent).Intelecto : 0;
-    const {dice,total} = formula ? ritualRoll(formula,bonus) : {dice:[],total:fixedResult};
-    const label = [outcome,damageType].filter(Boolean).join(" · ");
-    const detail = formula ? formula + (bonus ? " +" + bonus + " de Ritual Potente" : "") : "Total informado na mesa";
-    if (online) {
-      const line = label + " · " + detail + (dice.length ? " [" + dice.join(", ") + "]" : "") + " = " + total;
-      notes.push(line);
-      logDetails.push(line);
-    }
-    else Object.assign(result,{dice,total,label,detail});
-    if (data.resistance) notes.push(data.resistance);
-  }
+  if (outcomes.some(effect => effect.total !== undefined) && data.resistance) notes.push(data.resistance);
   if (online) {
     const skill = "Ocultismo";
     const attribute = "Intelecto";
@@ -235,7 +235,7 @@ function resolveCast(data,plan) {
     if (!passed && !permanent) notes.push("Ajuste na mesa · −" + payment.cost + " SAN" + (dt - roll.total >= 5 ? " e −1 SAN permanente" : ""));
   } else {
     const manual = "Ocultismo na mesa · DT " + dt;
-    if (hasOutcome) notes.push(manual);
+    if (main) notes.push(manual);
     else Object.assign(result,{label:"Ritual conjurado",detail:manual});
   }
   if (permanent) notes.push("Medo · ajuste −" + payment.cost + " SAN e −" + permanent + " SAN permanente.");

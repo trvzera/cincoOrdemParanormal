@@ -381,19 +381,26 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 60%); }
 dialog[open] { animation: appear .22s var(--ease); }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
-.modal-heading, .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.modal-heading { margin: -4px 0 20px; }
+.modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 20px; }
 .modal-heading h2 { font-size: 1.75rem; }
 .modal-heading .icon-button { background: var(--line); }
-.modal-actions { flex-wrap: wrap; justify-content: flex-end; margin-top: 8px; }
+.modal-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+.modal-actions > :is(button,a) { padding-inline: 12px; text-align: center; }
 .campaign-notice h2 { margin: 0 0 16px; }
 .campaign-notice #campaign-notice-text { white-space: pre-wrap; line-height: 1.5; margin: 0 0 20px; }
 .campaign-notice .notice-status:empty { display: none; }
 #account-settings form { display: grid; gap: 14px; }
 #account-settings form :is(.modal-heading, p) { margin: 0; }
-#account-settings label { display: flex; gap: 12px; align-items: center; }
+#account-settings label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); cursor: pointer; }
+#account-settings input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; }
 #account-settings label[for] { justify-content: space-between; }
-#account-settings input[type="range"] { width: 100%; }
+#account-settings input[type="range"] { width: 100%; min-height: var(--hit); margin: -12px 0; }
 #mobile-menu > :is(button, a) { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 52px; }
 #mobile-menu > :is(button, a) + button { border-top: 1px solid var(--selected); }
 #toast {
@@ -545,7 +552,7 @@ dialog[open] { animation: appear .22s var(--ease); }
     border-radius: 24px 24px 0 0;
     padding: 20px calc(var(--gutter) + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
   }
-  .modal-actions > button { flex: 1 0 min(100%, 7rem); padding-inline: 10px; }
+  .modal-actions > :is(button,a) { padding-inline: 10px; }
 }
 @media (max-width: 24rem) {
   :root { --gutter: 16px; }
@@ -615,14 +622,30 @@ dialog[open] { animation: appear .22s var(--ease); }
 .welcome-orbit img { width: 52%; height: auto; filter: drop-shadow(0 0 10px #ffffff55); }
 #welcome h1 { font: 500 clamp(2.5rem, min(15vw,12vh),7rem)/1 var(--serif); letter-spacing: .09em; padding-left: .09em; margin: 38px 0 16px; }
 #welcome p { max-width: 31rem; color: var(--secondary); line-height: 1.55; text-wrap: balance; }
-.welcome-actions { display: flex; justify-content: center; flex-wrap: wrap; margin: 30px 0 8px; gap: 10px; }
-#welcome :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; white-space: normal; }
+.welcome-actions {
+  display: grid; width: min(100%, 46rem); gap: 10px; margin: 30px 0 8px;
+  grid-template-columns: repeat(4,minmax(0,1fr)); grid-auto-rows: 1fr;
+}
+#welcome :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--hit); white-space: normal; }
+.welcome-actions > * { padding-inline: 10px; }
 #welcome svg { width: 18px; height: 18px; }
 #welcome [data-import] { color: var(--secondary); font-size: .9rem; }
 #welcome [data-import]:hover { color: white; text-decoration: underline; }
-#welcome small { margin-top: clamp(28px,8vh,92px); color: var(--muted); text-wrap: balance; }
-@media (max-width: 420px) {
-  .welcome-actions { width: 100%; flex-direction: column; }
+.welcome-credits {
+  margin-top: clamp(20px,5vh,52px); display: flex; gap: 18px; align-items: center;
+  font-size: .875rem; color: var(--secondary); text-align: left; line-height: 1.55;
+}
+.welcome-credits img { display: block; width: max(104px, 11vw); height: auto; }
+.welcome-credits strong { color: var(--primary); }
+.welcome-credits span { display: block; }
+@media (max-width: 46rem) {
+  .welcome-actions { width: min(100%,24rem); grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 32rem) {
+  .welcome-credits { flex-direction: column; text-align: center; gap: 10px; overflow-wrap: anywhere; }
+}
+@media (max-width: 23rem) {
+  .welcome-actions { grid-template-columns: minmax(0,1fr); }
   #welcome h1 { font-size: 15vw; }
 }
 

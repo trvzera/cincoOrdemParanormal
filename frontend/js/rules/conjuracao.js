@@ -77,6 +77,33 @@ function ritualCastingResult({entry,data}, tier) {
   return {ruleName,formula};
 }
 
+function ritualEffectsFor(row, tier) {
+  const {data} = row;
+  const version = castingVersions[tier];
+  if (Array.isArray(data[version + "Effects"])) return data[version + "Effects"];
+  const {ruleName,formula} = ritualCastingResult(row,tier);
+  const inherited = tier && (row.entry.homebrew || (!formula && Array.isArray(data.normalEffects)))
+    ? ritualEffectsFor(row,0) : [];
+  if (inherited.length && !formula) return inherited;
+  if (inherited.length && inherited.some(effect => ritualOutcomes.includes(effect.outcome))) {
+    const index = inherited.findIndex(effect => ritualOutcomes.includes(effect.outcome));
+    return inherited.map((effect,i) => i === index ? {...effect,formula} : effect);
+  }
+  const outcome = data.outcome || (formula && ritualLabel({ruleName},tier)) || "Efeito";
+  return [{
+    outcome, formula,
+    damageType:data.damageType || (receivedDamageTypes.includes(data.element) ? data.element : "Outro"),
+    bonusSkill:data.bonusSkill,
+    note:outcome === "Condição" ? data.condition : outcome === "Bônus" ? data.bonus : "",
+  }];
+}
+
+function ritualLabel(plan,tier) {
+  if (plan.ruleName === "Cicatrização") return "Cura";
+  if (plan.ruleName === "Consumir Manancial" && tier < 2) return "PV temporários";
+  return "Dano";
+}
+
 function castRequirements(character, row, tier, affinity, ignoreSupplies, unrestricted) {
   const {entry,data,accessory} = row;
   const version = castingVersions[tier];
